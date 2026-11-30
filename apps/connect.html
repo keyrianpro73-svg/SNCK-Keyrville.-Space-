@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNCK - Connect Voyageurs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        snck: {
+                            dark: '#0B0F19',
+                            card: '#111827',
+                            border: '#1F2937',
+                            primary: '#3B82F6',
+                            accent: '#10B981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style id="hub-patch">
+/* HUB : la synchro est gérée par le hub */
+button[onclick*="toggleConfigModal"], #modal-sirius-config{display:none!important}
+</style>
+</head>
+<body class="bg-snck-dark text-gray-100 min-h-screen font-sans selection:bg-blue-500 selection:text-white">
+
+    <div id="app" class="min-h-screen flex flex-col">
+
+        <!-- 0. ÉCRAN DE SÉLECTION INITIAL (PC / TÉLÉPHONE) -->
+        <div id="screen-selection" class="app-screen flex-1 flex items-center justify-center p-6">
+            <div class="max-w-4xl w-full text-center space-y-8">
+                <div class="space-y-3">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-sm font-medium">
+                        <i class="fa-solid fa-tv"></i> SNCK — Connect Voyageurs
+                    </div>
+                    <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight">Sélectionnez votre mode d'affichage</h1>
+                    <p class="text-gray-400 max-w-lg mx-auto">Choisissez la version adaptée à votre écran pour consulter les horaires ou privatiser un train.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                    <button onclick="switchMode('tel')" class="group relative bg-snck-card border border-snck-border hover:border-blue-500/50 p-8 rounded-2xl text-left transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/10 hover:-translate-y-1 cursor-pointer">
+                        <div class="absolute top-6 right-6 w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-mobile-screen-button text-2xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2">Version Téléphone</h3>
+                        <p class="text-gray-400 text-sm mb-6">Interface mobile compacte optimisée pour l'affichage vertical.</p>
+                        <span class="inline-flex items-center gap-2 text-blue-400 font-semibold text-sm">
+                            Lancer Connect Mobile <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        </span>
+                    </button>
+
+                    <button onclick="switchMode('pc')" class="group relative bg-snck-card border border-snck-border hover:border-emerald-500/50 p-8 rounded-2xl text-left transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 cursor-pointer">
+                        <div class="absolute top-6 right-6 w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-desktop text-2xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2">Version PC</h3>
+                        <p class="text-gray-400 text-sm mb-6">Grand panneau d'affichage style tableau des départs de gare.</p>
+                        <span class="inline-flex items-center gap-2 text-emerald-400 font-semibold text-sm">
+                            Lancer Connect PC <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. ESPACE TÉLÉPHONE (CONNECT) -->
+        <div id="screen-tel" class="app-screen hidden flex-1 flex flex-col bg-[#0B0E17] text-white">
+            <header class="px-5 pt-5 pb-3 flex items-center justify-between sticky top-0 bg-[#0B0E17]/95 backdrop-blur z-20 border-b border-gray-800">
+                <div class="flex items-center gap-3">
+                    <button onclick="retourSelection()" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer shrink-0">
+                        <i class="fa-solid fa-arrow-left text-sm"></i>
+                    </button>
+                    <div>
+                        <h2 class="font-extrabold text-lg leading-tight">SNCK Connect</h2>
+                        <p class="text-[11px] text-gray-400">Mobile</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                        <div id="sirius-status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500" title="Statut connexion SIRIUS"></div>
+                        <button onclick="toggleConfigModal()" class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-gray-300 hover:text-white cursor-pointer" title="Configurer la connexion SIRIUS">
+                            <i class="fa-solid fa-gear text-xs"></i>
+                        </button>
+                        <div id="tel-clock" class="text-xs font-mono bg-snck-dark px-3 py-1.5 rounded-lg border border-snck-border text-blue-400 font-bold">00:00:00</div>
+                    </div>
+            </header>
+
+            <div id="tabs-tel" class="flex gap-2 p-3 overflow-x-auto bg-snck-card border-b border-snck-border"></div>
+
+            <div id="content-tel-horaires" class="flex-1 flex flex-col overflow-y-auto">
+                <div class="p-4 bg-snck-card/50 border-b border-snck-border">
+                    <label class="block text-xs font-semibold text-gray-400 mb-1.5">Sélectionner la gare :</label>
+                    <select id="select-gare-tel" onchange="chargerTableauGare()" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-blue-500">
+                        <option value="Fontaine">Gare de Fontaine</option>
+                        <option value="Mairie">Gare de Mairie</option>
+                        <option value="Technicentre">Gare de Technicentre</option>
+                        <option value="Hôpital">Gare de Hôpital</option>
+                        <option value="Ville">Gare de Ville</option>
+                        <option value="Zoo">Gare de Zoo</option>
+                        <option value="ZC">Zone de Croisement (ZC)</option>
+                        <option value="Pavillon Noir">Gare de Pavillon Noir</option>
+                    </select>
+                </div>
+                <div class="p-4 space-y-3" id="tableau-departs-tel"></div>
+            </div>
+
+            <div id="content-tel-privatisation" class="hidden flex-1 p-4 overflow-y-auto space-y-4">
+                <div class="bg-snck-card border border-snck-border rounded-2xl p-5 space-y-4">
+                    <h3 class="font-bold text-base text-amber-400 flex items-center gap-2"><i class="fa-solid fa-star"></i> Privatisation de Train</h3>
+                    <p class="text-xs text-gray-400">Remplissez ce formulaire pour envoyer votre demande.</p>
+                    
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSdpEXdBsvlxaDKm6Owk3wPC2LdQTUjxhQSscTtTpND7rnPB7Q/viewform?embedded=true" width="640" height="1013" frameborder="0" marginheight="0" marginwidth="0" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:12px;background:#fff">Chargement…</iframe>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. ESPACE PC (CONNECT) -->
+        <div id="screen-pc" class="app-screen hidden flex-1 flex flex-col">
+            <header class="bg-snck-card border-b border-snck-border px-8 py-5 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <button onclick="retourSelection()" class="text-gray-400 hover:text-white px-3 py-2 rounded-xl bg-snck-dark border border-snck-border text-sm flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-arrow-left"><span>Retour</span></i>
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-tv"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-extrabold tracking-tight">SNCK — CONNECT (PC)</h1>
+                            <p class="text-xs text-gray-400">Informations voyageurs & Privatisation de rames</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2 bg-snck-dark px-3 py-2 rounded-xl border border-snck-border">
+                        <div id="pc-status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500" title="Statut connexion SIRIUS"></div>
+                        <span id="pc-status-text" class="text-xs text-gray-400">SIRIUS non connecté</span>
+                        <button onclick="toggleConfigModal()" class="ml-1 text-gray-300 hover:text-white cursor-pointer" title="Configurer la connexion SIRIUS">
+                            <i class="fa-solid fa-gear text-xs"></i>
+                        </button>
+                    </div>
+                    <div id="pc-clock" class="text-sm font-mono bg-snck-dark px-4 py-2 rounded-xl border border-snck-border text-emerald-400 font-bold">00:00:00</div>
+                </div>
+            </header>
+
+            <div id="tabs-pc" class="bg-snck-card/60 border-b border-snck-border px-8 py-3 flex gap-3 overflow-x-auto"></div>
+
+            <main id="content-pc-horaires" class="flex-1 p-8 max-w-7xl mx-auto w-full space-y-6">
+                <div class="bg-snck-card border border-snck-border rounded-3xl p-8 shadow-2xl space-y-6">
+                    <div class="flex justify-between items-center border-b border-snck-border pb-6">
+                        <div>
+                            <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">Panneau Quai</span>
+                            <h2 id="nom-gare-grand" class="text-3xl font-black mt-2">Gare de Fontaine</h2>
+                        </div>
+                        <div>
+                            <select id="select-gare-pc" onchange="chargerTableauGare()" class="bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 font-bold">
+                                <option value="Fontaine">Gare de Fontaine</option>
+                                <option value="Mairie">Gare de Mairie</option>
+                        <option value="Technicentre">Gare de Technicentre</option>
+                                <option value="Hôpital">Gare de Hôpital</option>
+                                <option value="Ville">Gare de Ville</option>
+                                <option value="Zoo">Gare de Zoo</option>
+                                <option value="ZC">Zone de Croisement (ZC)</option>
+                                <option value="Pavillon Noir">Gare de Pavillon Noir</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-snck-border text-xs text-gray-400 uppercase tracking-wider">
+                                    <th class="py-3 px-4">Horaire</th>
+                                    <th class="py-3 px-4">N° Sillon</th>
+                                    <th class="py-3 px-4">Origine / Destination</th>
+                                    <th class="py-3 px-4">Voie</th>
+                                    <th class="py-3 px-4">Composition</th>
+                                    <th class="py-3 px-4 text-right">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableau-departs-pc" class="divide-y divide-snck-border/50 text-sm">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+
+            <main id="content-pc-privatisation" class="hidden flex-1 p-8 max-w-3xl mx-auto w-full space-y-6">
+                <div class="bg-snck-card border border-snck-border rounded-3xl p-8 shadow-2xl space-y-6">
+                    <div class="border-b border-snck-border pb-4">
+                        <h2 class="text-2xl font-black text-amber-400 flex items-center gap-3"><i class="fa-solid fa-star"></i> Espace Privatisation de Train</h2>
+                        <p class="text-xs text-gray-400 mt-1">Remplissez le formulaire ci-dessous pour envoyer votre demande.</p>
+                    </div>
+
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSdpEXdBsvlxaDKm6Owk3wPC2LdQTUjxhQSscTtTpND7rnPB7Q/viewform?embedded=true" width="640" height="1013" frameborder="0" marginheight="0" marginwidth="0" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:12px;background:#fff">Chargement…</iframe>
+                </div>
+            </main>
+        </div>
+
+        <!-- 3. ÉCRAN DÉTAIL DU TRAIN -->
+        <div id="screen-detail-train" class="app-screen hidden flex-1 flex flex-col bg-[#0B0E17] text-white p-4 md:p-8 overflow-y-auto">
+            <div class="max-w-2xl mx-auto w-full space-y-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <button onclick="fermerDetailTrain()" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer hover:bg-white/20">
+                            <i class="fa-solid fa-arrow-left"></i>
+                        </button>
+                        <h2 id="detail-numero-train" class="text-2xl font-black font-mono">--</h2>
+                    </div>
+                    <button onclick="fermerDetailTrain()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-gray-300 flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-chevron-down"></i> Baisser
+                    </button>
+                </div>
+
+                <div class="bg-snck-card border border-snck-border rounded-3xl p-6 space-y-6 shadow-2xl">
+                    <div>
+                        <div id="detail-type-train" class="text-sm font-extrabold text-blue-400 uppercase tracking-wider">SILLON RÉSEAU SNCK</div>
+                        <h3 id="detail-parcours-titre" class="text-xl font-bold mt-1">Origine ➔ Terminus</h3>
+                        <p id="detail-date-train" class="text-xs text-gray-400 mt-1">Date</p>
+                    </div>
+
+                    <div class="flex justify-between items-center bg-snck-dark border border-snck-border rounded-2xl p-5">
+                        <div class="text-left">
+                            <div id="detail-heure-depart" class="text-3xl font-black font-mono">00:00</div>
+                            <div id="detail-gare-origine" class="text-xs text-gray-400 mt-1 font-semibold">Origine</div>
+                        </div>
+                        <div class="text-center px-4">
+                            <i class="fa-solid fa-arrow-right text-gray-500 mb-1"></i>
+                            <div id="detail-duree-trajet" class="text-xs font-bold text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20">0h00</div>
+                        </div>
+                        <div class="text-right">
+                            <div id="detail-heure-arrivee" class="text-3xl font-black font-mono">00:00</div>
+                            <div id="detail-gare-terminus" class="text-xs text-gray-400 mt-1 font-semibold">Terminus</div>
+                        </div>
+                    </div>
+
+                    <div id="detail-infos" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+<div><h4 class="text-sm font-bold text-gray-300 uppercase tracking-wider">Parcours</h4><p id="detail-parcours-resume" class="text-sm text-gray-300 mt-2 leading-relaxed"></p></div>
+
+                    <div class="space-y-4 pt-4">
+                        <h4 class="text-sm font-bold text-gray-300 uppercase tracking-wider">Détail du parcours</h4>
+                        <div id="detail-liste-arrets" class="relative pl-6 space-y-6 border-l-2 border-blue-500/40 ml-4">
+                            <!-- Généré dynamiquement -->
+                        </div>
+                    </div>
+<div class="space-y-3 pt-4 border-t border-snck-border"><h4 class="text-sm font-bold text-gray-300 uppercase tracking-wider">Perturbations</h4><div id="detail-alertes" class="space-y-2"></div></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+<script>
+/* ============================================================
+   SNCK CONNECT — Script principal (corrigé)
+   Lecture de l'API SIRIUS + filtrage des horaires par gare
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1) SOURCE DE DONNÉES
+   ------------------------------------------------------------ */
+// Le relais /api/sillons (fonction Netlify de ce site) lit SIRIUS côté serveur : pas de souci de CORS.
+const CLE_CACHE = 'snck_connect_cache_sillons';
+const CLE_CACHE_PERT = 'snck_connect_cache_perturbations';
+let perturbationsReseau = [];
+// Optionnel : code de synchro SIRIUS à utiliser d'office (sinon, saisi via la roue ⚙️).
+const SIRIUS_CODE_DEFAUT = '';
+
+function getApiEndpoint() {
+    const perso = (localStorage.getItem('snck_api_endpoint') || '').trim();
+    return perso || SIRIUS_CODE_DEFAUT;
+}
+
+// Accepte : un code de synchro, un lien de partage (...#sync=CODE) ou une URL /api/db?id=CODE
+function construireUrlApi() {
+    const valeur = getApiEndpoint();
+    if (!valeur) return '';
+    const m = valeur.match(/(?:sync=|[?&]id=)([\w-]+)/) || valeur.match(/^([\w-]{8,64})$/);
+    return m ? '/api/sillons?id=' + encodeURIComponent(m[1]) : '';
+}
+
+// Ne renvoie QUE les sillons (jamais les comptes ni le reste de la base)
+function extraireSillons(data) {
+    if (Array.isArray(data)) return data;
+    if (!data || typeof data !== 'object') return [];
+    let state = data.state;
+    if (state && typeof state.json === 'string') { try { state = JSON.parse(state.json); } catch (e) {} }
+    if (state && Array.isArray(state.sillons)) return state.sillons;
+    if (Array.isArray(data.sillons)) return data.sillons;
+    return [];
+}
+
+// Perturbations publiées dans SIRIUS (Horairiste & Perturbations)
+function extrairePerturbations(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return [];
+    let state = data.state;
+    if (state && typeof state.json === 'string') { try { state = JSON.parse(state.json); } catch (e) {} }
+    const arr = (state && Array.isArray(state.perturbations)) ? state.perturbations
+              : (Array.isArray(data.perturbations) ? data.perturbations : []);
+    return arr.filter(Boolean);   // on garde aussi les perturbations résolues (statut mis à jour)
+}
+function lirePerturbationsCache() {
+    try { const c = JSON.parse(localStorage.getItem(CLE_CACHE_PERT)); return Array.isArray(c) ? c : []; } catch (e) { return []; }
+}
+
+function setApiEndpoint(valeur) {
+    localStorage.setItem('snck_api_endpoint', (valeur || '').trim());
+    updateSiriusStatus('idle', 'Configuration mise à jour');
+    recupererSillonsCloud();
+}
+
+// Compatibilité avec l'ancien code / la modale existante
+function getSiriusBucketId() { return getApiEndpoint(); }
+function setSiriusBucketId(id) { setApiEndpoint(id); }
+
+/* ------------------------------------------------------------
+   2) ÉTAT GLOBAL ET CONSTANTES RÉSEAU (identiques à SIRIUS)
+   ------------------------------------------------------------ */
+let currentMode = 'pc';
+let sillonsDisponibles = [];
+
+// Ligne 1 : Fontaine - Ville
+const ligneOrdre = ['Fontaine', 'Mairie', 'Technicentre', 'Hôpital', '*Stockage', '*Dépot', 'Ville'];
+
+const tempsTrajetSecondes = {
+    'Fontaine->Mairie': 65, 'Mairie->Technicentre': 9, 'Technicentre->Hôpital': 27, 'Hôpital->*Stockage': 25, '*Stockage->*Dépot': 8, '*Dépot->Ville': 16,
+    'Ville->*Dépot': 16, '*Dépot->*Stockage': 8, '*Stockage->Hôpital': 25, 'Hôpital->Technicentre': 27, 'Technicentre->Mairie': 9, 'Mairie->Fontaine': 65
+};
+
+// Ligne 2 : Hôpital - Pavillon Noir (voie unique). ZC = Zone de Croisement, traitée comme une gare.
+const LIGNES = {
+    fontaine: { nom: 'Ligne Fontaine - Ville', ordre: ligneOrdre, temps: tempsTrajetSecondes, voieUnique: false },
+    pavillon: {
+        nom: 'Ligne Hôpital - Pavillon Noir',
+        ordre: ['Hôpital', 'Ville', 'Zoo', 'ZC', 'Pavillon Noir'],
+        temps: {
+            'Hôpital->Ville': 35, 'Ville->Zoo': 25, 'Zoo->ZC': 26, 'ZC->Pavillon Noir': 13,
+            'Ville->Hôpital': 35, 'Zoo->Ville': 25, 'ZC->Zoo': 26, 'Pavillon Noir->ZC': 13
+        },
+        voieUnique: true
+    }
+};
+
+// Libellés d'affichage (ZC n'est pas une gare voyageurs, c'est une zone de croisement)
+const LIBELLES_GARES = { 'ZC': 'ZC (Zone Croisement)' };
+function libelleGare(g) { return LIBELLES_GARES[g] || g; }
+
+// Les sillons sans champ "ligne" (anciens sillons) restent sur Fontaine - Ville.
+function ligneDe(s) { return LIGNES[s && s.ligne] || LIGNES.fontaine; }
+
+// true  = un sillon sans liste d'arrêts est considéré comme desservant toutes les gares
+// false = un sillon sans liste d'arrêts est considéré comme direct
+const OMNIBUS_PAR_DEFAUT = true;
+
+/* ------------------------------------------------------------
+   3) NORMALISATION DES NOMS DE GARES
+   ------------------------------------------------------------ */
+function normaliser(str) {
+    return String(str == null ? '' : str)
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')   // retire les accents
+        .replace(/^[*_\-\s]+/, '')         // retire les préfixes * _ -
+        .replace(/\s+/g, ' ');
+}
+
+// Toutes les gares connues, toutes lignes confondues
+const garesCanoniques = {};
+Object.values(LIGNES).forEach(L => L.ordre.forEach(g => { garesCanoniques[normaliser(g)] = g; }));
+
+function gareCanonique(nom) {
+    const n = normaliser(nom);
+    if (!n) return null;
+    if (garesCanoniques[n]) return garesCanoniques[n];
+    if (n.startsWith('fontaine')) return 'Fontaine';
+    if (n.startsWith('mairie'))   return 'Mairie';
+    if (n.startsWith('technicentre')) return 'Technicentre';
+    if (n.startsWith('hopital'))  return 'Hôpital';
+    if (n.startsWith('stockage')) return '*Stockage';
+    if (n.startsWith('depot'))    return '*Dépot';
+    if (n.startsWith('ville'))    return 'Ville';
+    if (n.startsWith('zoo'))      return 'Zoo';
+    if (n.startsWith('zc'))       return 'ZC';
+    if (n.startsWith('pavillon')) return 'Pavillon Noir';
+    return null;
+}
+
+/* ------------------------------------------------------------
+   4) CALCUL DU PARCOURS D'UN SILLON (même méthode que SIRIUS)
+   - on parcourt TOUTES les gares entre l'origine et le terminus
+   - le temps de trajet de chaque tronçon est toujours compté, même si la gare est sautée
+   - le temps d'arrêt n'est ajouté que si la gare précédente est un arrêt déclaré
+   - le retard est ajouté à l'horaire réel ; l'horaire théorique reste sans retard
+   ------------------------------------------------------------ */
+function genererParcoursSillon(sillon) {
+    const origine  = gareCanonique(sillon.origine  ?? sillon.origin ?? sillon.gareOrigine ?? sillon.from);
+    const terminus = gareCanonique(sillon.terminus ?? sillon.destination ?? sillon.gareTerminus ?? sillon.to);
+
+    if (!origine || !terminus) {
+        console.warn('[SNCK] Sillon ignoré (gare non reconnue) :', sillon);
+        return [];
+    }
+
+    const L = ligneDe(sillon);
+    const ordre = L.ordre, temps = L.temps;
+    const iO = ordre.indexOf(origine);
+    const iT = ordre.indexOf(terminus);
+    if (iO < 0 || iT < 0 || iO === iT) {
+        console.warn('[SNCK] Sillon ignoré (gares hors de la ligne ' + L.nom + ') :', sillon);
+        return [];
+    }
+
+    const direction = iT > iO ? 1 : -1;
+    const sousLigne = direction === 1
+        ? ordre.slice(iO, iT + 1)
+        : ordre.slice(iT, iO + 1).reverse();
+
+    // Arrêts intermédiaires déclarés (tolérant sur le nom du champ et le format)
+    const brut = sillon.arretsInter ?? sillon.arrets ?? sillon.stops ?? sillon.arrets_intermediaires ?? null;
+    let arretsDeclares = null;
+    if (Array.isArray(brut)) {
+        arretsDeclares = brut.map(gareCanonique).filter(Boolean);
+    } else if (typeof brut === 'string' && brut.trim() !== '') {
+        arretsDeclares = brut.split(/[,;|]/).map(gareCanonique).filter(Boolean);
+    }
+
+    const dernier = sousLigne.length - 1;
+    const estDesservie = (gare, idx) =>
+        idx === 0 || idx === dernier ||
+        (arretsDeclares === null ? OMNIBUS_PAR_DEFAUT : arretsDeclares.includes(gare)) || !!ajoutes[gare];
+
+    // Durées d'arrêt : clés normalisées pour tolérer *Dépot / Depot, etc.
+    const durees = {};
+    if (sillon.arretsDurees && typeof sillon.arretsDurees === 'object') {
+        Object.keys(sillon.arretsDurees).forEach(k => {
+            const g = gareCanonique(k);
+            if (g) durees[g] = Number(sillon.arretsDurees[k]) || 0;
+        });
+    }
+
+    const [h, m] = String(sillon.depart || '00:00').split(':').map(Number);
+    const baseSec = ((isNaN(h) ? 0 : h) * 60 + (isNaN(m) ? 0 : m)) * 60;
+    // Retards : soit un écart global (retardAuto + retardManuel = sillon.retard), soit un écart par gare (retardsGares)
+    const palGares = {};
+    if (sillon.retardsGares && typeof sillon.retardsGares === 'object') {
+        Object.keys(sillon.retardsGares).forEach(k => {
+            const g = gareCanonique(k), p = sillon.retardsGares[k];
+            if (g && p && Number.isFinite(Number(p.min))) palGares[g] = { min: Number(p.min), motif: p.motif || '' };
+        });
+    }
+    const motifGeneral = sillon.motifRetard || '';
+    const retardBase = Number.isFinite(Number(sillon.retardAuto)) && sillon.retardAuto !== null && sillon.retardAuto !== undefined
+        ? Number(sillon.retardAuto)
+        : Math.max(0, (Number(sillon.retard) || 0) - (Number(sillon.retardManuel) || 0));
+    const globalMin = Object.keys(palGares).length ? null : (Number(sillon.retard) || 0);
+    let retardCourant = globalMin !== null ? globalMin : retardBase;
+    let motifCourant = motifGeneral;
+    const fmt = t => String(Math.floor(t / 3600) % 24).padStart(2, '0') + ':' + String(Math.floor((t % 3600) / 60)).padStart(2, '0');
+
+    // Arrêts supprimés dans SIRIUS (le train passe, mais ne s'arrête plus) : on les garde dans la liste, marqués
+    const supprimes = {};
+    if (sillon.arretsSupprimes && typeof sillon.arretsSupprimes === 'object') {
+        Object.keys(sillon.arretsSupprimes).forEach(k => {
+            const g = gareCanonique(k);
+            if (g && sillon.arretsSupprimes[k]) supprimes[g] = true;
+        });
+    }
+
+    const ajoutes = {};
+    if (sillon.arretsAjoutes && typeof sillon.arretsAjoutes === 'object') Object.keys(sillon.arretsAjoutes).forEach(k => { const g = gareCanonique(k); if (g && sillon.arretsAjoutes[k]) ajoutes[g] = true; });
+    let secTheo = 0;
+    const resultats = [];
+
+    sousLigne.forEach((gare, idx) => {
+        if (palGares[gare]) { retardCourant = palGares[gare].min; motifCourant = palGares[gare].motif || motifGeneral; }
+        if (idx > 0) {
+            const prev = sousLigne[idx - 1];
+            const trajet = temps[direction === 1 ? prev + '->' + gare : gare + '->' + prev]
+                        ?? temps[prev + '->' + gare] ?? temps[gare + '->' + prev] ?? 0;
+            secTheo += trajet;
+
+            // Temps d'arrêt dans la gare précédente (arrêt intermédiaire seulement)
+            if (idx - 1 > 0 && estDesservie(prev, idx - 1)) secTheo += (durees[prev] || 0) * 60;
+        }
+
+        if (!estDesservie(gare, idx)) return;   // gare traversée sans arrêt : pas d'horaire affiché
+
+        const estExtremite = (idx === 0 || idx === dernier);
+        resultats.push({
+            gare: gare,
+            horaire: fmt(baseSec + secTheo + retardCourant * 60),   // horaire réel (avec retard à cette gare)
+            retard: retardCourant,
+            motif: retardCourant !== 0 ? motifCourant : '',
+            horaireTheorique: fmt(baseSec + secTheo),
+            voie: obtenirVoiePourGare(sillon, gare),
+            dureeArret: (estExtremite || supprimes[gare]) ? 0 : (durees[gare] || 0),
+            supprime: !!supprimes[gare],
+            ajoute: !!ajoutes[gare] && !estExtremite
+        });
+    });
+
+    return resultats;
+}
+
+// Arrêts réellement desservis (hors arrêts supprimés) ; si tout est supprimé on garde le parcours complet
+function parcoursServis(parcours) { const l = parcours.filter(e => !e.supprime); return l.length ? l : parcours; }
+function serviceSupprime(s) { return !!(s && (s.serviceSupprime || s.statut === 'Supprimé')); }
+// Origine / terminus effectifs = premier / dernier arrêt non supprimé (Fontaine - Hôpital - Ville supprimé à Fontaine => Hôpital - Ville)
+function extremites(parcours) { const l = parcoursServis(parcours); return { origine: l[0].gare, terminus: l[l.length - 1].gare }; }
+
+// Une perturbation concerne-t-elle ce train ? (même règle que la cabine SIRIUS)
+const SECTIONS_PERTURBATION = {
+    'Section Fontaine - Mairie': ['Fontaine', 'Mairie'],
+    'Section Mairie - Hôpital': ['Mairie', 'Hôpital'],
+    'Section Hôpital - Ville': ['Hôpital', 'Ville']
+};
+function perturbationConcerne(p, sillon) {
+    const sec = SECTIONS_PERTURBATION[p.ligne];
+    if (!sec) return true;   // « Toute la ligne »
+    const o = gareCanonique(sillon.origine), t = gareCanonique(sillon.terminus);
+    const L = ligneDe(sillon).ordre, a = L.indexOf(o), b = L.indexOf(t);
+    if (a < 0 || b < 0) return false;
+    const route = b >= a ? L.slice(a, b + 1) : L.slice(b, a + 1);
+    if (sillon.ligne === 'pavillon') return route.includes(sec[0]) && route.includes(sec[1]);
+    const F = LIGNES.fontaine.ordre, idx = route.map(g => F.indexOf(g)).filter(i => i >= 0);
+    if (!idx.length) return false;
+    return Math.max(Math.min(...idx), F.indexOf(sec[0])) < Math.min(Math.max(...idx), F.indexOf(sec[1]));
+}
+const fmtEcart = n => (n > 0 ? '+' : '') + n + ' min';
+function echapper(v) { const e = document.createElement('span'); e.textContent = String(v == null ? '' : v); return e.innerHTML; }
+
+// Même règle que SIRIUS (determinerVoieGare)
+function obtenirVoiePourGare(sillon, gare) {
+    if (gare === '*Stockage' || gare === '*Dépot' || gare === 'ZC') return '';
+
+    // Ligne Hôpital - Pavillon Noir : voie choisie gare par gare dans SIRIUS (champ "voies")
+    if (sillon.ligne === 'pavillon') {
+        const v = sillon.voies && typeof sillon.voies === 'object' ? sillon.voies : {};
+        return v[gare] || '';
+    }
+
+    // Ligne Fontaine - Ville
+    if (gare === 'Fontaine') return sillon.voieFontaine || 'Voie A';
+    if (gare === 'Ville')    return sillon.voieVille    || 'Voie A';
+    return (ligneOrdre.indexOf(gareCanonique(sillon.terminus)) >
+            ligneOrdre.indexOf(gareCanonique(sillon.origine))) ? 'Voie A' : 'Voie B';
+}
+
+/* ------------------------------------------------------------
+   5) LECTURE DE L'API
+   ------------------------------------------------------------ */
+async function recupererSillonsCloud() {
+    const url = construireUrlApi();
+
+    if (!url) {
+        updateSiriusStatus('error', 'Code SIRIUS manquant — configurez la synchro via l'icône nuage du Hub');
+        sillonsDisponibles = lireCache();
+        perturbationsReseau = lirePerturbationsCache();
+        apresSynchro();
+        return;
+    }
+
+    try {
+        const controleur = new AbortController();
+        const minuteur = setTimeout(() => controleur.abort(), 12000);
+
+        const res = await fetch(url, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store',
+            signal: controleur.signal
+        });
+        clearTimeout(minuteur);
+
+        if (res.status === 404) throw new Error('espace SIRIUS introuvable (code invalide ?)');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const data = await res.json();
+
+        const arr = extraireSillons(data);
+
+        sillonsDisponibles = arr;
+        localStorage.setItem(CLE_CACHE, JSON.stringify(arr));
+        perturbationsReseau = extrairePerturbations(data);
+        localStorage.setItem(CLE_CACHE_PERT, JSON.stringify(perturbationsReseau));
+
+        updateSiriusStatus('ok', arr.length + ' sillons synchronisés');
+        apresSynchro();
+
+    } catch (err) {
+        console.error('[SNCK] Erreur API SIRIUS :', err);
+        updateSiriusStatus('error', 'Erreur connexion SIRIUS (' + err.message + ')');
+        sillonsDisponibles = lireCache();
+        perturbationsReseau = lirePerturbationsCache();
+        apresSynchro();
+    }
+}
+
+function lireCache() {
+    try {
+        const c = JSON.parse(localStorage.getItem(CLE_CACHE));
+        return Array.isArray(c) ? c : [];
+    } catch (e) { return []; }
+}
+
+/* ------------------------------------------------------------
+   6) AFFICHAGE DES TABLEAUX PAR GARE
+   ------------------------------------------------------------ */
+function chargerTableauGare() {
+    const selectGareTel = document.getElementById('select-gare-tel');
+    const selectGarePc  = document.getElementById('select-gare-pc');
+    if (!selectGareTel || !selectGarePc) return;
+
+    const gareChoisie = (currentMode === 'tel') ? selectGareTel.value : selectGarePc.value;
+    selectGareTel.value = gareChoisie;
+    selectGarePc.value  = gareChoisie;
+    rendreFavoris();
+
+    const nomGareGrand = document.getElementById('nom-gare-grand');
+    if (nomGareGrand) nomGareGrand.innerText = (gareChoisie === 'ZC') ? 'Zone de Croisement (ZC)' : 'Gare de ' + gareChoisie;
+
+    // ---- FILTRAGE : on ne garde que les sillons qui desservent la gare choisie ----
+    const trainsConcernes = [];
+
+    sillonsDisponibles.forEach((sillon, indexOriginal) => {
+        const parcours = genererParcoursSillon(sillon);
+        const etape = parcours.find(e => e.gare === gareChoisie);
+        if (!etape) return;
+
+        trainsConcernes.push({
+            sillon: sillon,
+            index: indexOriginal,
+            horaire: etape.horaire,
+            voie: etape.voie,
+            retard: etape.retard || 0,
+            supprime: !!etape.supprime,
+            parcours: parcours
+        });
+    });
+
+    trainsConcernes.sort((a, b) => a.horaire.localeCompare(b.horaire));
+
+    // ---------- Rendu PC ----------
+    const tbodyPC = document.getElementById('tableau-departs-pc');
+    if (tbodyPC) {
+        tbodyPC.innerHTML = '';
+
+        if (trainsConcernes.length === 0) {
+            tbodyPC.innerHTML = '<tr><td colspan="6" class="text-center py-12 text-gray-500">Aucun train ne dessert cette gare actuellement.</td></tr>';
+        } else {
+            trainsConcernes.forEach(item => {
+                const s = item.sillon;
+                const ext = extremites(item.parcours);
+                const annule = serviceSupprime(s), arretSupp = item.supprime && !annule;
+                const att = (annule || arretSupp) ? ' opacity-60' : '', barre = (annule || arretSupp) ? ' line-through' : '';
+
+                let statutBadge = (s.statut === 'En Service')
+                    ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">En circulation</span>'
+                    : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/25">Prévu' + (s.dateJJMM ? ' (' + s.dateJJMM + ')' : '') + '</span>';
+
+                if (item.retard > 0) {
+                    statutBadge += ' <span class="text-xs text-amber-400 font-bold ml-1">+' + item.retard + 'm</span>';
+                } else if (item.retard < 0) {
+                    statutBadge += ' <span class="text-xs text-blue-400 font-bold ml-1">' + item.retard + 'm</span>';
+                }
+
+                if (annule) statutBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-400 border border-red-500/25"><i class="fa-solid fa-ban mr-1"></i>Service supprimé</span>';
+                else if (arretSupp) statutBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-400 border border-red-500/25"><i class="fa-solid fa-ban mr-1"></i>Arrêt supprimé</span>';
+
+                tbodyPC.innerHTML +=
+                    '<tr onclick="ouvrirDetailTrain(' + item.index + ')" class="hover:bg-snck-dark/60 transition-colors cursor-pointer' + att + '">' +
+                        '<td class="py-4 px-4 font-mono font-bold text-emerald-400 text-base' + barre + '">' + item.horaire + '</td>' +
+                        '<td class="py-4 px-4 font-mono font-semibold">' + (s.numero || '--') + '</td>' +
+                        '<td class="py-4 px-4"><span class="text-gray-300 font-semibold">' + (ext.origine || '?') + '</span> ➔ <span class="text-gray-300 font-semibold">' + (ext.terminus || '?') + '</span></td>' +
+                        '<td class="py-4 px-4 font-bold text-amber-300">' + (item.voie || '--') + '</td>' +
+                        '<td class="py-4 px-4 text-xs text-gray-400">' + (s.composition || '--') + '</td>' +
+                        '<td class="py-4 px-4 text-right">' + statutBadge + '</td>' +
+                    '</tr>';
+            });
+        }
+    }
+
+    // ---------- Rendu Téléphone ----------
+    const containerTel = document.getElementById('tableau-departs-tel');
+    if (containerTel) {
+        containerTel.innerHTML = '';
+
+        if (trainsConcernes.length === 0) {
+            containerTel.innerHTML = '<div class="text-center py-12 text-gray-500 text-xs">Aucun train ne dessert cette gare.</div>';
+        } else {
+            trainsConcernes.forEach(item => {
+                const s = item.sillon;
+                const ext = extremites(item.parcours);
+                const annule = serviceSupprime(s), arretSupp = item.supprime && !annule;
+                const att = (annule || arretSupp) ? ' opacity-60' : '', barre = (annule || arretSupp) ? ' line-through' : '';
+                const statutTel = annule ? '<span class="text-red-400 font-semibold">Service supprimé</span>'
+                    : arretSupp ? '<span class="text-red-400 font-semibold">Arrêt supprimé</span>'
+                    : '<span class="text-emerald-400 font-semibold">' + (s.statut || 'Prévu') + '</span>';
+
+                containerTel.innerHTML +=
+                    '<div onclick="ouvrirDetailTrain(' + item.index + ')" class="bg-snck-card border border-snck-border rounded-2xl p-4 space-y-2 cursor-pointer hover:border-blue-500/50 transition-all' + att + '">' +
+                        '<div class="flex justify-between items-center">' +
+                            '<span class="font-mono font-bold text-blue-400 text-base' + barre + '">' + item.horaire + '</span>' +
+                            '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/20">' + (item.voie || 'Voie --') + '</span>' +
+                        '</div>' +
+                        '<div class="text-sm font-bold text-white">' + (ext.origine || '?') + ' ➔ ' + (ext.terminus || '?') + '</div>' +
+                        '<div class="flex justify-between items-center text-xs text-gray-400 pt-1 border-t border-snck-border/50">' +
+                            '<span>Sillon : <b>' + (s.numero || '--') + '</b> (' + (s.composition || '--') + ')</span>' +
+                            statutTel +
+                        '</div>' +
+                    '</div>';
+            });
+        }
+    }
+}
+
+/* ------------------------------------------------------------
+   7) FICHE DÉTAIL D'UN TRAIN
+   ------------------------------------------------------------ */
+function ouvrirDetailTrain(index) {
+    const sillon = sillonsDisponibles[index];
+    if (!sillon) return;
+
+    const parcours = genererParcoursSillon(sillon);
+    if (parcours.length === 0) {
+        alert('Impossible d\'afficher ce train : gares non reconnues.');
+        return;
+    }
+
+    const servis = parcoursServis(parcours);
+    const ext = extremites(parcours);
+
+    document.querySelectorAll('.app-screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById('screen-detail-train').classList.remove('hidden');
+
+    document.getElementById('detail-numero-train').innerText = sillon.numero || '--';
+    document.getElementById('detail-type-train').innerText = 'SILLON RÉSEAU SNCK';
+    document.getElementById('detail-parcours-titre').innerText = (ext.origine || '?') + ' ➔ ' + (ext.terminus || '?');
+    document.getElementById('detail-date-train').innerText =
+        'Date : ' + (sillon.dateJJMM || '--') + ' • ' + (sillon.composition || '--');
+    document.getElementById('detail-gare-origine').innerText = ext.origine || '?';
+    document.getElementById('detail-gare-terminus').innerText = ext.terminus || '?';
+
+    const arretsContainer = document.getElementById('detail-liste-arrets');
+    arretsContainer.innerHTML = '';
+
+    parcoursServis(parcours).forEach(etape => {
+        const supprime = !!etape.supprime;
+        const ecart = etape.retard || 0;
+        const tagRetard = supprime
+            ? '<div class="text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded inline-block mt-1"><i class="fa-solid fa-ban mr-1"></i>Arrêt supprimé</div>'
+            : (ecart !== 0
+                ? '<div class="text-[11px] font-semibold mt-1 ' + (ecart > 0 ? 'text-amber-400' : 'text-blue-400') + '">' +
+                    '<i class="fa-solid fa-triangle-exclamation mr-1"></i>' + (ecart > 0 ? 'Retard ' : 'Avance ') + fmtEcart(ecart) +
+                    (etape.motif ? ' · ' + echapper(etape.motif) : '') + '</div>'
+                : '');
+        const horaireHtml = supprime
+            ? '<span class="line-through text-gray-600 text-xs">' + etape.horaireTheorique + '</span>'
+            : (etape.horaire !== etape.horaireTheorique ? '<span class="line-through text-gray-500 text-xs mr-2">' + etape.horaireTheorique + '</span><span class="text-amber-400">' + etape.horaire + '</span>' : etape.horaire);
+        arretsContainer.innerHTML +=
+            '<div class="relative flex items-center justify-between' + (supprime ? ' opacity-70' : '') + '">' +
+                '<div class="absolute -left-[31px] w-4 h-4 rounded-full ' + (supprime ? 'bg-red-500' : 'bg-blue-500') + ' border-2 border-snck-card"></div>' +
+                '<div>' +
+                    '<h4 class="font-bold text-base ' + (supprime ? 'line-through text-gray-500' : 'text-white') + '">' + libelleGare(etape.gare) + '</h4>' +
+                    '<div class="text-xs text-gray-400 mt-0.5">' +
+                        (etape.voie && !supprime ? '<span class="bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded border border-blue-500/20 font-semibold">' + etape.voie + '</span>' : '') +
+                        (etape.dureeArret > 0 ? '<span class="text-amber-400 ml-2"><i class="fa-solid fa-clock mr-1"></i>Arrêt ' + etape.dureeArret + ' min</span><span class="text-gray-300 ml-2">Dép. ' + hhmm(hmm(etape.horaire) + etape.dureeArret) + '</span>' : '') +
+                        (etape.ajoute ? '<span class="text-emerald-400 font-semibold ml-2"><i class="fa-solid fa-plus mr-1"></i>Arrêt ajouté</span>' : '') +
+                    '</div>' + tagRetard +
+                '</div>' +
+                '<div class="font-mono text-base font-bold">' + horaireHtml + '</div>' +
+            '</div>';
+    });
+
+    remplirDetail(sillon, parcours, servis, ext);
+
+    const heureDepart  = servis[0].horaire;
+    const heureArrivee = servis[servis.length - 1].horaire;
+
+    document.getElementById('detail-heure-depart').innerText  = heureDepart;
+    document.getElementById('detail-heure-arrivee').innerText = heureArrivee;
+
+    const [h1, m1] = heureDepart.split(':').map(Number);
+    const [h2, m2] = heureArrivee.split(':').map(Number);
+    let totalMins = (h2 * 60 + m2) - (h1 * 60 + m1);
+    if (totalMins < 0) totalMins += 24 * 60;
+
+    document.getElementById('detail-duree-trajet').innerText =
+        Math.floor(totalMins / 60) + 'h' + String(totalMins % 60).padStart(2, '0');
+}
+
+function fermerDetailTrain() { detailNumero = null; switchMode(currentMode); }
+
+/* ------------------------------------------------------------
+   8) NAVIGATION / INTERFACE
+   ------------------------------------------------------------ */
+function switchMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.app-screen').forEach(s => s.classList.add('hidden'));
+
+    if (mode === 'tel') {
+        const el = document.getElementById('screen-tel');
+        el.classList.remove('hidden'); el.classList.add('flex');
+        switchTab(ongletCourant, 'tel');
+    } else {
+        const el = document.getElementById('screen-pc');
+        el.classList.remove('hidden'); el.classList.add('flex');
+        switchTab(ongletCourant, 'pc');
+    }
+    chargerTableauGare();
+}
+
+function retourSelection() {
+    document.querySelectorAll('.app-screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById('screen-selection').classList.remove('hidden');
+}
+
+/* ------------------------------------------------------------
+   9) STATUT DE CONNEXION ET MODALE DE CONFIGURATION
+   ------------------------------------------------------------ */
+function updateSiriusStatus(state, message) {
+    etatSynchro = state; if (state === "ok") heureSynchro = new Date();
+    const dots = [
+        document.getElementById('sirius-status-dot'),
+        document.getElementById('pc-status-dot')
+    ];
+    const txt = document.getElementById('pc-status-text');
+
+    const couleur = state === 'ok' ? 'bg-emerald-500'
+                  : state === 'error' ? 'bg-red-500'
+                  : 'bg-amber-500';
+
+    dots.forEach(d => {
+        if (d) { d.className = 'w-2.5 h-2.5 rounded-full ' + couleur; d.title = message; }
+    });
+    if (txt) txt.innerText = message;
+}
+
+function toggleConfigModal() {
+    const modal = document.getElementById('modal-sirius-config');
+    if (!modal) return;
+
+    if (modal.classList.contains('hidden')) {
+        const input = document.getElementById('input-sirius-bucket');
+        if (input) input.value = getApiEndpoint();
+        modal.classList.remove('hidden');
+    } else {
+        modal.classList.add('hidden');
+    }
+}
+
+function saveSiriusConfig() {
+    const input = document.getElementById('input-sirius-bucket');
+    setApiEndpoint(input ? input.value : '');
+    toggleConfigModal();
+}
+
+/* ------------------------------------------------------------
+   10) OUTIL DE DIAGNOSTIC (à lancer dans la console F12)
+   ------------------------------------------------------------ */
+async function diagnosticAPI() {
+    const url = construireUrlApi();
+    console.log('URL appelée :', url);
+    try {
+        const r = await fetch(url, { cache: 'no-store' });
+        console.log('Statut HTTP :', r.status);
+        const d = await r.json();
+        console.log('Réponse brute :', d);
+        const arr = extraireSillons(d);
+        console.log('Nombre de sillons :', arr.length);
+        if (arr[0]) {
+            console.log('Clés du premier sillon :', Object.keys(arr[0]));
+            console.table(arr);
+        }
+    } catch (e) {
+        console.error('Échec :', e);
+    }
+}
+
+/* ------------------------------------------------------------
+   11) DÉMARRAGE ET SYNCHRONISATION AUTOMATIQUE
+   ------------------------------------------------------------ */
+/* ============================================================
+   CONNECT v2 — Favoris, alertes, état du réseau, itinéraires,
+   fiche train enrichie. S'appuie sur les mêmes données SIRIUS.
+   ============================================================ */
+const GARES_VOY = ['Fontaine','Mairie','Technicentre','Hôpital','Ville','Zoo','ZC','Pavillon Noir'];
+const CLE_FAV = 'snck_connect_favoris';
+const CORRESP_MIN = 2; // minutes minimum pour une correspondance
+const TABS = [['horaires','Horaires','fa-clock'],['itineraire','Itinéraire','fa-route'],['alertes','Alertes','fa-bell'],['reseau','Réseau','fa-network-wired'],['privatisation','Privatiser','fa-star']];
+let ongletCourant = 'horaires', detailNumero = null, etatSynchro = 'idle', heureSynchro = null, filtreAlertes = 'tout';
+
+const hmm = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+const hhmm = n => { n = ((n % 1440) + 1440) % 1440; return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
+
+/* ---------- Favoris (conservés dans le navigateur) ---------- */
+function lireFav() { try { const f = JSON.parse(localStorage.getItem(CLE_FAV)); return Array.isArray(f) ? f.filter(g => GARES_VOY.includes(g)) : []; } catch (e) { return []; } }
+function ecrireFav(f) { try { localStorage.setItem(CLE_FAV, JSON.stringify(f)); } catch (e) {} }
+function gareCourante() { const s = document.getElementById('select-gare-' + currentMode) || document.getElementById('select-gare-pc'); return s ? s.value : ''; }
+function toggleFavori() { const g = gareCourante(), f = lireFav(); ecrireFav(f.includes(g) ? f.filter(x => x !== g) : [...f, g]); rendreFavoris(); }
+function choisirGare(g) { ['tel', 'pc'].forEach(m => { const s = document.getElementById('select-gare-' + m); if (s) s.value = g; }); chargerTableauGare(); }
+function rendreFavoris() {
+    const f = lireFav(), g = gareCourante(), on = f.includes(g);
+    document.querySelectorAll('.fav-btn').forEach(b => {
+        b.innerHTML = '<i class="fa-' + (on ? 'solid' : 'regular') + ' fa-star mr-1"></i>' + (on ? 'Favori' : 'Ajouter aux favoris');
+        b.className = 'fav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ' + (on ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' : 'bg-snck-dark text-gray-300 border-snck-border');
+    });
+    document.querySelectorAll('.fav-chips').forEach(c => {
+        c.innerHTML = f.length ? f.map(x => '<button onclick="choisirGare(\'' + x + '\')" class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ' + (x === g ? 'bg-blue-600 text-white border-blue-500' : 'bg-snck-dark text-gray-300 border-snck-border') + '"><i class="fa-solid fa-star text-amber-400 mr-1"></i>' + echapper(libelleGare(x)) + '</button>').join('') : '<span class="text-[11px] text-gray-500">Aucune gare favorite</span>';
+    });
+}
+
+/* ---------- Perturbations SIRIUS : dédoublonnage, statut, date ---------- */
+const pActive = p => !!p && p.actif !== false && !/r[ée]solu|annul|termin|fini/i.test(p.statut || '');
+function cleP(p) { return p.id != null ? 'id:' + p.id : [p.type, p.nom, p.ligne, p.heureFin].map(normaliser).join('|'); }
+function perturbationsUniques() { const m = new Map(); (perturbationsReseau || []).forEach(p => { if (p && typeof p === 'object') m.set(cleP(p), p); }); return [...m.values()]; }
+function dateInfo(o) {
+    const v = o && (o.majLe || o.updatedAt || o.date || o.creeLe || o.createdAt || o.horodatage || o.heureDebut);
+    if (!v) return '';
+    const d = new Date(v);
+    return isNaN(d) ? String(v) : d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+}
+function motifDe(obj, gare) {
+    if (!obj || typeof obj !== 'object') return '';
+    const k = Object.keys(obj).find(x => gareCanonique(x) === gare); if (!k) return '';
+    const v = obj[k];
+    return (v && typeof v === 'object') ? (v.motif || v.raison || '') : (typeof v === 'string' ? v : '');
+}
+
+/* ---------- Cartes de perturbation (une bulle = une perturbation) ---------- */
+function carteReseau(p, numero, index) {
+    const act = pActive(p), c = !act ? 'gray' : (p.type === 'Interruption' ? 'red' : 'amber');
+    const det = [p.ligne || 'Toute la ligne', p.heureFin ? (p.type === 'Interruption' ? 'Reprise prévue : ' : 'Fin prévue : ') + p.heureFin : ''].filter(Boolean).join(' • ');
+    return { c, i: act ? (p.type === 'Interruption' ? 'ban' : 'triangle-exclamation') : 'circle-check', cat: 'reseau', index, cliq: index != null,
+        l: (act ? (p.type || 'Perturbation') : 'Résolue') + (act ? '' : ' • ' + (p.type || 'Perturbation')),
+        t: (numero ? 'Train ' + numero + ' – ' : '') + (p.nom || p.type || 'Perturbation'), r: p.raison || p.motif || p.cause || '', d: det, date: dateInfo(p) };
+}
+function cartesTrain(s, idx, avecReseau) {
+    const parc = genererParcoursSillon(s); if (!parc.length) return [];
+    const n = s.numero || '--', servis = parcoursServis(parc), out = [], base = { index: idx, cliq: true, date: dateInfo(s) };
+    if (serviceSupprime(s)) out.push({ ...base, c: 'red', i: 'ban', cat: 'suppression', l: 'Suppression', t: 'Train ' + n + ' – Service supprimé', r: '' });
+    else {
+        let last = null;
+        const parGare = s.retardsGares && Object.keys(s.retardsGares).length;
+        servis.forEach(e => {
+            const r = e.retard || 0, cle = r + '|' + e.motif;
+            if (r !== 0 && cle !== last) out.push({ ...base, c: r > 0 ? 'amber' : 'blue', i: 'clock', cat: 'retard', l: r > 0 ? 'Retard' : 'Avance',
+                t: 'Train ' + n + ' – ' + (r > 0 ? 'Retard estimé de ' + r : 'Avance de ' + (-r)) + ' min' + (parGare ? ' à ' + libelleGare(e.gare) : ''), r: e.motif });
+            last = r !== 0 ? cle : null;
+        });
+        parc.filter(e => e.supprime).forEach(e => out.push({ ...base, c: 'red', i: 'ban', cat: 'suppression', l: 'Arrêt supprimé', t: 'Train ' + n + ' – Arrêt supprimé à ' + libelleGare(e.gare), r: motifDe(s.arretsSupprimes, e.gare) }));
+        parc.filter(e => e.ajoute).forEach(e => out.push({ ...base, c: 'green', i: 'plus', cat: 'ajout', l: 'Arrêt ajouté', t: 'Train ' + n + ' – Arrêt ajouté à ' + libelleGare(e.gare), r: motifDe(s.arretsAjoutes, e.gare) }));
+    }
+    if (avecReseau) perturbationsUniques().filter(p => perturbationConcerne(p, s)).forEach(p => out.push(carteReseau(p, n, null)));
+    return out.sort((a, b) => (a.c === 'gray') - (b.c === 'gray'));
+}
+function htmlCarte(c) {
+    const st = { red: ['border-red-500/30 bg-red-500/10', 'text-red-400'], amber: ['border-amber-500/30 bg-amber-500/10', 'text-amber-400'], blue: ['border-blue-500/30 bg-blue-500/10', 'text-blue-400'], green: ['border-emerald-500/30 bg-emerald-500/10', 'text-emerald-400'], gray: ['border-gray-600/40 bg-gray-700/20', 'text-gray-400'] }[c.c];
+    const cl = c.cliq && c.index != null ? ' onclick="ouvrirDetailTrain(' + c.index + ')"' : '';
+    return '<div' + cl + ' class="rounded-2xl border ' + st[0] + ' px-4 py-3' + (cl ? ' cursor-pointer hover:brightness-125' : '') + (c.c === 'gray' ? ' opacity-70' : '') + '">' +
+        '<div class="text-[11px] font-extrabold uppercase tracking-wider ' + st[1] + '"><i class="fa-solid fa-' + c.i + ' mr-1"></i>' + echapper(c.l) + '</div>' +
+        '<div class="text-sm font-bold text-white mt-1">' + echapper(c.t) + '</div>' +
+        (c.r ? '<div class="text-xs text-gray-300 mt-1"><b>Raison :</b> ' + echapper(c.r) + '</div>' : '') +
+        (c.d ? '<div class="text-xs text-gray-400 mt-1"><i class="fa-solid fa-route mr-1"></i>' + echapper(c.d) + '</div>' : '') +
+        (c.date ? '<div class="text-[11px] text-gray-500 mt-1"><i class="fa-regular fa-calendar mr-1"></i>' + echapper(c.date) + '</div>' : '') + '</div>';
+}
+
+/* ---------- Onglet Alertes ---------- */
+function toutesAlertes() {
+    const vus = new Set(), out = [];
+    const add = c => { const k = c.cat + '|' + c.t + '|' + c.r; if (!vus.has(k)) { vus.add(k); out.push(c); } };
+    sillonsDisponibles.forEach((s, i) => cartesTrain(s, i, false).forEach(add));
+    perturbationsUniques().forEach(p => add(carteReseau(p, null, null)));
+    const ordre = { red: 0, amber: 1, blue: 2, green: 3, gray: 4 };
+    return out.sort((a, b) => ordre[a.c] - ordre[b.c]);
+}
+function setFiltreAlertes(f) { filtreAlertes = f; rendreAlertes(); }
+function rendreAlertes() {
+    const toutes = toutesAlertes(), actives = toutes.filter(c => c.c !== 'gray');
+    document.querySelectorAll('.badge-alertes').forEach(b => { b.textContent = actives.length; b.classList.toggle('hidden', !actives.length); });
+    const filtres = [['tout', 'Toutes'], ['retard', 'Retards / avances'], ['suppression', 'Suppressions'], ['ajout', 'Arrêts ajoutés'], ['reseau', 'Réseau']];
+    const liste = toutes.filter(c => filtreAlertes === 'tout' || c.cat === filtreAlertes);
+    const html = '<div class="flex gap-2 overflow-x-auto pb-1">' + filtres.map(([k, l]) => '<button onclick="setFiltreAlertes(\'' + k + '\')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ' + (k === filtreAlertes ? 'bg-blue-600 text-white border-blue-500' : 'bg-snck-dark text-gray-300 border-snck-border') + '">' + l + '</button>').join('') + '</div>' +
+        '<div class="text-[11px] text-gray-500">' + actives.length + ' alerte(s) active(s)' + (heureSynchro ? ' • synchronisé à ' + heureSynchro.toLocaleTimeString('fr-FR') : '') + '</div>' +
+        (liste.length ? '<div class="grid gap-3 lg:grid-cols-2">' + liste.map(htmlCarte).join('') + '</div>' : '<div class="text-center py-12 text-gray-500 text-sm">Aucune perturbation signalée</div>');
+    document.querySelectorAll('.zone-alertes').forEach(z => z.innerHTML = html);
+}
+
+/* ---------- Onglet État du réseau ---------- */
+function rendreReseau() {
+    const ps = perturbationsUniques(), act = ps.filter(pActive), res = ps.filter(p => !pActive(p));
+    const interr = act.filter(p => p.type === 'Interruption'), restr = act.filter(p => p.type !== 'Interruption');
+    let ban;
+    if (!construireUrlApi()) ban = ['gray', 'circle-question', 'Données SIRIUS indisponibles', 'Aucun code de synchronisation configuré (icône nuage du Hub).'];
+    else if (etatSynchro === 'error') ban = ['amber', 'wifi', 'Connexion SIRIUS perdue', 'Dernières informations connues affichées.'];
+    else if (!act.length) ban = ['green', 'circle-check', 'Circulation normale', 'Aucune perturbation signalée dans SIRIUS.'];
+    else ban = [interr.length ? 'red' : 'amber', 'triangle-exclamation', act.length + ' perturbation(s) en cours', interr.length + ' interruption(s) • ' + restr.length + ' restriction(s)'];
+    const col = { red: 'border-red-500/30 bg-red-500/10 text-red-400', amber: 'border-amber-500/30 bg-amber-500/10 text-amber-400', green: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400', gray: 'border-gray-600/40 bg-gray-700/20 text-gray-300' }[ban[0]];
+    const bloc = (titre, cartes) => cartes.length ? '<h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider pt-2">' + titre + '</h4><div class="grid gap-3 lg:grid-cols-2">' + cartes.map(htmlCarte).join('') + '</div>' : '';
+    const carteSec = p => { const c = carteReseau(p, null, null), sec = SECTIONS_PERTURBATION[p.ligne];
+        c.d = (sec ? 'Portion concernée : ' + sec.join(' ↔ ') : 'Toute la ligne') + ' • ' + (p.heureFin ? (p.type === 'Interruption' ? 'Reprise prévue : ' : 'Fin prévue : ') + p.heureFin : 'Heure de reprise non communiquée'); return c; };
+    // Gares dont au moins un arrêt est supprimé / services supprimés (données SIRIUS)
+    const gares = {}, services = [];
+    sillonsDisponibles.forEach(s => { if (serviceSupprime(s)) { services.push(s.numero || '--'); return; }
+        genererParcoursSillon(s).filter(e => e.supprime).forEach(e => { (gares[e.gare] = gares[e.gare] || []).push(s.numero || '--'); }); });
+    const lignesG = Object.keys(gares).map(g => '<div class="flex justify-between gap-3 text-sm py-1.5"><span class="font-bold">' + echapper(libelleGare(g)) + '</span><span class="text-gray-400 text-xs text-right">Train(s) : ' + gares[g].map(echapper).join(', ') + '</span></div>').join('');
+    const html = '<div class="rounded-2xl border ' + col + ' px-4 py-4 flex items-center gap-3"><i class="fa-solid fa-' + ban[1] + ' text-2xl"></i><div><div class="font-extrabold text-white">' + ban[2] + '</div><div class="text-xs text-gray-300">' + ban[3] + '</div></div></div>' +
+        bloc('Lignes interrompues', interr.map(carteSec)) + bloc('Restrictions de circulation', restr.map(carteSec)) +
+        (lignesG || services.length ? '<h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider pt-2">Gares non desservies par certains trains</h4><div class="bg-snck-card border border-snck-border rounded-2xl px-4 py-2 divide-y divide-snck-border/50">' + lignesG +
+            (services.length ? '<div class="text-xs text-gray-400 py-2">Services supprimés : ' + services.map(echapper).join(', ') + '</div>' : '') + '</div>' : '') +
+        bloc('Perturbations résolues', res.map(carteSec));
+    document.querySelectorAll('.zone-reseau').forEach(z => z.innerHTML = html);
+}
+
+/* ---------- Recherche d'itinéraires ---------- */
+function troncons(A, B) {
+    const out = [], bloques = new Set(), supp = [];
+    const inter = perturbationsUniques().filter(x => pActive(x) && x.type === 'Interruption');
+    sillonsDisponibles.forEach((s, idx) => {
+        if (serviceSupprime(s)) return;
+        const p = genererParcoursSillon(s); if (!p.length) return;
+        const a = p.findIndex(e => e.gare === A), b = p.findIndex(e => e.gare === B);
+        if (a < 0 || b < 0 || a >= b) return;
+        if (p[a].supprime || p[b].supprime) { supp.push(s.numero || '--'); return; }
+        const pb = inter.find(x => perturbationConcerne(x, { ...s, origine: A, terminus: B }));
+        if (pb) { bloques.add(pb.nom || 'interruption'); return; }
+        const seg = p.slice(a, b + 1).filter(e => !e.supprime);
+        out.push({ s, idx, seg, dep: hmm(seg[0].horaire), arr: hmm(seg[seg.length - 1].horaire) });
+    });
+    return { out: out.sort((x, y) => x.dep - y.dep), bloques: [...bloques], supp };
+}
+function htmlTrajet(t) {
+    const e0 = t.seg[0], e1 = t.seg[t.seg.length - 1], mid = t.seg.slice(1, -1), d = ((t.arr - t.dep) + 1440) % 1440, r = e0.retard || 0;
+    return '<div onclick="ouvrirDetailTrain(' + t.idx + ')" class="cursor-pointer rounded-xl bg-snck-dark border border-snck-border hover:border-blue-500/50 px-4 py-3">' +
+        '<div class="flex items-center justify-between gap-2"><div class="font-mono text-xl font-black">' + e0.horaire + ' <span class="text-gray-500">→</span> ' + e1.horaire + '</div><span class="text-xs font-mono font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-1 rounded">Train ' + echapper(t.s.numero || '--') + '</span></div>' +
+        '<div class="text-xs text-gray-400 mt-1">' + Math.floor(d / 60) + 'h' + String(d % 60).padStart(2, '0') + (e0.voie ? ' • ' + echapper(e0.voie) : '') + (r ? ' • <span class="' + (r > 0 ? 'text-amber-400' : 'text-blue-400') + ' font-bold">' + (r > 0 ? 'Retard ' : 'Avance ') + fmtEcart(r) + '</span>' : '') + '</div>' +
+        '<div class="text-xs text-gray-300 mt-2">' + (mid.length ? 'Arrêts : ' + mid.map(e => echapper(libelleGare(e.gare)) + ' (' + e.horaire + ')' + (e.ajoute ? ' <span class="text-emerald-400">ajouté</span>' : '')).join(' › ') : 'Sans arrêt intermédiaire') + '</div></div>';
+}
+function calcItin(P) {
+    const A = P.querySelector('.it-from').value, B = P.querySelector('.it-to').value, T = P.querySelector('.it-time').value, R = P.querySelector('.it-res');
+    const note = (c, m) => '<div class="rounded-2xl border ' + c + ' px-4 py-3 text-sm">' + m + '</div>';
+    if (A === B) { R.innerHTML = note('border-amber-500/30 bg-amber-500/10 text-amber-200', 'Choisissez deux gares différentes.'); return; }
+    const d = troncons(A, B), tmin = T ? hmm(T) : 0, directs = d.out.filter(t => t.dep >= tmin), corr = [];
+    GARES_VOY.filter(x => x !== A && x !== B && x !== 'ZC').forEach(X => {
+        const t2 = troncons(X, B).out;
+        troncons(A, X).out.filter(a => a.dep >= tmin).forEach(a => {
+            const b = t2.filter(b => b.s !== a.s && b.dep >= a.arr + CORRESP_MIN)[0];
+            if (b) corr.push({ a, b, X });
+        });
+    });
+    corr.sort((x, y) => x.b.arr - y.b.arr);
+    const corrs = corr.slice(0, 4), parTitre = t => '<h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider pt-1">' + t + '</h4>';
+    let h = '';
+    if (directs.length) h += parTitre('Trains directs') + directs.map(htmlTrajet).join('');
+    if (corrs.length) h += parTitre('Avec correspondance') + corrs.map(c => '<div class="rounded-2xl border border-snck-border bg-snck-card p-3 space-y-2">' + htmlTrajet(c.a) +
+        '<div class="text-xs text-amber-300 text-center"><i class="fa-solid fa-person-walking-arrow-right mr-1"></i>Correspondance à ' + echapper(libelleGare(c.X)) + ' • attente ' + (c.b.dep - c.a.arr) + ' min</div>' + htmlTrajet(c.b) + '</div>').join('');
+    if (!h) {
+        const why = [];
+        if (!sillonsDisponibles.length) why.push('Aucun sillon n\'est chargé depuis SIRIUS pour le moment.');
+        if (d.bloques.length) why.push('Les trains qui relient ces gares traversent une section interrompue : ' + d.bloques.map(echapper).join(', ') + '.');
+        if (d.supp.length) why.push('L\'arrêt à ' + echapper(libelleGare(A)) + ' ou ' + echapper(libelleGare(B)) + ' est supprimé pour le(s) train(s) ' + d.supp.map(echapper).join(', ') + '.');
+        if (d.out.length && T) why.push('Aucun départ après ' + T + ' (premier départ à ' + hhmm(d.out[0].dep) + ').');
+        if (!why.length) why.push('Aucun sillon enregistré dans SIRIUS ne relie ' + echapper(libelleGare(A)) + ' à ' + echapper(libelleGare(B)) + ' dans ce sens, directement ou avec correspondance.');
+        h = note('border-red-500/30 bg-red-500/10 text-red-200', '<b>Aucun trajet possible.</b><br>' + why.join('<br>'));
+    }
+    R.innerHTML = h;
+}
+function rechercherItin(el) { const P = el.closest('.panel-itin'); P.querySelector('.it-res').dataset.lance = '1'; calcItin(P); }
+function echangerItin(el) { const P = el.closest('.panel-itin'), a = P.querySelector('.it-from'), b = P.querySelector('.it-to'); [a.value, b.value] = [b.value, a.value]; }
+
+/* ---------- Fiche détaillée enrichie ---------- */
+function remplirDetail(s, parc, servis, ext) {
+    detailNumero = s.numero;
+    const n = s.numero || '--', nom = s.nom || s.nomTrain || s.name || '', fin = servis[servis.length - 1].retard || 0;
+    const box = (t, v) => '<div class="bg-snck-dark border border-snck-border rounded-xl p-3"><div class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">' + t + '</div><div class="text-sm font-semibold mt-1">' + v + '</div></div>';
+    let infos = box('Train', 'N° ' + echapper(n) + (nom ? ' · ' + echapper(nom) : '') + '<div class="text-xs text-gray-400 font-normal">' + echapper(libelleGare(ext.origine)) + ' ➔ ' + echapper(libelleGare(ext.terminus)) + '</div>');
+    if (s.composition) infos += box('Composition', echapper(s.composition));
+    infos += box('Sillon', echapper(ligneDe(s).nom) + '<div class="text-xs text-gray-400 font-normal">Théorique : ' + servis[0].horaireTheorique + ' → ' + servis[servis.length - 1].horaireTheorique + ' • ' + servis.length + ' arrêts</div>');
+    infos += box('Retard / avance', fin > 0 ? '<span class="text-amber-400">Retard de ' + fin + ' min à l\'arrivée</span>' : fin < 0 ? '<span class="text-blue-400">Avance de ' + (-fin) + ' min à l\'arrivée</span>' : '<span class="text-emerald-400">À l\'heure</span>');
+    document.getElementById('detail-infos').innerHTML = infos;
+    document.getElementById('detail-parcours-resume').innerHTML = servis.map(e => echapper(libelleGare(e.gare))).join(' <span class="text-gray-600">›</span> ');
+    const cartes = cartesTrain(s, null, true);
+    document.getElementById('detail-alertes').innerHTML = cartes.length ? cartes.map(htmlCarte).join('') : '<div class="rounded-2xl border border-snck-border bg-snck-dark px-4 py-3 text-sm text-gray-400"><i class="fa-solid fa-circle-check text-emerald-400 mr-2"></i>Aucune perturbation signalée</div>';
+}
+function rafraichirDetail() {
+    const ecran = document.getElementById('screen-detail-train');
+    if (!ecran || ecran.classList.contains('hidden') || detailNumero == null) return;
+    const i = sillonsDisponibles.findIndex(s => s.numero === detailNumero);
+    if (i >= 0) ouvrirDetailTrain(i); else fermerDetailTrain();
+}
+
+/* ---------- Synchronisation : tout se met à jour après chaque lecture ---------- */
+function apresSynchro() {
+    chargerTableauGare(); rendreAlertes(); rendreReseau(); rafraichirDetail();
+    document.querySelectorAll('.panel-itin').forEach(P => { if (P.querySelector('.it-res').dataset.lance) calcItin(P); });
+}
+
+/* ---------- Navigation par onglets ---------- */
+function classeOnglet(actif, k, mode) {
+    const on = k === 'privatisation' ? 'bg-amber-600' : (mode === 'tel' ? 'bg-blue-600' : 'bg-emerald-600');
+    return 'relative shrink-0 whitespace-nowrap ' + (mode === 'tel' ? 'px-4 py-2.5 text-xs' : 'px-5 py-2 text-sm') + ' rounded-xl font-bold transition-all cursor-pointer ' + (actif ? on + ' text-white' : 'bg-snck-dark text-gray-400 border border-snck-border');
+}
+function switchTab(tab, mode) {
+    ongletCourant = tab;
+    TABS.forEach(([k]) => {
+        const c = document.getElementById('content-' + mode + '-' + k); if (c) c.classList.toggle('hidden', k !== tab);
+        const b = document.getElementById('tab-' + mode + '-' + k); if (b) b.className = classeOnglet(k === tab, k, mode);
+    });
+}
+function htmlItin() {
+    const opts = GARES_VOY.map(g => '<option value="' + g + '">' + libelleGare(g) + '</option>').join('');
+    const sel = 'w-full mt-1 bg-snck-dark border border-snck-border rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-blue-500';
+    const lab = 'block text-xs text-gray-400 font-semibold';
+    return '<div class="panel-itin space-y-4"><div class="bg-snck-card border border-snck-border rounded-2xl p-4 grid gap-3 md:grid-cols-[1fr_auto_1fr_auto_auto] items-end">' +
+        '<label class="' + lab + '">Gare de départ<select class="it-from ' + sel + '">' + opts + '</select></label>' +
+        '<button onclick="echangerItin(this)" title="Inverser" class="h-10 w-10 mx-auto rounded-xl bg-snck-dark border border-snck-border text-gray-300 cursor-pointer rotate-90 md:rotate-0"><i class="fa-solid fa-right-left"></i></button>' +
+        '<label class="' + lab + '">Gare d\'arrivée<select class="it-to ' + sel + '">' + opts + '</select></label>' +
+        '<label class="' + lab + '">À partir de<input type="time" class="it-time ' + sel + '"></label>' +
+        '<button onclick="rechercherItin(this)" class="h-10 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold cursor-pointer"><i class="fa-solid fa-magnifying-glass mr-2"></i>Rechercher</button></div>' +
+        '<div class="it-res space-y-3 max-w-3xl"></div></div>';
+}
+function initV2() {
+    ['tel', 'pc'].forEach(mode => {
+        const bar = document.getElementById('tabs-' + mode);
+        bar.innerHTML = TABS.map(([k, l, ic]) => '<button onclick="switchTab(\'' + k + '\',\'' + mode + '\')" id="tab-' + mode + '-' + k + '" class="' + classeOnglet(k === 'horaires', k, mode) + '"><i class="fa-solid ' + ic + ' mr-1.5"></i>' + l +
+            (k === 'alertes' ? '<span class="badge-alertes hidden ml-1.5 px-1.5 rounded-full bg-red-500 text-white text-[10px]">0</span>' : '') + '</button>').join('');
+        const priv = document.getElementById('content-' + mode + '-privatisation');
+        const contenus = { itineraire: htmlItin(), alertes: '<div class="zone-alertes space-y-3"></div>', reseau: '<div class="zone-reseau space-y-3"></div>' };
+        Object.keys(contenus).forEach(k => {
+            const el = document.createElement(mode === 'pc' ? 'main' : 'div');
+            el.id = 'content-' + mode + '-' + k;
+            el.className = 'hidden flex-1 ' + (mode === 'pc' ? 'p-8 max-w-7xl mx-auto w-full' : 'overflow-y-auto p-4');
+            el.innerHTML = contenus[k];
+            priv.parentNode.insertBefore(el, priv);
+        });
+        const sel = document.getElementById('select-gare-' + mode);
+        sel.insertAdjacentHTML('afterend', '<div class="flex items-center gap-2 mt-2 ' + (mode === 'pc' ? 'justify-end' : '') + ' flex-wrap"><button onclick="toggleFavori()" class="fav-btn"></button><div class="fav-chips flex gap-2 flex-wrap"></div></div>');
+    });
+    document.querySelectorAll('.it-to').forEach(s => s.value = 'Ville');
+    rendreFavoris(); rendreAlertes(); rendreReseau();
+}
+window.addEventListener('DOMContentLoaded', initV2);
+
+setInterval(() => {
+    const timeStr = new Date().toLocaleTimeString('fr-FR');
+    const pcClock = document.getElementById('pc-clock');
+    const telClock = document.getElementById('tel-clock');
+    if (pcClock) pcClock.innerText = timeStr;
+    if (telClock) telClock.innerText = timeStr;
+
+    recupererSillonsCloud();
+}, 15000);
+
+window.addEventListener('DOMContentLoaded', () => {
+    recupererSillonsCloud();
+});
+</script>
+
+    <!-- Modale de configuration SIRIUS -->
+    <div id="modal-sirius-config" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-snck-card border border-snck-border rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white">Connexion SIRIUS</h3>
+                <button onclick="toggleConfigModal()" class="text-gray-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-sm text-gray-400">Collez le code de synchronisation (ou le lien de partage) copié depuis le panneau Admin de SIRIUS.</p>
+            <div class="space-y-2">
+                <label class="text-xs text-gray-500 uppercase font-bold tracking-wider">Code de synchronisation SIRIUS</label>
+                <input id="input-sirius-bucket" type="text" placeholder="Code ou lien de synchro SIRIUS" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500">
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="toggleConfigModal()" class="flex-1 py-2.5 rounded-xl bg-snck-dark border border-snck-border text-gray-300 text-sm font-semibold hover:bg-gray-800 cursor-pointer">Annuler</button>
+                <button onclick="saveSiriusConfig()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500 cursor-pointer">Connecter</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
