@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banque KR — Espace Bancaire & Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        bank: {
+                            950: '#050b18',
+                            900: '#0a1326',
+                            800: '#12203b',
+                            700: '#1b3056',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-enter {
+            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- Conteneur de notifications Toast -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- ÉCRAN DE CONNEXION                                                    -->
+    <!-- ===================================================================== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-bank-950 via-bank-900 to-bank-800 p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden animate-fade-in border border-slate-200/20">
+            <!-- En-tête -->
+            <div class="bg-bank-900 px-8 pt-8 pb-7 text-center relative overflow-hidden">
+                <div class="absolute -top-12 -right-12 w-36 h-36 bg-blue-500/15 rounded-full blur-2xl"></div>
+                <div class="absolute -bottom-12 -left-12 w-36 h-36 bg-emerald-500/15 rounded-full blur-2xl"></div>
+                
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white shadow-lg shadow-blue-600/30 mb-4">
+                    <span class="font-extrabold text-xl tracking-tighter">KR</span>
+                </div>
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">Banque <span class="text-blue-400">KR</span></h1>
+                <p class="text-slate-400 text-sm mt-1">Portail financier centralisé du Hub</p>
+            </div>
+
+            <!-- Formulaire de connexion -->
+            <div class="p-8">
+                <form id="login-form" class="space-y-5">
+                    <div>
+                        <label for="login-username" class="block text-sm font-semibold text-slate-700 mb-1.5">Identifiant</label>
+                        <input type="text" id="login-username" required autocomplete="username" placeholder="Votre identifiant"
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                    </div>
+
+                    <div>
+                        <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Mot de passe</label>
+                        <div class="relative">
+                            <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••"
+                                class="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                            <button type="button" id="toggle-login-pwd" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600" title="Afficher/Masquer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2">
+                        <span>Se connecter</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                        </svg>
+                    </button>
+                </form>
+
+                <p class="mt-6 text-center text-xs text-slate-400">
+                    Accès réservé aux membres titulaires d'un compte Banque KR.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION BANCAIRE (CONNECTÉ)                                       -->
+    <!-- ===================================================================== -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col">
+        
+        <!-- Barre de navigation supérieure -->
+        <header class="bg-bank-900 text-white sticky top-0 z-30 shadow-md">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6">
+                <div class="flex items-center justify-between h-16">
+                    <!-- Logo & Statut Sync -->
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-md">
+                            <span class="font-extrabold text-sm tracking-tighter">KR</span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-lg tracking-tight">Banque <span class="text-blue-400">KR</span></span>
+                                <span id="sync-indicator" title="Synchronisation Hub en temps réel active" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    Hub Live
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Desktop -->
+                    <nav class="hidden md:flex items-center gap-1.5 bg-bank-800/80 p-1 rounded-xl border border-slate-700/50">
+                        <button type="button" data-tab="accueil" onclick="switchTab('accueil')"
+                            class="nav-tab px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                            </svg>
+                            <span>Accueil</span>
+                        </button>
+
+                        <button type="button" data-tab="compte" onclick="switchTab('compte')"
+                            class="nav-tab px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                            </svg>
+                            <span>Mon Compte</span>
+                        </button>
+
+                        <!-- Onglet 3 : Strictement réservé à Keke73 -->
+                        <button type="button" id="nav-tab-admin" data-tab="admin" onclick="switchTab('admin')"
+                            class="nav-tab hidden px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                            </svg>
+                            <span>Gérer la banque</span>
+                        </button>
+                    </nav>
+
+                    <!-- Profil & Déconnexion -->
+                    <div class="flex items-center gap-3">
+                        <div class="hidden sm:flex items-center gap-2 bg-bank-800 px-3 py-1.5 rounded-full border border-slate-700/60">
+                            <span id="header-role-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span id="header-username" class="text-sm font-semibold text-slate-100">Utilisateur</span>
+                            <span id="header-admin-badge" class="hidden text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded">Admin</span>
+                        </div>
+                        <button type="button" onclick="logout()" title="Se déconnecter"
+                            class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 hover:text-rose-200 border border-rose-500/20 transition flex items-center gap-1.5 text-sm font-medium">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                            </svg>
+                            <span class="hidden sm:inline">Déconnexion</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Mobile -->
+            <div class="md:hidden border-t border-slate-800 bg-bank-950/70 px-2 py-2 flex justify-around gap-1">
+                <button type="button" data-tab="accueil" onclick="switchTab('accueil')"
+                    class="nav-tab-mobile flex-1 py-2 px-2 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span>Accueil</span>
+                </button>
+                <button type="button" data-tab="compte" onclick="switchTab('compte')"
+                    class="nav-tab-mobile flex-1 py-2 px-2 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                    </svg>
+                    <span>Mon Compte</span>
+                </button>
+                <button type="button" id="nav-tab-admin-mobile" data-tab="admin" onclick="switchTab('admin')"
+                    class="nav-tab-mobile hidden flex-1 py-2 px-2 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 transition">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                    </svg>
+                    <span>Gérer la banque</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Contenu Principal -->
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+            <!-- ============================================================= -->
+            <!-- ONGLET 1 : ACCUEIL                                            -->
+            <!-- ============================================================= -->
+            <section id="tab-accueil" class="tab-content space-y-6 animate-fade-in">
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Carte Solde & Carte Bancaire -->
+                    <div class="lg:col-span-2 bg-gradient-to-br from-bank-900 via-bank-800 to-blue-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden flex flex-col justify-between">
+                        <div class="absolute right-0 top-0 w-64 h-64 bg-blue-500/10 rounded-full -mr-16 -mt-16 blur-2xl pointer-events-none"></div>
+                        <div class="absolute left-1/2 bottom-0 w-48 h-48 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                        <div class="flex items-start justify-between relative z-10">
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-200 text-xs font-medium backdrop-blur-sm">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                    Compte Courant KR
+                                </span>
+                                <h2 class="text-slate-300 text-sm sm:text-base font-medium mt-4">Nombre de sous restants</h2>
+                            </div>
+                            <button type="button" onclick="copyCardNumber()" title="Copier mon numéro de carte"
+                                class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-sm flex items-center gap-2 border border-white/10 text-xs font-mono text-blue-200 transition">
+                                <span id="home-card-badge">KR73 0000 0001</span>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="my-6 relative z-10">
+                            <div class="flex items-baseline gap-3 flex-wrap">
+                                <span id="home-balance" class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white">0,00</span>
+                                <span class="text-2xl sm:text-3xl font-bold text-blue-400">KR</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-slate-300 relative z-10">
+                            <div>
+                                <span class="text-slate-400">Titulaire :</span>
+                                <span id="home-fullname" class="font-semibold text-white ml-1">—</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400">Identifiant :</span>
+                                <span id="home-username" class="font-mono text-blue-200 ml-1">—</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Module de Virement Rapide -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900">Virement rapide</h3>
+                                    <p class="text-xs text-slate-500">Par N° de carte ou identifiant</p>
+                                </div>
+                            </div>
+
+                            <form id="transfer-form" class="space-y-3">
+                                <div>
+                                    <label for="transfer-target" class="block text-xs font-semibold text-slate-600 mb-1">Destinataire (N° Carte ou ID)</label>
+                                    <input type="text" id="transfer-target" list="transfer-suggestions" required placeholder="Ex: KR73 0000 0001 ou ID"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    <datalist id="transfer-suggestions"></datalist>
+                                </div>
+                                <div>
+                                    <label for="transfer-amount" class="block text-xs font-semibold text-slate-600 mb-1">Montant (KR)</label>
+                                    <div class="relative">
+                                        <input type="number" id="transfer-amount" step="0.01" min="0.01" required placeholder="0.00"
+                                            class="w-full pl-3.5 pr-12 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                        <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs font-bold text-slate-400">KR</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="transfer-reason" class="block text-xs font-semibold text-slate-600 mb-1">Justificatif / Motif *</label>
+                                    <input type="text" id="transfer-reason" required placeholder="Ex: Paiement service"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <button type="submit"
+                                    class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition shadow-sm">
+                                    Envoyer les KR
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historique des transactions -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">Historique des transactions</h3>
+                                <p class="text-xs text-slate-500">Opérations internes et paiements provenant des sites du Hub</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <select id="tx-filter" onchange="renderTransactions()"
+                                class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                <option value="all">Toutes les opérations</option>
+                                <option value="credit">Crédits / Ajouts (+)</option>
+                                <option value="debit">Débits / Retraits (-)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="transactions-list" class="divide-y divide-slate-100">
+                        <!-- Injecté via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- ONGLET 2 : MON COMPTE                                         -->
+            <!-- ============================================================= -->
+            <section id="tab-compte" class="tab-content hidden space-y-6 animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Carte Bancaire & Informations du Titulaire -->
+                    <div class="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                            <div class="flex items-center gap-4">
+                                <div id="profile-avatar" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-2xl font-extrabold shadow-md shrink-0">
+                                    K
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2.5 flex-wrap">
+                                        <h2 id="profile-fullname-title" class="text-2xl font-bold text-slate-900">Keke 73</h2>
+                                        <span id="profile-role-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Administrateur</span>
+                                    </div>
+                                    <p class="text-sm text-slate-500 mt-0.5">Identifiant : <span id="profile-username-sub" class="font-mono font-semibold text-slate-700">Keke73</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Visuel de la Carte Bancaire KR -->
+                        <div class="bg-gradient-to-r from-slate-900 via-bank-900 to-indigo-950 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                            <div class="flex items-center justify-between mb-6">
+                                <span class="text-xs font-bold uppercase tracking-widest text-blue-300">Carte Bancaire Hub KR</span>
+                                <span class="font-extrabold text-lg text-white">KR</span>
+                            </div>
+                            <div class="mb-6">
+                                <span class="text-[11px] uppercase tracking-wider text-slate-400 block mb-1">Numéro de compte / Carte</span>
+                                <div class="flex items-center gap-3 flex-wrap">
+                                    <span id="profile-card-number" class="text-xl sm:text-2xl font-mono font-bold tracking-wider text-white">KR73 0000 0001</span>
+                                    <button type="button" onclick="copyCardNumber()"
+                                        class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                        </svg>
+                                        <span>Copier</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-slate-300 pt-3 border-t border-white/10">
+                                <div>
+                                    <span class="text-slate-400 block text-[10px] uppercase">Titulaire (Nom / Prénom)</span>
+                                    <span id="profile-card-holder" class="font-semibold text-sm text-white">—</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-slate-400 block text-[10px] uppercase">Ouvert le</span>
+                                    <span id="profile-created-detail" class="font-semibold text-white">—</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Formulaire modification Nom / Prénom -->
+                        <form id="update-profile-form" class="pt-2 space-y-4">
+                            <h3 class="text-sm font-bold text-slate-900">Informations personnelles (Utilisées pour la vérification Hub)</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="edit-fullname" class="block text-xs font-semibold text-slate-600 mb-1">Nom et Prénom</label>
+                                    <input type="text" id="edit-fullname" required placeholder="Nom et Prénom"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div class="flex items-end">
+                                    <button type="submit"
+                                        class="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition">
+                                        Enregistrer le Nom / Prénom
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Sécurité : Changer de mot de passe -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900">Sécurité</h3>
+                                    <p class="text-xs text-slate-500">Modifier le mot de passe</p>
+                                </div>
+                            </div>
+
+                            <form id="change-password-form" class="space-y-4">
+                                <div>
+                                    <label for="old-pwd" class="block text-xs font-semibold text-slate-600 mb-1">Mot de passe actuel</label>
+                                    <input type="password" id="old-pwd" required placeholder="••••••••"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label for="new-pwd" class="block text-xs font-semibold text-slate-600 mb-1">Nouveau mot de passe</label>
+                                    <input type="password" id="new-pwd" required placeholder="Nouveau mot de passe"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label for="confirm-pwd" class="block text-xs font-semibold text-slate-600 mb-1">Confirmer le nouveau</label>
+                                    <input type="password" id="confirm-pwd" required placeholder="Confirmer"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <button type="submit"
+                                    class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">
+                                    Mettre à jour
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+                            <button type="button" onclick="resetBankData()" class="text-xs text-slate-400 hover:text-rose-600 underline transition">
+                                Réinitialiser la banque à zéro
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- ONGLET 3 : GÉRER LA BANQUE (ADMIN UNIQUEMENT - Keke73)        -->
+            <!-- ============================================================= -->
+            <section id="tab-admin" class="tab-content hidden space-y-6 animate-fade-in">
+                
+                <!-- Bannière Admin -->
+                <div class="bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-transparent border border-amber-300/60 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-slate-900">Administration — Banque KR</h2>
+                            <p class="text-xs text-slate-600">Gestion des comptes clients, opérations avec justificatif et API du Hub.</p>
+                        </div>
+                    </div>
+                    <div class="text-left sm:text-right bg-white/80 px-4 py-2 rounded-xl border border-amber-200/80">
+                        <span class="text-[11px] uppercase font-bold text-slate-400 block">Masse monétaire en circulation</span>
+                        <span id="admin-total-kr" class="text-lg font-extrabold text-slate-900">0,00 KR</span>
+                    </div>
+                </div>
+
+                <!-- Grille : Ajout/Retrait + Création de comptes -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- SOUS-SECTION 1 : AJOUT - RETRAIT DE SOUS -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center gap-3 mb-5">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">Ajout — Retrait de sous</h3>
+                                <p class="text-xs text-slate-500">Justificatif obligatoire pour chaque mouvement</p>
+                            </div>
+                        </div>
+
+                        <form id="admin-funds-form" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Action</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="fund-action" value="add" checked class="peer sr-only">
+                                        <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50/70 text-center transition">
+                                            <span class="block text-sm font-bold text-slate-800 peer-checked:text-emerald-800">+ Ajout de KR</span>
+                                            <span class="text-[11px] text-slate-500">Créditer le compte</span>
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="fund-action" value="remove" class="peer sr-only">
+                                        <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-rose-500 peer-checked:bg-rose-50/70 text-center transition">
+                                            <span class="block text-sm font-bold text-slate-800 peer-checked:text-rose-800">- Retrait de KR</span>
+                                            <span class="text-[11px] text-slate-500">Débiter le compte</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="admin-target-account" class="block text-xs font-semibold text-slate-700 mb-1.5">Compte cible</label>
+                                <select id="admin-target-account" required
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="admin-fund-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Montant (KR)</label>
+                                <div class="relative">
+                                    <input type="number" id="admin-fund-amount" step="0.01" min="0.01" required placeholder="Ex: 150.00"
+                                        class="w-full pl-3.5 pr-12 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs font-extrabold text-slate-500">KR</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="admin-fund-reason" class="block text-xs font-semibold text-slate-700">
+                                        Justificatif <span class="text-rose-600 font-bold">*</span>
+                                    </label>
+                                    <span class="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Obligatoire</span>
+                                </div>
+                                <textarea id="admin-fund-reason" rows="2" required placeholder="Ex: Salaire, Récompense, Amende..."
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"></textarea>
+                            </div>
+
+                            <button type="submit"
+                                class="w-full py-3 px-4 bg-bank-900 hover:bg-bank-800 text-white text-sm font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Exécuter l'opération</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- SOUS-SECTION 2 : CRÉATION DE COMPTES -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-3 mb-5">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-900">Création de comptes</h3>
+                                    <p class="text-xs text-slate-500">Solde initial à 0 KR par défaut + attribution carte KR73</p>
+                                </div>
+                            </div>
+
+                            <form id="admin-create-account-form" class="space-y-3.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="new-acc-username" class="block text-xs font-semibold text-slate-700 mb-1">Identifiant de connexion</label>
+                                        <input type="text" id="new-acc-username" required placeholder="Identifiant"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                    <div>
+                                        <label for="new-acc-fullname" class="block text-xs font-semibold text-slate-700 mb-1">Nom et Prénom</label>
+                                        <input type="text" id="new-acc-fullname" required placeholder="Nom et Prénom"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="new-acc-password" class="block text-xs font-semibold text-slate-700 mb-1">Mot de passe</label>
+                                        <input type="text" id="new-acc-password" required placeholder="Mot de passe"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                    <div>
+                                        <label for="new-acc-initial" class="block text-xs font-semibold text-slate-700 mb-1">Solde initial (KR)</label>
+                                        <div class="relative">
+                                            <input type="number" id="new-acc-initial" step="0.01" min="0" value="0"
+                                                class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                            <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-bold text-slate-400">KR</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit"
+                                    class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2 mt-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                    </svg>
+                                    <span>Créer le compte & attribuer la carte</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-500">
+                            Le <strong>N° de carte (KR73 XXXX XXXX)</strong> et le <strong>Nom / Prénom</strong> permettent aux titulaires d'effectuer des paiements sur les autres sites du Hub.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOUS-SECTION 3 : LISTE DES COMPTES EXISTANTS -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Comptes existants</h3>
+                            <p class="text-xs text-slate-500">Numéros de carte, titulaires, soldes et gestion</p>
+                        </div>
+                        <span id="admin-accounts-count" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">1 compte</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-100">
+                                    <th class="py-3.5 px-6 font-semibold">Identifiant</th>
+                                    <th class="py-3.5 px-6 font-semibold">Nom / Prénom</th>
+                                    <th class="py-3.5 px-6 font-semibold">N° Carte</th>
+                                    <th class="py-3.5 px-6 font-semibold">Mot de passe</th>
+                                    <th class="py-3.5 px-6 font-semibold text-right">Solde (KR)</th>
+                                    <th class="py-3.5 px-6 font-semibold text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-accounts-table" class="divide-y divide-slate-100 text-sm">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SOUS-SECTION 4 : CODE HUB (API) -->
+                <div class="bg-bank-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-800">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-xs font-mono font-bold border border-blue-500/30">Code Hub (API)</span>
+                                <h3 class="text-lg font-bold text-white">Intégration pour les autres sites du Hub</h3>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">
+                                Collez ce bloc <code class="text-blue-300">&lt;script&gt;</code> dans les autres pages HTML de votre ZIP pour déduire ou ajouter des KR avec vérification (N° de carte + Nom/Prénom).
+                            </p>
+                        </div>
+                        <button type="button" onclick="copyHubSnippet()"
+                            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-600/25 transition flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            <span>Copier le code</span>
+                        </button>
+                    </div>
+
+                    <div class="relative">
+                        <textarea id="hub-integration-code" readonly rows="16"
+                            class="w-full p-4 rounded-2xl bg-bank-950 border border-slate-800 font-mono text-xs text-emerald-300 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- Pied de page -->
+        <footer class="bg-white border-t border-slate-200/80 py-4 mt-auto">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+                <span>Banque KR — Système bancaire autonome du Hub (Clé : <code class="text-slate-600">banque_kr_hub_v1</code>)</span>
+                <span>Synchronisation temps réel via BroadcastChannel</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIQUE JAVASCRIPT DE LA BANQUE KR                                    -->
+    <!-- ===================================================================== -->
+    <script>
+        // Clé partagée avec tous les sites du Hub
+        const STORAGE_KEY = 'banque_kr_hub_v1';
+        const CHANNEL_NAME = 'banque_kr_sync';
+
+        // État global
+        let appState = {
+            users: [],
+            transactions: [],
+            currentUserId: null
+        };
+
+        // Canal de synchronisation inter-onglets / inter-sites
+        let bankChannel = null;
+        try {
+            bankChannel = new BroadcastChannel(CHANNEL_NAME);
+        } catch (e) {
+            console.warn('BroadcastChannel non supporté :', e);
+        }
+
+        /**
+         * Génère un numéro de carte unique au format 'KR73 XXXX XXXX'
+         */
+        function generateUniqueCardNumber(existingUsers = []) {
+            let card = '';
+            let isUnique = false;
+            while (!isUnique) {
+                const part1 = Math.floor(1000 + Math.random() * 9000);
+                const part2 = Math.floor(1000 + Math.random() * 9000);
+                card = `KR73 ${part1} ${part2}`;
+                isUnique = !existingUsers.some(u => u.cardNumber === card);
+            }
+            return card;
+        }
+
+        /**
+         * Données initiales : UNIQUEMENT le compte admin Keke73 à 0.00 KR et historique vide
+         */
+        function getDefaultData() {
+            return {
+                users: [
+                    {
+                        id: 'u_keke73',
+                        username: 'Keke73',
+                        fullName: 'Keke 73',
+                        password: '241161',
+                        role: 'admin',
+                        balance: 0.00,
+                        cardNumber: 'KR73 0000 0001',
+                        createdAt: new Date().toLocaleDateString('fr-FR')
+                    }
+                ],
+                transactions: [],
+                currentUserId: null
+            };
+        }
+
+        /**
+         * Charge l'état depuis localStorage et purge automatiquement les anciens comptes factices s'ils existent encore
+         */
+        function loadState(preserveSession = false) {
+            const previousSessionId = appState.currentUserId;
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.transactions)) {
+                        // Nettoyage automatique si d'anciens comptes de démo (Alice / Bob) étaient restés en cache
+                        const hasLegacyDemo = parsed.users.some(u => u.id === 'u_alice' || u.id === 'u_bob');
+                        if (!hasLegacyDemo) {
+                            appState = parsed;
+                            if (preserveSession && previousSessionId) {
+                                appState.currentUserId = previousSessionId;
+                            }
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error('Erreur de lecture localStorage :', e);
+            }
+            appState = getDefaultData();
+            saveState(false);
+        }
+
+        /**
+         * Sauvegarde l'état dans localStorage et notifie les autres onglets
+         */
+        function saveState(broadcast = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (broadcast && bankChannel) {
+                    bankChannel.postMessage({ type: 'BANK_DB_UPDATED', timestamp: Date.now() });
+                }
+            } catch (e) {
+                console.error('Erreur sauvegarde localStorage :', e);
+            }
+        }
+
+        /**
+         * Écouteurs temps réel pour les modifications effectuées par les autres sites du Hub
+         */
+        if (bankChannel) {
+            bankChannel.onmessage = (event) => {
+                if (event.data && (event.data.type === 'BANK_DB_UPDATED' || event.data.type === 'HUB_TRANSACTION')) {
+                    loadState(true);
+                    if (getCurrentUser()) {
+                        refreshUI();
+                        if (event.data.type === 'HUB_TRANSACTION') {
+                            showToast('Nouvelle transaction reçue depuis un site du Hub !', 'info');
+                        }
+                    }
+                }
+            };
+        }
+
+        window.addEventListener('storage', (event) => {
+            if (event.key === STORAGE_KEY) {
+                loadState(true);
+                if (getCurrentUser()) {
+                    refreshUI();
+                    showToast('Solde et historique mis à jour en direct.', 'info');
+                }
+            }
+        });
+
+        /**
+         * Réinitialisation complète de la banque (uniquement Keke73 à 0,00 KR)
+         */
+        function resetBankData() {
+            const currentUsername = getCurrentUser()?.username;
+            appState = getDefaultData();
+            if (currentUsername) {
+                const found = appState.users.find(u => u.username === currentUsername);
+                appState.currentUserId = found ? found.id : null;
+            }
+            saveState(true);
+            if (appState.currentUserId) {
+                refreshUI();
+                showToast('Banque réinitialisée à zéro (Keke73 : 0,00 KR).', 'info');
+            } else {
+                logout();
+            }
+        }
+
+        /**
+         * Utilitaires de formatage et sécurité
+         */
+        function formatKR(amount) {
+            const num = Number(amount) || 0;
+            return num.toLocaleString('fr-FR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatDate(isoString) {
+            try {
+                const d = new Date(isoString);
+                return d.toLocaleDateString('fr-FR', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return isoString;
+            }
+        }
+
+        function escapeHtml(str) {
+            if (typeof str !== 'string') return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function copyToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('Impossible de copier automatiquement.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyCardNumber() {
+            const user = getCurrentUser();
+            if (!user) return;
+            copyToClipboard(user.cardNumber, `Numéro de carte copié : ${user.cardNumber}`);
+        }
+
+        function copyHubSnippet() {
+            const codeEl = document.getElementById('hub-integration-code');
+            copyToClipboard(codeEl.value, 'Code d\'intégration Hub copié dans le presse-papiers !');
+        }
+
+        /**
+         * Notifications Toast
+         */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-slate-900 text-white border-l-4 border-emerald-500',
+                error: 'bg-slate-900 text-white border-l-4 border-rose-500',
+                info: 'bg-slate-900 text-white border-l-4 border-blue-500'
+            };
+
+            const icons = {
+                success: `<svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`,
+                error: `<svg class="w-5 h-5 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`,
+                info: `<svg class="w-5 h-5 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl shadow-xl text-sm font-medium toast-enter ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                ${icons[type] || icons.info}
+                <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        /**
+         * Gestion de session & connexion
+         */
+        function getCurrentUser() {
+            if (!appState.currentUserId) return null;
+            return appState.users.find(u => u.id === appState.currentUserId) || null;
+        }
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('login-username').value.trim();
+            const passwordInput = document.getElementById('login-password').value;
+
+            const user = appState.users.find(
+                u => u.username.toLowerCase() === usernameInput.toLowerCase() && u.password === passwordInput
+            );
+
+            if (!user) {
+                showToast('Identifiant ou mot de passe incorrect.', 'error');
+                return;
+            }
+
+            appState.currentUserId = user.id;
+            saveState(false);
+
+            document.getElementById('login-password').value = '';
+            showScreen('app');
+            switchTab('accueil');
+            showToast(`Bienvenue sur Banque KR, ${user.fullName} !`, 'success');
+        });
+
+        document.getElementById('toggle-login-pwd').addEventListener('click', function() {
+            const pwdInput = document.getElementById('login-password');
+            pwdInput.type = pwdInput.type === 'password' ? 'text' : 'password';
+        });
+
+        function logout() {
+            appState.currentUserId = null;
+            saveState(false);
+            showScreen('login');
+            showToast('Déconnexion effectuée.', 'info');
+        }
+
+        function showScreen(screenName) {
+            const loginEl = document.getElementById('login-screen');
+            const appEl = document.getElementById('app-screen');
+            if (screenName === 'app') {
+                loginEl.classList.add('hidden');
+                appEl.classList.remove('hidden');
+            } else {
+                appEl.classList.add('hidden');
+                loginEl.classList.remove('hidden');
+            }
+        }
+
+        function switchTab(tabName) {
+            const user = getCurrentUser();
+            if (!user) return;
+
+            if (tabName === 'admin' && user.role !== 'admin') {
+                showToast('Accès refusé : réservé à l\'administrateur Keke73.', 'error');
+                tabName = 'accueil';
+            }
+
+            document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+            const targetSec = document.getElementById(`tab-${tabName}`);
+            if (targetSec) targetSec.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
+                }
+            });
+
+            document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('bg-blue-600/20', 'text-blue-400');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('bg-blue-600/20', 'text-blue-400');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+
+            refreshUI();
+        }
+
+        /**
+         * Rafraîchit toutes les données visibles
+         */
+        function refreshUI() {
+            const user = getCurrentUser();
+            if (!user) {
+                showScreen('login');
+                return;
+            }
+
+            const isAdmin = user.role === 'admin';
+
+            // Header
+            document.getElementById('header-username').textContent = user.username;
+            const adminBadge = document.getElementById('header-admin-badge');
+            const adminTabDesktop = document.getElementById('nav-tab-admin');
+            const adminTabMobile = document.getElementById('nav-tab-admin-mobile');
+            const roleDot = document.getElementById('header-role-dot');
+
+            if (isAdmin) {
+                adminBadge.classList.remove('hidden');
+                adminTabDesktop.classList.remove('hidden');
+                adminTabMobile.classList.remove('hidden');
+                roleDot.classList.replace('bg-emerald-400', 'bg-amber-400');
+            } else {
+                adminBadge.classList.add('hidden');
+                adminTabDesktop.classList.add('hidden');
+                adminTabMobile.classList.add('hidden');
+                roleDot.classList.replace('bg-amber-400', 'bg-emerald-400');
+            }
+
+            // Onglet Accueil
+            document.getElementById('home-balance').textContent = formatKR(user.balance);
+            document.getElementById('home-card-badge').textContent = user.cardNumber;
+            document.getElementById('home-fullname').textContent = user.fullName;
+            document.getElementById('home-username').textContent = user.username;
+
+            populateTransferSuggestions(user.id);
+            renderTransactions();
+
+            // Onglet Mon Compte
+            document.getElementById('profile-avatar').textContent = user.fullName.charAt(0).toUpperCase();
+            document.getElementById('profile-fullname-title').textContent = user.fullName;
+            document.getElementById('profile-username-sub').textContent = user.username;
+            document.getElementById('profile-card-number').textContent = user.cardNumber;
+            document.getElementById('profile-card-holder').textContent = user.fullName;
+            document.getElementById('profile-created-detail').textContent = user.createdAt;
+            document.getElementById('edit-fullname').value = user.fullName;
+
+            const roleBadge = document.getElementById('profile-role-badge');
+            if (isAdmin) {
+                roleBadge.textContent = 'Administrateur';
+                roleBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+            } else {
+                roleBadge.textContent = 'Client';
+                roleBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+            }
+
+            // Onglet Admin
+            if (isAdmin) {
+                renderAdminPanel();
+            }
+        }
+
+        function populateTransferSuggestions(currentUserId) {
+            const datalist = document.getElementById('transfer-suggestions');
+            datalist.innerHTML = '';
+            appState.users
+                .filter(u => u.id !== currentUserId)
+                .forEach(u => {
+                    const optCard = document.createElement('option');
+                    optCard.value = u.cardNumber;
+                    optCard.label = `${u.fullName} (${u.username})`;
+                    datalist.appendChild(optCard);
+                });
+        }
+
+        function renderTransactions() {
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const filter = document.getElementById('tx-filter').value;
+            const listEl = document.getElementById('transactions-list');
+
+            let userTxs = appState.transactions
+                .filter(tx => tx.userId === user.id)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (filter === 'credit') {
+                userTxs = userTxs.filter(tx => tx.type === 'credit');
+            } else if (filter === 'debit') {
+                userTxs = userTxs.filter(tx => tx.type === 'debit');
+            }
+
+            if (userTxs.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-10 text-center text-slate-400">
+                        <p class="text-sm font-medium">Aucune transaction enregistrée pour le moment.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = userTxs.map(tx => {
+                const isCredit = tx.type === 'credit';
+                const sign = isCredit ? '+' : '-';
+                const amountClass = isCredit ? 'text-emerald-600' : 'text-rose-600';
+                const badgeBg = isCredit ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600';
+                const icon = isCredit
+                    ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"></path></svg>`
+                    : `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"></path></svg>`;
+
+                return `
+                    <div class="p-4 sm:px-6 sm:py-4 hover:bg-slate-50/80 transition flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl ${badgeBg} flex items-center justify-center shrink-0">
+                                ${icon}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(tx.reason)}</p>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-0.5">
+                                    <span>${formatDate(tx.date)}</span>
+                                    <span>•</span>
+                                    <span>Source : <strong class="font-medium text-slate-700">${escapeHtml(tx.author || 'Banque KR')}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-sm sm:text-base font-extrabold ${amountClass}">
+                                ${sign} ${formatKR(tx.amount)} KR
+                            </span>
+                            <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+                                ${isCredit ? 'Crédit' : 'Débit'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Virement rapide (par N° de carte ou identifiant)
+         */
+        document.getElementById('transfer-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const sender = getCurrentUser();
+            if (!sender) return;
+
+            const rawTarget = document.getElementById('transfer-target').value.trim();
+            const cleanTargetCard = rawTarget.replace(/\s+/g, '').toUpperCase();
+            const amount = parseFloat(document.getElementById('transfer-amount').value);
+            const reason = document.getElementById('transfer-reason').value.trim();
+
+            if (!rawTarget || !reason) {
+                showToast('Veuillez remplir le destinataire et le justificatif.', 'error');
+                return;
+            }
+            if (isNaN(amount) || amount <= 0) {
+                showToast('Montant invalide.', 'error');
+                return;
+            }
+            if (sender.balance < amount) {
+                showToast('Solde insuffisant pour effectuer ce virement.', 'error');
+                return;
+            }
+
+            // Recherche par numéro de carte ou identifiant
+            const recipient = appState.users.find(u => {
+                const uCard = (u.cardNumber || '').replace(/\s+/g, '').toUpperCase();
+                return uCard === cleanTargetCard || u.username.toLowerCase() === rawTarget.toLowerCase();
+            });
+
+            if (!recipient) {
+                showToast('Aucun compte trouvé avec ce numéro de carte ou cet identifiant.', 'error');
+                return;
+            }
+            if (recipient.id === sender.id) {
+                showToast('Vous ne pouvez pas vous faire un virement à vous-même.', 'error');
+                return;
+            }
+
+            sender.balance = Math.round((sender.balance - amount) * 100) / 100;
+            recipient.balance = Math.round((recipient.balance + amount) * 100) / 100;
+
+            const nowIso = new Date().toISOString();
+
+            appState.transactions.push({
+                id: 'tx_' + Date.now() + '_s',
+                userId: sender.id,
+                type: 'debit',
+                amount: amount,
+                reason: `Virement vers ${recipient.fullName} (${recipient.cardNumber}) — ${reason}`,
+                author: sender.fullName,
+                date: nowIso
+            });
+
+            appState.transactions.push({
+                id: 'tx_' + Date.now() + '_r',
+                userId: recipient.id,
+                type: 'credit',
+                amount: amount,
+                reason: `Virement reçu de ${sender.fullName} — ${reason}`,
+                author: sender.fullName,
+                date: nowIso
+            });
+
+            saveState(true);
+            this.reset();
+            refreshUI();
+            showToast(`Virement de ${formatKR(amount)} KR envoyé à ${recipient.fullName} !`, 'success');
+        });
+
+        /**
+         * Modification du Nom / Prénom dans Mon Compte
+         */
+        document.getElementById('update-profile-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const newFullName = document.getElementById('edit-fullname').value.trim();
+            if (!newFullName) {
+                showToast('Le Nom et Prénom ne peuvent pas être vides.', 'error');
+                return;
+            }
+
+            user.fullName = newFullName;
+            saveState(true);
+            refreshUI();
+            showToast('Nom et Prénom mis à jour avec succès !', 'success');
+        });
+
+        /**
+         * Modification du mot de passe
+         */
+        document.getElementById('change-password-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const oldPwd = document.getElementById('old-pwd').value;
+            const newPwd = document.getElementById('new-pwd').value.trim();
+            const confirmPwd = document.getElementById('confirm-pwd').value.trim();
+
+            if (oldPwd !== user.password) {
+                showToast('Mot de passe actuel incorrect.', 'error');
+                return;
+            }
+            if (newPwd.length < 3) {
+                showToast('Le nouveau mot de passe doit contenir au moins 3 caractères.', 'error');
+                return;
+            }
+            if (newPwd !== confirmPwd) {
+                showToast('Les nouveaux mots de passe ne correspondent pas.', 'error');
+                return;
+            }
+
+            user.password = newPwd;
+            saveState(true);
+            this.reset();
+            refreshUI();
+            showToast('Mot de passe mis à jour.', 'success');
+        });
+
+        /**
+         * Rendu de l'espace Admin (Keke73)
+         */
+        function renderAdminPanel() {
+            const totalKR = appState.users.reduce((acc, u) => acc + u.balance, 0);
+            document.getElementById('admin-total-kr').textContent = `${formatKR(totalKR)} KR`;
+
+            // Sélecteur de compte cible
+            const targetSelect = document.getElementById('admin-target-account');
+            const prevSelected = targetSelect.value;
+            targetSelect.innerHTML = '';
+            appState.users.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.id;
+                opt.textContent = `${u.fullName} (@${u.username}) — ${u.cardNumber} — Solde : ${formatKR(u.balance)} KR`;
+                targetSelect.appendChild(opt);
+            });
+            if (prevSelected && appState.users.some(u => u.id === prevSelected)) {
+                targetSelect.value = prevSelected;
+            }
+
+            // Tableau des comptes existants
+            document.getElementById('admin-accounts-count').textContent = `${appState.users.length} compte${appState.users.length > 1 ? 's' : ''}`;
+            const tbody = document.getElementById('admin-accounts-table');
+            tbody.innerHTML = appState.users.map(u => {
+                const isRootAdmin = u.username === 'Keke73';
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-6 font-bold text-slate-900">
+                            ${escapeHtml(u.username)}
+                            ${u.role === 'admin' ? '<span class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Admin</span>' : ''}
+                        </td>
+                        <td class="py-3.5 px-6 text-slate-700 font-medium">${escapeHtml(u.fullName)}</td>
+                        <td class="py-3.5 px-6 font-mono text-xs text-blue-700 font-semibold">${escapeHtml(u.cardNumber)}</td>
+                        <td class="py-3.5 px-6 font-mono text-xs text-slate-500">${escapeHtml(u.password)}</td>
+                        <td class="py-3.5 px-6 text-right font-extrabold text-slate-900">${formatKR(u.balance)} KR</td>
+                        <td class="py-3.5 px-6 text-center">
+                            ${isRootAdmin
+                                ? '<span class="text-xs text-slate-400 italic">Protégé</span>'
+                                : `<button type="button" onclick="deleteAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">Supprimer</button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Génération du code d'intégration Hub prêt à copier
+            document.getElementById('hub-integration-code').value = getHubIntegrationSnippet();
+        }
+
+        /**
+         * Suppression d'un compte client (sauf Keke73)
+         */
+        function deleteAccount(userId) {
+            const admin = getCurrentUser();
+            if (!admin || admin.role !== 'admin') return;
+
+            const target = appState.users.find(u => u.id === userId);
+            if (!target || target.username === 'Keke73') {
+                showToast('Ce compte ne peut pas être supprimé.', 'error');
+                return;
+            }
+
+            appState.users = appState.users.filter(u => u.id !== userId);
+            appState.transactions = appState.transactions.filter(tx => tx.userId !== userId);
+            saveState(true);
+            refreshUI();
+            showToast(`Compte de ${target.fullName} supprimé.`, 'info');
+        }
+
+        /**
+         * Admin : Ajout ou Retrait de KR avec justificatif OBLIGATOIRE
+         */
+        document.getElementById('admin-funds-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const admin = getCurrentUser();
+            if (!admin || admin.role !== 'admin') return;
+
+            const action = document.querySelector('input[name="fund-action"]:checked').value;
+            const targetUserId = document.getElementById('admin-target-account').value;
+            const amount = parseFloat(document.getElementById('admin-fund-amount').value);
+            const reason = document.getElementById('admin-fund-reason').value.trim();
+
+            if (!reason) {
+                showToast('Opération refusée : le justificatif est obligatoire !', 'error');
+                document.getElementById('admin-fund-reason').focus();
+                return;
+            }
+            if (isNaN(amount) || amount <= 0) {
+                showToast('Veuillez saisir un montant supérieur à 0 KR.', 'error');
+                return;
+            }
+
+            const targetUser = appState.users.find(u => u.id === targetUserId);
+            if (!targetUser) {
+                showToast('Compte cible introuvable.', 'error');
+                return;
+            }
+
+            if (action === 'remove' && targetUser.balance < amount) {
+                showToast(`Solde insuffisant sur le compte de ${targetUser.fullName} (${formatKR(targetUser.balance)} KR).`, 'error');
+                return;
+            }
+
+            if (action === 'add') {
+                targetUser.balance = Math.round((targetUser.balance + amount) * 100) / 100;
+            } else {
+                targetUser.balance = Math.round((targetUser.balance - amount) * 100) / 100;
+            }
+
+            appState.transactions.push({
+                id: 'tx_' + Date.now(),
+                userId: targetUser.id,
+                type: action === 'add' ? 'credit' : 'debit',
+                amount: amount,
+                reason: reason,
+                author: admin.username,
+                date: new Date().toISOString()
+            });
+
+            saveState(true);
+            document.getElementById('admin-fund-amount').value = '';
+            document.getElementById('admin-fund-reason').value = '';
+            refreshUI();
+
+            const verb = action === 'add' ? 'ajoutés au' : 'retirés du';
+            showToast(`${formatKR(amount)} KR ${verb} compte de ${targetUser.fullName}.`, 'success');
+        });
+
+        /**
+         * Admin : Création d'un nouveau compte (solde initial à 0 KR par défaut)
+         */
+        document.getElementById('admin-create-account-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const admin = getCurrentUser();
+            if (!admin || admin.role !== 'admin') return;
+
+            const username = document.getElementById('new-acc-username').value.trim();
+            const fullName = document.getElementById('new-acc-fullname').value.trim();
+            const password = document.getElementById('new-acc-password').value.trim();
+            const initialBalance = parseFloat(document.getElementById('new-acc-initial').value) || 0;
+
+            if (!username || !fullName || !password) {
+                showToast('Veuillez remplir tous les champs.', 'error');
+                return;
+            }
+            if (initialBalance < 0) {
+                showToast('Le solde initial ne peut pas être négatif.', 'error');
+                return;
+            }
+            if (appState.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                showToast(`L'identifiant "${username}" existe déjà.`, 'error');
+                return;
+            }
+
+            const newUserId = 'u_' + Date.now();
+            const newCard = generateUniqueCardNumber(appState.users);
+            const todayStr = new Date().toLocaleDateString('fr-FR');
+
+            const newUser = {
+                id: newUserId,
+                username: username,
+                fullName: fullName,
+                password: password,
+                role: 'client',
+                balance: Math.round(initialBalance * 100) / 100,
+                cardNumber: newCard,
+                createdAt: todayStr
+            };
+
+            appState.users.push(newUser);
+
+            if (newUser.balance > 0) {
+                appState.transactions.push({
+                    id: 'tx_' + Date.now() + '_init',
+                    userId: newUserId,
+                    type: 'credit',
+                    amount: newUser.balance,
+                    reason: 'Ouverture de compte (Dépôt initial)',
+                    author: admin.username,
+                    date: new Date().toISOString()
+                });
+            }
+
+            saveState(true);
+            this.reset();
+            document.getElementById('new-acc-initial').value = '0';
+            refreshUI();
+            showToast(`Compte créé pour ${fullName} — Carte : ${newCard}`, 'success');
+        });
+
+        /**
+         * Code d'intégration à copier-coller dans les autres pages HTML du Hub
+         */
+        function getHubIntegrationSnippet() {
+            return `<!-- ============================================================ -->
+<!-- MODULE BANQUE KR : À coller dans les autres sites du Hub     -->
+<!-- ============================================================ -->
+<script>
+const BanqueKR = {
+    STORAGE_KEY: 'banque_kr_hub_v1',
+    CHANNEL_NAME: 'banque_kr_sync',
+
+    /**
+     * Effectue un ajout (+) ou un retrait (-) de KR avec vérification (N° Carte + Nom/Prénom)
+     * @param {Object} params
+     * @param {string} params.numeroCarte - Ex: "KR73 0000 0001"
+     * @param {string} params.nomComplet  - Ex: "Keke 73"
+     * @param {number} params.montant     - Positif = ajout/gain, Négatif = retrait/achat
+     * @param {string} params.justificatif - Motif obligatoire affiché dans l'historique
+     */
+    transaction({ numeroCarte, nomComplet, nomPrenom, montant, justificatif }) {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        if (!raw) {
+            return { succes: false, message: "Banque KR introuvable. Ouvrez d'abord la banque." };
+        }
+
+        let db;
+        try {
+            db = JSON.parse(raw);
+        } catch (e) {
+            return { succes: false, message: "Données bancaires corrompues." };
+        }
+
+        const cleanCarte = (numeroCarte || "").replace(/\\s+/g, '').toUpperCase();
+        const rawNom = nomComplet || nomPrenom || "";
+        const cleanNom = rawNom.trim().toLowerCase().replace(/\\s+/g, ' ');
+        const valeur = Number(montant);
+
+        if (!cleanCarte || !cleanNom || isNaN(valeur) || valeur === 0) {
+            return { succes: false, message: "Veuillez renseigner un N° de carte, un Nom/Prénom et un montant valide." };
+        }
+        if (!justificatif || !justificatif.trim()) {
+            return { succes: false, message: "Un justificatif est obligatoire." };
+        }
+
+        // Vérification N° de carte + Nom/Prénom (accepte "Nom Prénom" ou "Prénom Nom")
+        const user = (db.users || []).find(u => {
+            const uCarte = (u.cardNumber || "").replace(/\\s+/g, '').toUpperCase();
+            const uNom = (u.fullName || "").trim().toLowerCase().replace(/\\s+/g, ' ');
+            const uNomInverse = uNom.split(' ').reverse().join(' ');
+            return uCarte === cleanCarte && (uNom === cleanNom || uNomInverse === cleanNom);
+        });
+
+        if (!user) {
+            return { succes: false, message: "Vérification refusée : N° de carte ou Nom/Prénom incorrect." };
+        }
+
+        if (valeur < 0 && (user.balance + valeur) < 0) {
+            return { succes: false, message: \`Solde insuffisant (\${user.balance.toFixed(2)} KR disponibles).\` };
+        }
+
+        // Mise à jour du solde et ajout dans l'historique
+        user.balance = Math.round((user.balance + valeur) * 100) / 100;
+        db.transactions = db.transactions || [];
+        db.transactions.push({
+            id: 'tx_hub_' + Date.now(),
+            userId: user.id,
+            type: valeur > 0 ? 'credit' : 'debit',
+            amount: Math.abs(valeur),
+            reason: justificatif.trim(),
+            author: 'Site du Hub',
+            date: new Date().toISOString()
+        });
+
+        // Sauvegarde et synchronisation en direct avec la Banque KR
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(db));
+        try {
+            const canal = new BroadcastChannel(this.CHANNEL_NAME);
+            canal.postMessage({ type: 'HUB_TRANSACTION', timestamp: Date.now() });
+            canal.close();
+        } catch (e) {}
+
+        return {
+            succes: true,
+            message: \`Paiement validé ! Nouveau solde : \${user.balance.toFixed(2)} KR.\`,
+            nouveauSolde: user.balance
+        };
+    }
+};
+
+// Exemple d'utilisation :
+// const res = BanqueKR.transaction({
+//     numeroCarte: "KR73 0000 0001",
+//     nomComplet: "Keke 73",
+//     montant: -50, // -50 pour retirer, +50 pour ajouter
+//     justificatif: "Achat Épée Légendaire - Boutique"
+// });
+<\/script>`;
+        }
+
+        /**
+         * Initialisation au chargement
+         */
+        window.addEventListener('DOMContentLoaded', function() {
+            loadState(false);
+            const activeUser = getCurrentUser();
+            if (activeUser) {
+                showScreen('app');
+                switchTab('accueil');
+            } else {
+                showScreen('login');
+            }
+        });
+    </script>
+</body>
+</html>
