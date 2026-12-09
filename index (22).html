@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SNCK &amp; Keyrville Space</title>
+<meta name="description" content="Portail central des services de la SNCK et de Keyrville.">
+<style>
+:root{--hdr:60px;--bg:#0b0f19;--card:#111827;--card2:#161f33;--line:#1f2937;--tx:#f3f4f6;--mut:#9ca3af;--blue:#3b82f6;--green:#10b981;--amber:#f59e0b;--err:#f87171}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+body{min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse 80% 40% at 50% 0,#13234a 0,transparent 70%) no-repeat var(--bg)}
+a{color:inherit}.hidden{display:none!important}.mut{color:var(--mut)}
+#hdr{position:sticky;top:0;z-index:20;height:calc(var(--hdr) + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;display:flex;align-items:center;gap:14px;background:rgba(17,24,39,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;text-decoration:none;white-space:nowrap}.brand svg{width:26px;height:26px;stroke:var(--blue);fill:none;stroke-width:1.6;stroke-linejoin:round}.brand b{color:var(--blue)}
+#nav{display:flex;gap:2px;margin-left:auto;flex-wrap:nowrap}
+#nav a{padding:8px 11px;border-radius:9px;text-decoration:none;color:var(--mut);font-size:14px;white-space:nowrap}
+#nav a:hover{color:var(--tx);background:var(--card2)}#nav a.on{color:#fff;background:var(--blue);font-weight:700}
+#burger{display:none;margin-left:auto;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:10px;width:42px;height:38px;font-size:20px;cursor:pointer}
+@media(max-width:1000px){#burger{display:block}#nav{display:none;position:absolute;top:calc(var(--hdr) + env(safe-area-inset-top,0px));left:0;right:0;flex-direction:column;background:var(--card);border-bottom:1px solid var(--line);padding:8px}#nav.open{display:flex}#nav a{padding:13px}}
+main{flex:1;width:100%;max-width:1060px;margin:0 auto;padding:26px 16px 40px}
+main.full{max-width:none;padding:0;display:flex;flex-direction:column}
+h1{font-size:clamp(26px,5vw,40px);margin:0 0 8px;letter-spacing:-.01em}h2{font-size:21px;margin:30px 0 12px}h3{margin:0 0 6px;font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.chip{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mut);margin-right:6px}
+.chip.snck{color:var(--blue);border-color:#1e3a8a}.chip.key{color:var(--amber);border-color:#78350f}
+.btn{display:inline-block;padding:10px 16px;border-radius:11px;border:0;background:var(--blue);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;margin:4px 8px 0 0}
+.btn.g{background:var(--card2);border:1px solid var(--line);color:var(--tx)}.btn.r{background:#7f1d1d}.btn:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;margin:4px 0 10px}
+label{font-size:13px;color:var(--mut)}textarea{min-height:110px;resize:vertical}
+.msg{margin-top:8px;font-size:14px;min-height:20px}.msg.e{color:var(--err)}.msg.o{color:var(--green)}
+.ann{margin-bottom:14px}.ann .d{font-size:12px;color:var(--mut);margin:4px 0 10px}.ann p{margin:0;white-space:pre-wrap;line-height:1.5}
+.thumb{position:relative;height:120px;border-radius:12px;margin-bottom:14px;display:grid;place-items:center;font-size:34px;font-weight:800;overflow:hidden}
+.thumb.s{background:linear-gradient(135deg,#1e3a8a,#0e7490)}.thumb.c{background:linear-gradient(135deg,#065f46,#0f766e)}
+.lock{position:absolute;inset:0;display:grid;place-items:center;background:rgba(11,15,25,.82);color:#fff;font-weight:800;letter-spacing:.12em;font-size:15px;border:2px dashed var(--err);border-radius:12px;color:var(--err)}
+.sec{margin-bottom:16px}.sec>h3 span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--blue);font-size:14px;margin-right:9px}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.acc{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;background:var(--bg)}
+.roles label{display:inline-flex;align-items:center;gap:5px;margin-right:12px;color:var(--tx)}.roles input{width:auto;margin:0}
+code{background:var(--card2);padding:4px 9px;border-radius:8px;font-size:13px;word-break:break-all}
+#f-sirius,#f-banque,#f-connect{flex:1;width:100%;border:0;min-height:calc(100dvh - var(--hdr))}
+.gate{max-width:480px;margin:60px auto;text-align:center}
+#foot{text-align:center;color:var(--mut);opacity:.6;font-size:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+body.app #foot{display:none}
+#v-sirius:not(.hidden),#v-banque:not(.hidden),#v-connect:not(.hidden){display:flex;flex-direction:column;flex:1}
+</style></head><body>
+<header id="hdr">
+  <a class="brand" href="#presentation"><svg viewBox="0 0 24 24"><path d="M12 2.5 21 18H3z"/><path d="M12 21.5 3 6h18z"/></svg><span>SNCK &amp; Keyrville <b>Space</b></span></a>
+  <button id="burger" aria-label="Menu">☰</button>
+  <nav id="nav">
+    <a href="#presentation" data-v="presentation">Présentation</a><a href="#annonces" data-v="annonces">Annonces</a>
+    <a href="#liens" data-v="liens">Liens des sites</a><a href="#compte" data-v="compte" id="nav-compte">Espace compte</a>
+    <a href="#parametres" data-v="parametres">Paramètres</a><a href="#contact" data-v="contact">Nous contacter</a>
+  </nav>
+</header>
+
+<main id="main">
+<noscript>Ce site nécessite JavaScript.</noscript>
+
+<section id="v-presentation" class="view">
+  <h1>SNCK &amp; Keyrville Space</h1>
+  <p class="mut">Le portail central des services de la SNCK et de Keyrville.</p>
+  <div class="card" style="margin-top:18px"><h3>Présentation</h3><p id="desc" style="white-space:pre-wrap;line-height:1.55;margin:6px 0 0"></p></div>
+  <h2>Rôle du portail</h2>
+  <div class="grid">
+    <div class="card"><h3>Annonces</h3><p class="mut">Retrouve les informations officielles de la SNCK et de Keyrville au même endroit.</p></div>
+    <div class="card"><h3>Services</h3><p class="mut">Accède aux applications : Sirius (poste de commandement) et Connect (informations voyageurs).</p></div>
+    <div class="card"><h3>Compte unique</h3><p class="mut">Une seule connexion pour le portail et les applications, avec une synchronisation commune des données.</p></div>
+  </div>
+  <h2>Services disponibles</h2>
+  <div class="grid">
+    <div class="card"><span class="chip snck">SNCK</span><h3 style="margin-top:8px">Sirius</h3><p class="mut">Sillons, conduite, perturbations, parc, travaux et « Ma journée ».</p><a class="btn" href="#sirius">Ouvrir Sirius</a></div>
+    <div class="card"><span class="chip snck">SNCK</span><h3 style="margin-top:8px">Connect</h3><p class="mut">Départs, retards et perturbations pour les voyageurs.</p><a class="btn" href="#connect">Ouvrir Connect</a></div>
+    <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Banque KR</h3><p class="mut">Comptes, soldes et transactions en KR.</p><a class="btn" href="#banque">Ouvrir la Banque KR</a></div>
+  </div>
+</section>
+
+<section id="v-annonces" class="view hidden"><h1>Annonces</h1><p class="mut">Toutes les annonces, les plus récentes en premier.</p><div id="ann-list" style="margin-top:18px"></div></section>
+
+<section id="v-liens" class="view hidden">
+  <h1>Liens des sites</h1>
+  <h2>SNCK</h2>
+  <div class="grid">
+    <div class="card"><div class="thumb s">Sirius</div><h3>Sirius</h3><p class="mut">Poste de commandement : sillons, conduite, perturbations, parc, travaux. Connexion requise.</p><a class="btn" href="#sirius">Ouvrir Sirius</a></div>
+    <div class="card"><div class="thumb c">Connect</div><h3>Connect</h3><p class="mut">Informations voyageurs : départs, retards et perturbations en temps réel.</p><a class="btn" href="#connect">Ouvrir Connect</a></div>
+  </div>
+  <h2>Keyrville</h2>
+  <div class="grid"><div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Banque KR</h3><p class="mut">Comptes, soldes et transactions en KR.</p><a class="btn" href="#banque">Ouvrir la Banque KR</a></div></div>
+  <div class="card" style="margin-top:16px"><p id="key-empty" style="margin:0">Cette page est en cours de création.</p><div id="key-sites" class="grid"></div></div>
+</section>
+
+<section id="v-compte" class="view hidden"><h1>Espace compte</h1><p class="mut">Un seul compte pour le portail, Sirius et Connect.</p><div id="compte-box" class="card" style="max-width:480px;margin-top:18px"></div></section>
+
+<section id="v-parametres" class="view hidden">
+  <h1>Paramètres</h1><p class="mut" id="set-intro"></p>
+  <div id="set-a" class="card sec"><h3><span>A</span>Gestion des comptes (ID + MDP)</h3><div id="acc-box"></div></div>
+  <div id="set-b" class="card sec"><h3><span>B</span>Code de synchronisation</h3>
+    <p class="mut" style="margin:0 0 8px">Saisis le code pour synchroniser le portail, Sirius et Connect avec l'instance centrale. Accessible sans compte.</p>
+    <label for="sync-in">Code</label><input id="sync-in" autocomplete="off" placeholder="Code de synchronisation">
+    <button class="btn" id="sync-ok">Valider</button><button class="btn g hidden" id="sync-off">Désactiver ce code</button>
+    <div class="msg" id="sync-msg"></div><div class="mut" id="sync-state" style="font-size:13px"></div></div>
+  <div id="set-c" class="card sec hidden"><h3><span>C</span>Gestion du code de synchronisation</h3><div id="c-box"></div></div>
+  <div id="set-d" class="card sec hidden"><h3><span>D</span>Post annonce</h3><div id="d-box"></div></div>
+  <div id="set-e" class="card sec hidden"><h3><span>E</span>Modifier la description</h3><div id="e-box"></div></div>
+  <div id="set-f" class="card sec hidden"><h3><span>F</span>HTML de Sirius et Connect</h3><div id="f-box"></div></div>
+</section>
+
+<section id="v-contact" class="view hidden"><h1>Nous contacter</h1><p class="mut">Coordonnées officielles.</p>
+  <div class="grid" style="margin-top:18px">
+    <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Keyrville</h3><a href="mailto:keyrville.help@outlook.com">keyrville.help@outlook.com</a></div>
+    <div class="card"><span class="chip snck">SNCK</span><h3 style="margin-top:8px">SNCK</h3><a href="mailto:snck.ferroviaire@outlook.com">snck.ferroviaire@outlook.com</a></div>
+  </div></section>
+
+<section id="v-sirius" class="view hidden">
+  <div id="sirius-gate" class="gate card hidden"><h2 style="margin-top:0">Connectez-vous pour continuer</h2><p class="mut">Sirius est réservé aux utilisateurs connectés.</p><a class="btn" href="#compte">Aller à la connexion</a></div>
+  <iframe id="f-sirius" title="Sirius" class="hidden"></iframe>
+</section>
+
+<section id="v-connect" class="view hidden">
+  <iframe id="f-connect" title="Connect" class="hidden"></iframe>
+</section>
+
+<section id="v-banque" class="view hidden">
+  <iframe id="f-banque" title="Banque KR" class="hidden"></iframe>
+</section>
+</main>
+<footer id="foot">V 1.0 (1/12/2026)</footer>
+
+<script>
+(function(){'use strict';
+var $=function(i){return document.getElementById(i)},SESSION_ID='_session_',me=null,content=null;
+var ROLES=[['horairiste','Horairiste'],['adc','ADC'],['gpsk','GPSK'],['rr','RR'],['gestion','Gestion'],['admin','Admin']];
+var KEYRVILLE_SITES=[]; // structure prête : [{nom:'…',description:'…',url:'…'}] pour ajouter les services Keyrville
+function el(t,a){var e=document.createElement(t);for(var k in a||{}){var v=a[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k.indexOf('on')===0)e[k]=v;else e.setAttribute(k,v===true?'':v)}
+  for(var i=2;i<arguments.length;i++){[].concat(arguments[i]).forEach(function(c){if(c!=null)e.append(c instanceof Node?c:document.createTextNode(String(c)))})}return e}
+function api(p,o){o=o||{};return fetch(p,{credentials:'same-origin',cache:'no-store',method:o.method||'GET',headers:{'Content-Type':'application/json'},body:o.body}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||('Erreur '+r.status));e.status=r.status;throw e}return d})})}
+function post(p,b){return api(p,{method:'POST',body:JSON.stringify(b)})}
+function say(id,t,ok){var m=$(id);m.textContent=t||'';m.className='msg'+(t?(ok?' o':' e'):'')}
+function fdate(t){return new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+' à '+new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
+var canPortal=function(){return me&&(me.admin||me.roles.indexOf('gestion')>-1)};
+
+/* ---------- Synchronisation commune (portail + Sirius + Connect) ---------- */
+function applySync(reload){
+  var code=me?SESSION_ID:(localStorage.getItem('snck_hub_code')||'');
+  ['snck_db_id','snck_api_endpoint'].forEach(function(k){code?localStorage.setItem(k,code):localStorage.removeItem(k)});
+  if(reload)reloadApps();syncState();
+}
+function reloadApps(){var f=$('f-sirius');f.removeAttribute('src');if(currentView()==='sirius')loadSirius();$('f-connect').removeAttribute('src');if(currentView()==='connect')loadConnect()}
+function syncState(){var c=localStorage.getItem('snck_hub_code');
+  $('sync-state').textContent=me?'Synchronisation active via ta session connectée.':(c?'Synchronisation active avec le code saisi.':'Aucune synchronisation active (mode local).');
+  $('sync-off').classList.toggle('hidden',!c)}
+$('sync-ok').onclick=function(){
+  var v=$('sync-in').value.trim();if(!v){say('sync-msg','Saisis un code.');return}
+  say('sync-msg','Vérification…',true);
+  post('/api/sync',{action:'check',code:v}).then(function(d){localStorage.setItem('snck_hub_code',d.code);$('sync-in').value='';applySync(true);say('sync-msg','Code valide : synchronisation avec l\u2019instance centrale activée.',true)})
+   .catch(function(e){say('sync-msg',e.message)})};
+$('sync-off').onclick=function(){localStorage.removeItem('snck_hub_code');applySync(true);say('sync-msg','Synchronisation par code désactivée.',true)};
+
+/* ---------- Navigation ---------- */
+var VIEWS=['presentation','annonces','liens','compte','parametres','contact','sirius','banque','connect'];
+function currentView(){var v=(location.hash||'#presentation').slice(1);return VIEWS.indexOf(v)>-1?v:'presentation'}
+function loadSirius(){var g=$('sirius-gate'),f=$('f-sirius');
+  if(!me){g.classList.remove('hidden');f.classList.add('hidden');f.removeAttribute('src');return}
+  g.classList.add('hidden');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/sirius'}
+function loadConnect(){var f=$('f-connect');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/connect'}
+function loadBanque(){var f=$('f-banque');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/banque'}
+function route(){var v=currentView();
+  VIEWS.forEach(function(n){$('v-'+n).classList.toggle('hidden',n!==v)});
+  document.querySelectorAll('#nav a').forEach(function(a){a.classList.toggle('on',a.dataset.v===v||((v==='sirius'||v==='banque'||v==='connect')&&a.dataset.v==='liens'))});
+  var isApp=v==='sirius'||v==='banque'||v==='connect';document.body.classList.toggle('app',isApp);$('main').classList.toggle('full',isApp);
+  $('nav').classList.remove('open');
+  if(v==='sirius')loadSirius();if(v==='banque')loadBanque();if(v==='connect')loadConnect();if(v==='parametres')renderSettings();if(v==='compte')renderCompte();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);$('burger').onclick=function(){$('nav').classList.toggle('open')};
+window.addEventListener('message',function(ev){var f=$('f-sirius'),fb=$('f-banque'),fc=$('f-connect');if(!ev.data||(ev.source!==f.contentWindow&&ev.source!==fb.contentWindow&&ev.source!==fc.contentWindow))return;
+  if(ev.data.type==='hub-login')location.hash='#compte';
+  else if(ev.data.type==='hub-open-sync')location.hash='#parametres';
+  else if(ev.data.type==='hub-home')location.hash='#liens';
+  else if(ev.data.type==='hub-auth-changed')refreshMe(true)});
+
+/* ---------- Contenu public ---------- */
+function loadContent(){return api('/api/content').then(function(d){content=d;$('desc').textContent=d.description;
+  var box=$('ann-list');box.textContent='';
+  if(!d.announcements.length)box.append(el('p',{class:'mut'},'Aucune annonce pour le moment.'));
+  d.announcements.forEach(function(a){box.append(el('div',{class:'card ann'},el('span',{class:'chip '+(a.category==='SNCK'?'snck':'key')},a.category),el('h3',{style:'display:inline'},a.title),el('div',{class:'d'},'Publiée le '+fdate(a.date)),el('p',{},a.content)))});
+  var ks=$('key-sites');ks.textContent='';$('key-empty').classList.toggle('hidden',KEYRVILLE_SITES.length>0);
+  KEYRVILLE_SITES.forEach(function(s){ks.append(el('div',{class:'card'},el('h3',{},s.nom),el('p',{class:'mut'},s.description||''),el('a',{class:'btn',href:s.url},'Ouvrir')))})
+}).catch(function(){})}
+
+/* ---------- Compte ---------- */
+function refreshMe(reload){return api('/api/auth').then(function(u){me=u}).catch(function(){me=null}).then(function(){
+  $('nav-compte').textContent=me?('Compte · '+me.name):'Espace compte';applySync(reload);route()})}
+function pwdField(id,label,auto){return [el('label',{for:id},label),el('input',{id:id,type:'password',autocomplete:auto,required:'required'})]}
+function renderCompte(){var b=$('compte-box');b.textContent='';
+  if(me){
+    b.append(el('h3',{},'Connecté : '+me.name),el('p',{class:'mut'},'Rôles : '+(me.roles.length?me.roles.join(', '):'aucun (un administrateur doit t\u2019en attribuer)')),
+      el('a',{class:'btn',href:'#parametres'},'Paramètres'),el('button',{class:'btn g',onclick:function(){api('/api/auth',{method:'DELETE'}).then(function(){me=null;$('f-sirius').removeAttribute('src');refreshMe(true);location.hash='#compte'})}},'Se déconnecter'));return}
+  var f=el('form',{},el('h3',{},'Connexion'),el('p',{class:'mut',style:'margin:0 0 8px'},'La connexion est facultative pour consulter le portail.'),
+    el('label',{for:'lg-n'},'Identifiant'),el('input',{id:'lg-n',autocomplete:'username',required:'required'}),pwdField('lg-p','Mot de passe','current-password'),
+    el('button',{class:'btn'},'Se connecter'),el('div',{class:'msg',id:'lg-m'}));
+  f.onsubmit=function(e){e.preventDefault();say('lg-m','Connexion…',true);post('/api/auth',{name:$('lg-n').value,password:$('lg-p').value}).then(function(){return refreshMe(true)}).then(function(){location.hash='#compte';renderCompte()}).catch(function(er){say('lg-m',er.message)})};
+  b.append(f,el('hr',{style:'border:0;border-top:1px solid var(--line);margin:18px 0'}),el('a',{href:'#compte',style:'color:var(--blue);cursor:pointer',onclick:function(e){e.preventDefault();renderSignupCode()}},'Créer un compte'))}
+function renderSignupCode(){var b=$('compte-box');b.textContent='';
+  var f=el('form',{},el('h3',{},'Créer un compte'),el('label',{for:'su-c'},'Code d\u2019autorisation'),el('input',{id:'su-c',type:'password',autocomplete:'off',required:'required'}),
+    el('button',{class:'btn'},'Continuer'),el('button',{type:'button',class:'btn g',onclick:renderCompte},'Annuler'),el('div',{class:'msg',id:'su-m'}));
+  f.onsubmit=function(e){e.preventDefault();var code=$('su-c').value;post('/api/signup',{code:code,check:true}).then(function(){renderSignupForm(code)}).catch(function(er){say('su-m',er.message)})};b.append(f)}
+function renderSignupForm(code){var b=$('compte-box');b.textContent='';
+  var f=el('form',{},el('h3',{},'Nouveau compte'),el('label',{for:'su-n'},'Identifiant'),el('input',{id:'su-n',required:'required',autocomplete:'username'}),pwdField('su-p','Mot de passe (6 caractères minimum)','new-password'),
+    el('button',{class:'btn'},'Créer mon compte'),el('button',{type:'button',class:'btn g',onclick:renderCompte},'Annuler'),el('div',{class:'msg',id:'su-m'}));
+  f.onsubmit=function(e){e.preventDefault();post('/api/signup',{code:code,name:$('su-n').value,password:$('su-p').value}).then(function(){return refreshMe(true)}).then(renderCompte).catch(function(er){say('su-m',er.message)})};b.append(f)}
+
+/* ---------- Paramètres ---------- */
+function lock(id,t){var b=$(id);b.textContent='';b.append(el('p',{class:'mut',style:'margin:0'},t))}
+function renderSettings(){
+  $('set-intro').textContent=me?'Connecté : '+me.name:'Connecte-toi pour accéder aux paramètres. Seul le code de synchronisation reste accessible sans compte.';
+  $('set-a').classList.toggle('hidden',!me);['c','d','e','f'].forEach(function(k){$('set-'+k).classList.toggle('hidden',!me)});syncState();
+  if(!me)return;renderAccounts();
+  if(canPortal()){renderC();renderD();renderE()}else{['c','d','e'].forEach(function(k){lock(k+'-box','Réservé aux administrateurs et au rôle Gestion.')})}
+  if(me.admin)renderF();else lock('f-box','Réservé aux administrateurs.')}
+
+function renderAccounts(){var b=$('acc-box');b.textContent='';
+  var pf=el('form',{},el('h3',{style:'font-size:15px'},'Changer mon mot de passe'),pwdField('pw-c','Mot de passe actuel','current-password'),pwdField('pw-n','Nouveau mot de passe','new-password'),el('button',{class:'btn'},'Enregistrer'),el('div',{class:'msg',id:'pw-m'}));
+  pf.onsubmit=function(e){e.preventDefault();post('/api/accounts?action=password',{current:$('pw-c').value,next:$('pw-n').value}).then(function(){$('pw-c').value=$('pw-n').value='';say('pw-m','Mot de passe modifié.',true)}).catch(function(er){say('pw-m',er.message)})};
+  b.append(pf);
+  if(!me.admin){b.append(el('p',{class:'mut'},'La gestion de tous les comptes est réservée aux administrateurs.'));return}
+  var boxes=function(pref,sel){var w=el('div',{class:'roles'});ROLES.forEach(function(r){var c=el('input',{type:'checkbox','data-r':r[0],id:pref+r[0]});c.checked=sel.indexOf(r[0])>-1;w.append(el('label',{},c,r[1]))});return w};
+  var rd=function(w){return [].map.call(w.querySelectorAll('input:checked'),function(c){return c.dataset.r})};
+  var nf=el('form',{class:'acc'},el('h3',{style:'font-size:15px'},'Créer un compte'),el('label',{},'Identifiant'),el('input',{id:'nc-n',required:'required'}),pwdField('nc-p','Mot de passe','new-password'),boxes('nc-',[]),el('button',{class:'btn'},'Créer'),el('div',{class:'msg',id:'nc-m'}));
+  nf.onsubmit=function(e){e.preventDefault();post('/api/accounts',{name:$('nc-n').value,password:$('nc-p').value,roles:rd(nf)}).then(function(){renderAccounts()}).catch(function(er){say('nc-m',er.message)})};
+  b.append(el('h3',{style:'font-size:15px;margin-top:20px'},'Tous les comptes'),nf);
+  var list=el('div',{});b.append(list);
+  api('/api/accounts').then(function(all){all.forEach(function(a){
+    var rb=boxes('r'+a.id.replace(/\W/g,'_')+'-',a.roles);if(a.principal)rb.querySelectorAll('input').forEach(function(i){i.disabled=true});
+    var m=el('div',{class:'msg'});var act=function(fn){return function(){fn().then(function(){renderAccounts()}).catch(function(er){m.textContent=er.message;m.className='msg e'})}};
+    list.append(el('div',{class:'acc'},el('div',{class:'row'},el('b',{},a.id),a.principal?el('span',{class:'chip'},'Principal'):null,a.active?null:el('span',{class:'chip',style:'color:var(--err)'},'Désactivé'),el('span',{class:'mut',style:'font-size:12px'},a.lastLogin?'Dernière connexion : '+fdate(a.lastLogin):'Jamais connecté')),rb,
+      el('button',{class:'btn g',disabled:a.principal,onclick:act(function(){return api('/api/accounts',{method:'PUT',body:JSON.stringify({name:a.id,roles:rd(rb)})})})},'Enregistrer les rôles'),
+      el('button',{class:'btn g',disabled:a.principal||a.id===me.name,onclick:act(function(){return api('/api/accounts',{method:'PUT',body:JSON.stringify({name:a.id,active:!a.active})})})},a.active?'Désactiver':'Réactiver'),
+      el('button',{class:'btn g',onclick:function(){if(!confirm('Réinitialiser le mot de passe de '+a.id+' ?'))return;post('/api/accounts?action=reset',{name:a.id}).then(function(r){prompt('Mot de passe temporaire de '+a.id+' (affiché une seule fois, à lui transmettre) :',r.password)}).catch(function(er){m.textContent=er.message;m.className='msg e'})}},'Réinitialiser le MDP'),
+      el('button',{class:'btn r',disabled:a.principal||a.id===me.name,onclick:function(){if(confirm('Supprimer définitivement le compte '+a.id+' ?'))act(function(){return api('/api/accounts',{method:'DELETE',body:JSON.stringify({name:a.id})})})()}},'Supprimer'),m))})}).catch(function(er){list.append(el('div',{class:'msg e'},er.message))})}
+
+function renderC(){var b=$('c-box');b.textContent='';var cur=el('code',{},'…'),m=el('div',{class:'msg'});
+  api('/api/sync').then(function(d){cur.textContent=d.code||'Aucun code créé';if(d.createdAt)m.textContent='Créé le '+fdate(d.createdAt)}).catch(function(e){cur.textContent=e.message});
+  b.append(el('p',{class:'mut',style:'margin:0 0 8px'},'Code actuel de l\u2019instance (généré et vérifié côté serveur) :'),cur,el('br'),
+    el('button',{class:'btn g',onclick:function(){var t=cur.textContent;if(navigator.clipboard)navigator.clipboard.writeText(t)}},'Copier'),
+    el('button',{class:'btn',onclick:function(){if(!confirm('Créer un nouveau code ? L\u2019ancien cessera de fonctionner : les visiteurs devront saisir le nouveau.'))return;
+      post('/api/sync',{action:'renew'}).then(function(d){cur.textContent=d.code;say2(m,'Nouveau code créé le '+fdate(d.createdAt)+'. Communique-le aux utilisateurs.',true)}).catch(function(e){say2(m,e.message)})}},'Créer / renouveler le code'),m)}
+function say2(m,t,ok){m.textContent=t;m.className='msg '+(ok?'o':'e')}
+
+function renderD(){var b=$('d-box');b.textContent='';
+  var s=el('select',{id:'an-c'},el('option',{value:'SNCK'},'SNCK'),el('option',{value:'Keyrville'},'Keyrville'));
+  var f=el('form',{},el('label',{},'Titre'),el('input',{id:'an-t',required:'required',maxlength:'120'}),el('label',{},'Contenu'),el('textarea',{id:'an-b',required:'required',maxlength:'4000'}),el('label',{},'Catégorie'),s,el('button',{class:'btn'},'Publier'),el('div',{class:'msg',id:'an-m'}));
+  f.onsubmit=function(e){e.preventDefault();post('/api/content',{action:'announce',title:$('an-t').value,content:$('an-b').value,category:s.value}).then(function(d){content=d;f.reset();say('an-m','Annonce publiée : elle apparaît dans la page Annonces.',true);loadContent().then(renderD)}).catch(function(er){say('an-m',er.message)})};
+  b.append(f);if(content&&content.announcements.length){b.append(el('h3',{style:'font-size:15px;margin-top:18px'},'Annonces publiées'));
+    content.announcements.slice(0,15).forEach(function(a){b.append(el('div',{class:'row',style:'margin-top:8px'},el('span',{class:'chip'},a.category),el('span',{},a.title),el('button',{class:'btn r',style:'margin:0',onclick:function(){if(confirm('Supprimer cette annonce ?'))post('/api/content',{action:'delete',id:a.id}).then(function(){loadContent().then(renderD)})}},'Supprimer')))})}}
+function renderE(){var b=$('e-box');b.textContent='';var t=el('textarea',{id:'de-t',maxlength:'4000'});t.value=content?content.description:'';
+  var f=el('form',{},el('label',{},'Description de la page Présentation'),t,el('button',{class:'btn'},'Enregistrer'),el('div',{class:'msg',id:'de-m'}));
+  f.onsubmit=function(e){e.preventDefault();post('/api/content',{action:'description',text:t.value}).then(function(){loadContent();say('de-m','Description enregistrée : la page Présentation est à jour.',true)}).catch(function(er){say('de-m',er.message)})};b.append(f)}
+
+function renderF(){var b=$('f-box');b.textContent='';b.append(el('p',{class:'mut',style:'margin:0 0 4px'},'Chaque remplacement sauvegarde l\u2019ancienne version (10 conservées) et vérifie le déploiement. Les comptes et les données ne sont pas touchés.'));
+  api('/api/apps?action=info').then(function(info){[['sirius','Sirius'],['connect','Connect']].forEach(function(p){var n=p[0],i=info[n],m=el('div',{class:'msg'});
+    var file=el('input',{type:'file',accept:'.html,.htm,text/html',class:'hidden'});
+    file.onchange=function(){var f=file.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var html=String(rd.result);
+      if(!/<html[\s>]/i.test(html)||!/<\/html>/i.test(html)){say2(m,'Ce fichier n\u2019est pas un document HTML complet.');return}
+      if(!confirm('Remplacer le HTML de '+p[1]+' par « '+f.name+' » ('+Math.round(html.length/1024)+' Ko) ?\nL\u2019ancienne version sera sauvegardée. Cela affecte uniquement '+p[1]+'.'))return;
+      say2(m,'Déploiement…',true);post('/api/apps',{action:'upload',name:n,html:html}).then(function(r){return testLoad(n).then(function(ok){say2(m,'Déployé et vérifié ('+Math.round(r.size/1024)+' Ko).'+(ok?' L\u2019application se charge correctement.':' Attention : le chargement de test n\u2019a pas abouti, utilise « Restaurer » si besoin.'),ok);reloadApps();renderF()})}).catch(function(er){say2(m,er.message)})};rd.readAsText(f);file.value=''};
+    var sel=el('select',{},el('option',{value:''},'Restaurer une version…'));(i.versions||[]).forEach(function(v){sel.append(el('option',{value:v.ts},fdate(v.ts)+' · '+v.by+' · '+Math.round(v.size/1024)+' Ko'))});
+    b.append(el('div',{class:'acc'},el('h3',{style:'font-size:16px'},p[1]),el('div',{class:'mut',style:'font-size:13px'},'Version en ligne : '+i.source+' · '+Math.round(i.size/1024)+' Ko · empreinte '+i.sha),
+      el('a',{class:'btn g',href:'/api/apps?action=download&name='+n},'Télécharger le HTML'),el('button',{class:'btn',onclick:function(){file.click()}},'Remplacer…'),file,
+      el('a',{class:'btn g',href:'/app/'+n,target:'_blank',rel:'noopener'},'Tester'),
+      el('div',{class:'row',style:'margin-top:8px'},sel,el('button',{class:'btn g',onclick:function(){if(!sel.value)return;if(!confirm('Restaurer cette version de '+p[1]+' ?'))return;post('/api/apps',{action:'restore',name:n,ts:+sel.value}).then(function(){say2(m,'Version restaurée et vérifiée.',true);reloadApps();renderF()}).catch(function(er){say2(m,er.message)})}},'Restaurer'),
+        el('button',{class:'btn g',onclick:function(){if(confirm('Revenir à la version d\u2019origine du dépôt pour '+p[1]+' ?'))post('/api/apps',{action:'reset',name:n}).then(function(){say2(m,'Version du dépôt remise en ligne.',true);reloadApps();renderF()}).catch(function(er){say2(m,er.message)})}},'Version du dépôt')),m))})}).catch(function(e){b.append(el('div',{class:'msg e'},e.message))})}
+function testLoad(n){return new Promise(function(res){var f=document.createElement('iframe');f.style.cssText='position:absolute;width:0;height:0;border:0;visibility:hidden';var t=setTimeout(function(){f.remove();res(false)},12000);f.onload=function(){clearTimeout(t);f.remove();res(true)};f.src='/app/'+n;document.body.append(f)})}
+
+loadContent();refreshMe(false);
+})();
+</script></body></html>
