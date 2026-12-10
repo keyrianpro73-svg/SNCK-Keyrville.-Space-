@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SKConnect — Le train, enfin simple</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#0F172A',
+                            surface: '#F8FAFC',
+                            accent: '#FF5A5F',
+                            accentHover: '#E0484D',
+                            emerald: '#10B981',
+                            emeraldLight: '#ECFDF5',
+                            gold: '#F59E0B',
+                            goldLight: '#FFFBEB',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+                        'card': '0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -3px rgba(15, 23, 42, 0.03)',
+                        'iphone': '0 25px 60px -15px rgba(15, 23, 42, 0.35), 0 0 0 12px #1E293B, 0 0 0 14px #334155',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Masquer la barre de défilement tout en gardant le scroll fonctionnel */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animations fluides */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes pulseSlow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Découpe billet réaliste (encoches latérales) */
+        .ticket-cutout {
+            position: relative;
+        }
+        .ticket-cutout::before,
+        .ticket-cutout::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background-color: #F8FAFC;
+            border-radius: 9999px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+        }
+        .ticket-cutout::before { left: -12px; }
+        .ticket-cutout::after { right: -12px; }
+
+        /* Fond extérieur élégant */
+        body {
+            background: radial-gradient(circle at 20% 20%, #E2E8F0 0%, #CBD5E1 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 1rem;
+            overflow-x: hidden;
+        }
+
+        /* Adaptation mobile plein écran si consulté sur un vrai téléphone */
+        @media (max-width: 460px) {
+            body {
+                padding: 0;
+                background: #F8FAFC;
+            }
+            #iphone-frame {
+                width: 100vw !important;
+                height: 100vh !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+            }
+            #dynamic-island, #home-indicator {
+                display: none !important;
+            }
+        }
+    
+        #cs-dot{width:8px;height:8px;border-radius:9999px;background:#94a3b8;display:inline-block}
+        #cs-dot.on{background:#10B981}#cs-dot.err{background:#dc2626}
+    </style>
+<script>
+const BanqueKR = {
+    STORAGE_KEY: 'banque_kr_hub_v1',
+    CHANNEL_NAME: 'banque_kr_sync',
+    transaction({ numeroCarte, nomComplet, nomPrenom, montant, justificatif }) {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        if (!raw) return { succes: false, message: "Banque KR introuvable. Ouvrez d'abord la banque." };
+        let db;
+        try { db = JSON.parse(raw); } catch (e) { return { succes: false, message: "Données bancaires corrompues." }; }
+        const cleanCarte = (numeroCarte || "").replace(/\s+/g, '').toUpperCase();
+        const rawNom = nomComplet || nomPrenom || "";
+        const cleanNom = rawNom.trim().toLowerCase().replace(/\s+/g, ' ');
+        const valeur = Number(montant);
+        if (!cleanCarte || !cleanNom || isNaN(valeur) || valeur === 0) return { succes: false, message: "Veuillez renseigner un N° de carte, un Nom/Prénom et un montant valide." };
+        if (!justificatif || !justificatif.trim()) return { succes: false, message: "Un justificatif est obligatoire." };
+        const user = (db.users || []).find(u => {
+            const uCarte = (u.cardNumber || "").replace(/\s+/g, '').toUpperCase();
+            const uNom = (u.fullName || "").trim().toLowerCase().replace(/\s+/g, ' ');
+            const uNomInverse = uNom.split(' ').reverse().join(' ');
+            return uCarte === cleanCarte && (uNom === cleanNom || uNomInverse === cleanNom);
+        });
+        if (!user) return { succes: false, message: "Vérification refusée : N° de carte ou Nom/Prénom incorrect." };
+        if (valeur < 0 && (user.balance + valeur) < 0) return { succes: false, message: `Solde insuffisant (${user.balance.toFixed(2)} KR disponibles).` };
+        user.balance = Math.round((user.balance + valeur) * 100) / 100;
+        db.transactions = db.transactions || [];
+        db.transactions.push({ id: 'tx_hub_' + Date.now(), userId: user.id, type: valeur > 0 ? 'credit' : 'debit', amount: Math.abs(valeur), reason: justificatif.trim(), author: 'Site du Hub', date: new Date().toISOString() });
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(db));
+        try { const canal = new BroadcastChannel(this.CHANNEL_NAME); canal.postMessage({ type: 'HUB_TRANSACTION', timestamp: Date.now() }); canal.close(); } catch (e) {}
+        return { succes: true, message: `Paiement validé ! Nouveau solde : ${user.balance.toFixed(2)} KR.`, nouveauSolde: user.balance };
+    }
+};
+</script>
+</head>
+<body class="antialiased text-brand-dark selection:bg-brand-accent selection:text-white">
+
+    <!-- Informations contextuelles discrètes sur grand écran -->
+    <div class="hidden xl:flex flex-col max-w-xs mr-12 text-slate-700 space-y-5">
+        <div class="inline-flex items-center space-x-2 bg-white/80 backdrop-blur px-3.5 py-1.5 rounded-full w-fit shadow-sm border border-white">
+            <span class="w-2.5 h-2.5 rounded-full bg-brand-accent"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Prototype UX Interactif</span>
+        </div>
+        <h1 class="font-display text-3xl font-extrabold text-slate-900 leading-tight">
+            SKConnect <span class="text-brand-accent">.</span><br>
+            <span class="text-xl font-semibold text-slate-600">Le train sans friction.</span>
+        </h1>
+        <p class="text-sm leading-relaxed text-slate-600">
+            Conçu pour éliminer la surcharge cognitive : comparateur multi-opérateurs transparent (TGV INOUI, OUIGO, Trenitalia, Renfe, Eurostar), choix du siège sur plan interactif et billet accessible en 1 tap.
+        </p>
+        <div class="bg-white/70 backdrop-blur-md rounded-2xl p-4 border border-white/80 space-y-2.5 text-xs">
+            <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4 text-brand-accent"></i> Scénario de test recommandé :
+            </div>
+            <ul class="space-y-1.5 text-slate-600 list-disc pl-4">
+                <li>Saisis le code de synchronisation (bouton « Code »).</li>
+                <li>Choisis tes gares, puis lance la recherche.</li>
+                <li>Réserve et retrouve ton billet dans <strong>Compte</strong>.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- CHÂSSIS MOBILE RÉALISTE (iPhone 15 Pro format) -->
+    <div id="iphone-frame" class="relative w-[393px] h-[852px] bg-brand-surface rounded-[52px] shadow-iphone overflow-hidden flex flex-col border-[3px] border-slate-900 select-none">
+        
+        <!-- SYNCHRO API (Connect / Sirius) -->
+        <div class="relative z-40 bg-brand-surface px-5 pt-4 pb-1.5 shrink-0">
+            <button id="cs-btn" class="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 bg-white border border-slate-200 rounded-full px-2.5 py-1">
+                <span id="cs-dot"></span><span id="cs-lbl">Code</span>
+            </button>
+            <div id="cs-box" class="hidden absolute left-5 right-5 top-full mt-1 bg-white rounded-2xl shadow-card border border-slate-100 p-3 space-y-2 z-50">
+                <p id="cs-state" class="text-[11px] text-slate-600 font-semibold"></p>
+                <div class="flex gap-2">
+                    <input id="cs-in" placeholder="Code de synchronisation" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold focus:outline-none focus:border-brand-accent">
+                    <button id="cs-ok" class="bg-brand-dark text-white text-xs font-bold px-3 rounded-xl">OK</button>
+                </div>
+                <div class="flex items-center justify-between"><span id="cs-msg" class="text-[11px] font-semibold"></span><button id="cs-off" class="text-[11px] font-bold text-slate-500 underline" style="display:none">Retirer</button></div>
+            </div>
+        </div>
+
+        <!-- ZONE DE CONTENU PRINCIPALE (DÉFILABLE) -->
+        <main id="app-content" class="flex-1 overflow-y-auto no-scrollbar relative pb-24">
+            <!-- Injecté dynamiquement via JavaScript -->
+        </main>
+
+        <!-- TOAST NOTIFICATION (Feedback non-intrusif) -->
+        <div id="toast-container" class="pointer-events-none absolute top-14 left-4 right-4 z-50 flex flex-col items-center space-y-2"></div>
+
+        <!-- BOTTOM SHEET / TIROIR INTERACTIF (Sélection tarif & siège / QR / Modales) -->
+        <div id="bottom-sheet-backdrop" onclick="closeBottomSheet()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] z-40 transition-opacity"></div>
+        <div id="bottom-sheet" class="hidden absolute bottom-0 left-0 right-0 bg-white rounded-t-[32px] z-50 shadow-2xl max-h-[88%] flex flex-col overflow-hidden animate-slide-up">
+            <!-- Contenu du tiroir injecté dynamiquement -->
+        </div>
+
+        <!-- BARRE DE NAVIGATION INFÉRIEURE (3 ONGLETS MAXIMUM) -->
+        <nav class="absolute bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-slate-100 px-4 pt-2.5 pb-6 z-30 flex items-center justify-around">
+            <button onclick="switchTab('search')" id="nav-search" class="flex flex-col items-center space-y-1 text-brand-accent transition-colors w-[72px]">
+                <div class="p-1.5 rounded-2xl bg-orange-50 transition-all" id="nav-search-bg">
+                    <i data-lucide="search" class="w-5 h-5 stroke-[2.4]"></i>
+                </div>
+                <span class="text-[11px] font-bold">Rechercher</span>
+            </button>
+
+            <button onclick="switchTab('board')" id="nav-board" class="relative flex flex-col items-center space-y-1 text-slate-400 hover:text-slate-600 transition-colors w-[72px]">
+                <div class="p-1.5 rounded-2xl transition-all relative" id="nav-board-bg">
+                    <i data-lucide="clock" class="w-5 h-5 stroke-[2.2]"></i>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-brand-emerald border-2 border-white rounded-full animate-pulse"></span>
+                </div>
+                <span class="text-[11px] font-semibold">En gare</span>
+            </button>
+
+            <button onclick="switchTab('account')" id="nav-account" class="relative flex flex-col items-center space-y-1 text-slate-400 hover:text-slate-600 transition-colors w-[72px]">
+                <div class="p-1.5 rounded-2xl transition-all relative" id="nav-account-bg">
+                    <i data-lucide="user-circle" class="w-5 h-5 stroke-[2.2]"></i>
+                    <span id="ticket-badge" class="hidden absolute top-1 right-1 w-2.5 h-2.5 bg-brand-accent border-2 border-white rounded-full"></span>
+                </div>
+                <span class="text-[11px] font-semibold">Compte</span>
+            </button>
+        
+            <button onclick="toggleFullscreen()" id="nav-fullscreen" class="flex flex-col items-center space-y-1 text-slate-400 hover:text-slate-600 transition-colors w-[72px]">
+                <div class="p-1.5 rounded-2xl transition-all">
+                    <i id="fs-icon" data-lucide="maximize" class="w-5 h-5 stroke-[2.2]"></i>
+                </div>
+                <span id="fs-label" class="text-[11px] font-semibold">Plein écran</span>
+            </button>
+        </nav>
+
+        <!-- Indicateur Home iOS -->
+        <div id="home-indicator" class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-1 bg-slate-900/80 rounded-full z-40 pointer-events-none"></div>
+    </div>
+
+    <script>
+        // ==========================================
+        // BASE UNIFIÉE DES HORAIRES EN GARE (SILLONS & TRAINS)
+        // ==========================================
+        // Tarif unique : tous les trains (2nde et 1ère) coûtent 5 KR. Modifier ici pour changer.
+        const PRIX_UNIQUE = 5;
+        let STATION_TIMETABLE = []; // alimenté uniquement par l'API (/api/sillons)
+
+        // ==========================================
+        // DONNÉES & ÉTAT GLOBAL DE L'APPLICATION (VIERGE AU DÉMARRAGE)
+        // ==========================================
+        // ==========================================
+        // ÉTAT GLOBAL (VIERGE AU DÉMARRAGE : aucun billet / carte fictif)
+        // ==========================================
+        const SPECIAL_FORM_URL = ''; // ← Collez ici l'URL d'intégration Google Forms (…/viewform?embedded=true)
+        const SPECIAL_EMAIL = 'snck.ferroviaire@outlook.com';
+        const discountOptions = ['Aucune carte', 'Carte Avantage', 'Carte Jeune', 'Carte Senior'];
+        const datesList = (() => {
+            const out = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(); d.setDate(d.getDate() + i);
+                const s = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+                out.push(i === 0 ? 'Aujourd’hui • ' + s : i === 1 ? 'Demain • ' + s : s);
+            }
+            return out;
+        })();
+
+        function safeRead(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) { return fallback; }
+        }
+
+        const state = {
+            activeTab: 'search',
+            searchStep: 'home',            // home | results | special
+            specialTab: 'form',            // form | email
+            accountTab: 'tickets',
+            authMode: 'login',
+            origin: '',
+            destination: '',
+            dateLabel: datesList[0],
+            dateIndex: 0,
+            passengers: 1,
+            discountCard: discountOptions[0],
+            activeFilter: 'all',
+            boardStation: '',
+            boardDirection: 'departure',
+            selectedTrain: null,
+            selectedClass: '2nde',
+            selectedSeat: '64',
+            user: safeRead('veloce_user', null),
+            tickets: safeRead('veloce_tickets', []),
+            bookingForm: { firstName: '', lastName: '', email: '' }
+        };
+        if (state.user) {
+            state.bookingForm = { firstName: state.user.firstName || '', lastName: state.user.lastName || '', email: state.user.email || '' };
+        }
+
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+
+        function persistState() {
+            try {
+                if (state.user) {
+                    localStorage.setItem('veloce_user', JSON.stringify(state.user));
+                } else {
+                    localStorage.removeItem('veloce_user');
+                }
+                localStorage.setItem('veloce_tickets', JSON.stringify(state.tickets));
+            } catch (e) {
+                // Ignore storage quota errors
+            }
+        }
+
+        // ==========================================
+        // GÉNÉRATEUR QR CODE SVG DÉTERMINISTE
+        // ==========================================
+        function generateDeterministicQRCodeSVG(payloadText, sizeClass = 'w-32 h-32') {
+            const gridSize = 21;
+            let hash = 2166136261;
+            for (let i = 0; i < payloadText.length; i++) {
+                hash ^= payloadText.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+
+            const isFinderPattern = (r, c) => {
+                const inTopLeft = r < 7 && c < 7;
+                const inTopRight = r < 7 && c >= gridSize - 7;
+                const inBottomLeft = r >= gridSize - 7 && c < 7;
+                if (!inTopLeft && !inTopRight && !inBottomLeft) return false;
+
+                const localR = r >= gridSize - 7 ? r - (gridSize - 7) : r;
+                const localC = c >= gridSize - 7 ? c - (gridSize - 7) : c;
+                const isOuterBorder = localR === 0 || localR === 6 || localC === 0 || localC === 6;
+                const isInnerCore = localR >= 2 && localR <= 4 && localC >= 2 && localC <= 4;
+                return isOuterBorder || isInnerCore;
+            };
+
+            let rects = '';
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    let dark = false;
+                    if (isFinderPattern(r, c)) {
+                        dark = true;
+                    } else if (r === 6 || c === 6) {
+                        dark = (r + c) % 2 === 0;
+                    } else {
+                        const mix = Math.imul((r + 1) * 73856093 ^ (c + 1) * 19349663, hash ^ (r * 31 + c));
+                        dark = (mix >>> 0) % 100 < 46;
+                    }
+                    if (dark) {
+                        rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0F172A"/>`;
+                    }
+                }
+            }
+
+            return `<svg viewBox="0 0 ${gridSize} ${gridSize}" class="${sizeClass} block" shape-rendering="crispEdges" aria-label="QR Code Billet">${rects}</svg>`;
+        }
+
+        // ==========================================
+        // RÉCUPÉRATION UNIFIÉE DES TRAINS (HORAIRES EN GARE -> RECHERCHE)
+        // ==========================================
+        function getTrainResults() {
+            return STATION_TIMETABLE.filter(
+                t => t.origin.toLowerCase() === state.origin.toLowerCase() &&
+                     t.destination.toLowerCase() === state.destination.toLowerCase()
+            ).map(train => ({ ...train, price2nd: PRIX_UNIQUE, price1st: PRIX_UNIQUE }));
+        }
+
+        function bookTrainById(trainId) {
+            const found = STATION_TIMETABLE.find(t => t.id === trainId);
+            if (!found) return;
+            const discountMultiplier = state.discountCard.includes('Avantage') ? 0.7 : 1;
+            state.selectedTrain = {
+                ...found,
+                price2nd: PRIX_UNIQUE,
+                price1st: PRIX_UNIQUE
+            };
+            state.selectedClass = '2nde';
+            state.selectedSeat = '64';
+            openSeatAndClassPicker();
+        }
+
+        // ==========================================
+        // RENDU DES RÉSULTATS & HORAIRES EN GARE
+        // ==========================================
+        function renderResultsScreen() {
+            let trains = getTrainResults();
+
+            if (state.activeFilter === 'cheapest') {
+                trains = [...trains].sort((a, b) => a.price2nd - b.price2nd);
+            } else if (state.activeFilter === 'fastest') {
+                trains = [...trains].sort((a, b) => a.duration.localeCompare(b.duration));
+            } else if (state.activeFilter === 'comfort') {
+                trains = trains.filter(t => t.wifi && t.power);
+            }
+
+            const filters = [
+                { id: 'all', label: 'Tous' },
+                { id: 'cheapest', label: 'Moins cher' },
+                { id: 'fastest', label: 'Plus rapide' },
+                { id: 'comfort', label: 'Wi-Fi & Prises' }
+            ];
+
+            return `
+                <div class="pb-8 animate-fade-in">
+                    <div class="sticky top-0 z-20 bg-brand-surface/95 backdrop-blur-md px-5 pt-1 pb-3 border-b border-slate-200/70 space-y-3">
+                        <div class="flex items-center space-x-3">
+                            <button onclick="state.searchStep='home'; renderApp();" class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-90 transition-all shrink-0">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center space-x-1.5 text-sm font-extrabold text-slate-900 truncate">
+                                    <span class="truncate">${state.origin}</span>
+                                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-brand-accent shrink-0"></i>
+                                    <span class="truncate">${state.destination}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 font-medium truncate">${state.dateLabel} • ${state.passengers} voy. • ${trains.length} trains (Horaires en gare)</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-0.5">
+                            ${filters.map(f => `
+                                <button onclick="setFilter('${f.id}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                                    state.activeFilter === f.id
+                                    ? 'bg-brand-dark text-white shadow-xs'
+                                    : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50'
+                                }">${f.label}</button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="px-5 pt-4 space-y-3.5">
+                        ${trains.length === 0 ? '<div class="text-center py-12 text-sm text-slate-500 font-semibold">Aucun train trouvé pour ce trajet.<br><span class="text-xs">Vérifie la synchronisation (bouton « Code »).</span></div>' : ''}
+                        ${trains.map(train => `
+                            <div onclick="bookTrainById('${train.id}')" class="bg-white rounded-[24px] p-4 shadow-soft border border-slate-100 hover:border-brand-accent/40 active:scale-[0.99] transition-all cursor-pointer space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center space-x-2 min-w-0">
+                                        <span class="${train.operatorBadge} text-[10px] font-extrabold px-2.5 py-1 rounded-lg tracking-wide uppercase shrink-0">${train.operator}</span>
+                                        <span class="text-xs font-bold text-slate-500 truncate">${train.trainNum} • ${train.sillon}</span>
+                                    </div>
+                                    ${train.tag ? `<span class="text-[10px] font-extrabold text-brand-accent bg-orange-50 px-2.5 py-0.5 rounded-full shrink-0">${train.tag}</span>` : ''}
+                                </div>
+
+                                <div class="flex items-center justify-between pt-0.5">
+                                    <div>
+                                        <p class="font-display text-xl font-extrabold text-slate-900">${train.depTime}</p>
+                                        <p class="text-[11px] font-semibold text-slate-400">${train.originCode}</p>
+                                    </div>
+
+                                    <div class="flex-1 px-3 flex flex-col items-center">
+                                        <span class="text-[11px] font-bold text-slate-500">${train.duration}</span>
+                                        <div class="w-full flex items-center space-x-1 my-1">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                                            <div class="flex-1 h-[1.5px] bg-slate-200"></div>
+                                            <span class="w-1.5 h-1.5 rounded-full bg-brand-accent"></span>
+                                        </div>
+                                        <span class="text-[10px] font-bold text-brand-emerald">${train.stops} • ${train.platform}</span>
+                                    </div>
+
+                                    <div class="text-right">
+                                        <p class="font-display text-xl font-extrabold text-slate-900">${train.arrTime}</p>
+                                        <p class="text-[11px] font-semibold text-slate-400">${train.destCode}</p>
+                                    </div>
+                                </div>
+
+                                <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${train.crowdColor}">Affluence : ${train.crowd}</span>
+                                        ${train.wifi ? '<i data-lucide="wifi" class="w-3.5 h-3.5 text-slate-400"></i>' : ''}
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[10px] text-slate-400 block leading-none">dès</span>
+                                        <span class="font-display text-xl font-extrabold text-slate-900">${train.price2nd} KR</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderStationBoardScreen() {
+            const stations = [...new Set(STATION_TIMETABLE.flatMap(t => [t.origin, t.destination]))].filter(x => x && x !== '—').slice(0, 12);
+            if (!stations.includes(state.boardStation)) state.boardStation = stations[0] || '';
+            const filtered = STATION_TIMETABLE.filter(item => {
+                const matchesStation = state.boardDirection === 'departure'
+                    ? item.origin === state.boardStation
+                    : item.destination === state.boardStation;
+                return matchesStation;
+            });
+            const listToShow = filtered;
+
+            return `
+                <div class="px-5 pt-2 pb-8 space-y-4 animate-fade-in">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-emerald flex items-center space-x-1.5">
+                                <span class="w-2 h-2 rounded-full bg-brand-emerald animate-pulse"></span>
+                                <span>Temps réel • Sillons actifs</span>
+                            </p>
+                            <h1 class="font-display text-xl font-extrabold text-slate-900">Horaires en gare</h1>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar">
+                        ${stations.map(st => `
+                            <button onclick="state.boardStation='${st}'; renderApp();" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                                state.boardStation === st ? 'bg-brand-dark text-white' : 'bg-white text-slate-600 border border-slate-200'
+                            }">${st}</button>
+                        `).join('')}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-2xl">
+                        <button onclick="state.boardDirection='departure'; renderApp();" class="py-2 rounded-xl text-xs font-extrabold transition-all ${state.boardDirection === 'departure' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}">
+                            Départs
+                        </button>
+                        <button onclick="state.boardDirection='arrival'; renderApp();" class="py-2 rounded-xl text-xs font-extrabold transition-all ${state.boardDirection === 'arrival' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}">
+                            Arrivées
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${listToShow.length === 0 ? '<div class="text-center py-12 text-sm text-slate-500 font-semibold">Aucun train à afficher.<br><span class="text-xs">Saisis le code de synchronisation (bouton « Code »).</span></div>' : ''}
+                        ${listToShow.map(train => `
+                            <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="font-display text-lg font-extrabold text-slate-900">${state.boardDirection === 'departure' ? train.depTime : train.arrTime}</span>
+                                        <span class="${train.operatorBadge} text-[10px] font-extrabold px-2 py-0.5 rounded">${train.trainNum}</span>
+                                    </div>
+                                    <span class="font-mono text-[10px] font-extrabold bg-slate-100 text-slate-700 px-2 py-1 rounded-lg">${train.sillon}</span>
+                                </div>
+
+                                <div class="flex items-center justify-between text-xs">
+                                    <p class="font-bold text-slate-800">${train.origin} → ${train.destination}</p>
+                                    <span class="font-extrabold ${train.statusType === 'delayed' ? 'text-amber-600' : 'text-brand-emerald'}">${train.status}</span>
+                                </div>
+
+                                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-brand-dark bg-slate-100 px-2.5 py-1 rounded-lg">${train.platform}</span>
+                                    <button onclick="bookTrainById('${train.id}')" class="bg-brand-accent hover:bg-brand-accentHover text-white text-xs font-bold px-3.5 py-1.5 rounded-xl active:scale-95 transition-all">
+                                        Réserver ce train
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        // Tiroir 1 : Sélection de gare rapide
+        function openStationPicker(field) {
+            const seen = {};
+            STATION_TIMETABLE.forEach(t => {
+                if (t.origin && t.origin !== '—') seen[t.origin] = t.originCode || '';
+                if (t.destination && t.destination !== '—') seen[t.destination] = t.destCode || '';
+            });
+            const popularStations = Object.keys(seen).map(n => ({ name: n, code: seen[n], city: '' }));
+
+            openBottomSheet(`
+                <div class="p-5 space-y-4">
+                    <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display font-extrabold text-lg text-slate-900">
+                            ${field === 'origin' ? 'Gare de départ' : 'Gare d’arrivée'}
+                        </h3>
+                        <button onclick="closeBottomSheet()" class="p-2 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="space-y-1.5 max-h-72 overflow-y-auto no-scrollbar">
+                        ${popularStations.length === 0 ? '<p class="text-sm text-slate-500 font-semibold p-3">Aucune gare : synchronise d’abord les sillons (bouton « Code »).</p>' : ''}
+                        ${popularStations.map(st => `
+                            <button onclick="selectStation('${field}', '${st.name}')" class="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 text-left transition-colors">
+                                <div>
+                                    <p class="text-sm font-bold text-slate-900">${st.name}</p>
+                                    <p class="text-xs text-slate-400">${st.city}</p>
+                                </div>
+                                <span class="text-xs font-extrabold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">${st.code}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `);
+        }
+
+        function selectStation(field, stationName) {
+            if (field === 'origin') state.origin = stationName;
+            else state.destination = stationName;
+            closeBottomSheet();
+            renderApp();
+        }
+
+        function openDateSelector() {
+            openBottomSheet(`
+                <div class="p-5 space-y-4">
+                    <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+                    <h3 class="font-display font-extrabold text-lg text-slate-900">Choisir une date</h3>
+                    <div class="space-y-2">
+                        ${datesList.map((d, idx) => `
+                            <button onclick="state.dateLabel='${d}'; state.dateIndex=${idx}; closeBottomSheet(); renderApp();" class="w-full flex items-center justify-between p-3.5 rounded-2xl border ${state.dateLabel === d ? 'border-brand-accent bg-orange-50/40 text-brand-accent' : 'border-slate-100 bg-slate-50 text-slate-800'} font-bold text-sm">
+                                <span>${d}</span>
+                                ${state.dateLabel === d ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `);
+        }
+
+        function openPassengerSelector() {
+            openBottomSheet(`
+                <div class="p-5 space-y-4">
+                    <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+                    <h3 class="font-display font-extrabold text-lg text-slate-900">Voyageurs & Carte de réduction</h3>
+                    <div class="flex items-center justify-between bg-slate-50 p-3.5 rounded-2xl">
+                        <span class="text-sm font-bold text-slate-800">Nombre de voyageurs</span>
+                        <div class="flex items-center space-x-3">
+                            <button onclick="state.passengers = Math.max(1, state.passengers - 1); openPassengerSelector();" class="w-8 h-8 rounded-full bg-white border border-slate-200 font-bold text-slate-700">-</button>
+                            <span class="font-display font-extrabold text-base w-4 text-center">${state.passengers}</span>
+                            <button onclick="state.passengers = Math.min(6, state.passengers + 1); openPassengerSelector();" class="w-8 h-8 rounded-full bg-white border border-slate-200 font-bold text-slate-700">+</button>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5">
+                        ${discountOptions.map(opt => `
+                            <button onclick="state.discountCard='${opt}'; closeBottomSheet(); renderApp();" class="w-full flex items-center justify-between p-3 rounded-xl text-xs font-bold ${state.discountCard === opt ? 'bg-brand-dark text-white' : 'bg-slate-50 text-slate-700'}">
+                                <span>${opt}</span>
+                                ${state.discountCard === opt ? '<i data-lucide="check" class="w-4 h-4 text-brand-emerald"></i>' : ''}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `);
+        }
+
+        function openSeatAndClassPicker() {
+            const train = state.selectedTrain;
+            if (!train) return;
+            const unitPrice = state.selectedClass === '1ère' ? train.price1st : train.price2nd;
+            const totalPrice = unitPrice * state.passengers;
+            const seats = ['61', '62', '63', '64', '65', '66', '67', '68'];
+
+            openBottomSheet(`
+                <div class="flex flex-col max-h-[88vh]">
+                    <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+                        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-accent">${train.operator} • ${train.trainNum} • ${train.sillon}</span>
+                                <h3 class="font-display font-extrabold text-lg text-slate-900">${train.origin} → ${train.destination}</h3>
+                            </div>
+                            <button onclick="closeBottomSheet()" class="p-2 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="p-5 overflow-y-auto no-scrollbar space-y-4">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button onclick="state.selectedClass='2nde'; openSeatAndClassPicker();" class="p-3 rounded-2xl border-2 text-left transition-all ${state.selectedClass === '2nde' ? 'border-brand-dark bg-slate-50' : 'border-slate-100'}">
+                                <p class="text-xs font-extrabold text-slate-900">2nde Classe</p>
+                                <p class="font-display text-lg font-extrabold text-slate-900 mt-0.5">${train.price2nd} KR</p>
+                            </button>
+                            <button onclick="state.selectedClass='1ère'; openSeatAndClassPicker();" class="p-3 rounded-2xl border-2 text-left transition-all ${state.selectedClass === '1ère' ? 'border-brand-accent bg-orange-50/40' : 'border-slate-100'}">
+                                <p class="text-xs font-extrabold text-slate-900">1ère Classe</p>
+                                <p class="font-display text-lg font-extrabold text-brand-accent mt-0.5">${train.price1st} KR</p>
+                            </button>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-800">Place sélectionnée : Voit. 04 • N° ${state.selectedSeat}</span>
+                                <span class="text-[10px] font-bold text-brand-emerald">Disponible</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2">
+                                ${seats.map(s => `
+                                    <button onclick="state.selectedSeat='${s}'; openSeatAndClassPicker();" class="py-2 rounded-xl text-xs font-extrabold transition-all ${state.selectedSeat === s ? 'bg-brand-accent text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200'}">
+                                        ${s}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-white border-t border-slate-100 shrink-0">
+                        <button onclick="openBookingPassengerForm(${totalPrice})" class="w-full bg-brand-dark hover:bg-slate-800 text-white font-display font-bold py-4 px-5 rounded-2xl shadow-lg flex items-center justify-between transition-all">
+                            <span>Continuer (${state.selectedClass} • Pl. ${state.selectedSeat})</span>
+                            <span class="bg-brand-accent text-white text-sm font-extrabold px-3 py-1 rounded-xl">${totalPrice} KR</span>
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function openBookingPassengerForm(totalPrice) {
+            const train = state.selectedTrain;
+            if (!train) return;
+
+            openBottomSheet(`
+                <div class="flex flex-col max-h-[88vh]">
+                    <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+                        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-accent">Billet Nominatif • ${train.sillon}</span>
+                                <h3 class="font-display font-extrabold text-lg text-slate-900">Informations du voyageur</h3>
+                            </div>
+                            <button onclick="closeBottomSheet()" class="p-2 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handlePassengerFormSubmit(event, ${totalPrice})" class="p-5 overflow-y-auto no-scrollbar space-y-3.5">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[11px] font-extrabold uppercase text-slate-500">Prénom *</label>
+                                <input id="passenger-firstname" type="text" required value="${state.bookingForm.firstName}" placeholder="Ex: Lucas" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-accent focus:bg-white">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-extrabold uppercase text-slate-500">Nom *</label>
+                                <input id="passenger-lastname" type="text" required value="${state.bookingForm.lastName}" placeholder="Ex: MOREAU" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 uppercase focus:outline-none focus:border-brand-accent focus:bg-white">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[11px] font-extrabold uppercase text-slate-500">Email *</label>
+                            <input id="passenger-email" type="email" required value="${state.bookingForm.email}" placeholder="voyageur@email.fr" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-accent focus:bg-white">
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/70 space-y-2.5">
+                            <p class="text-[11px] font-extrabold uppercase text-slate-500 flex items-center gap-1.5"><i data-lucide="credit-card" class="w-3.5 h-3.5"></i>Paiement • Banque KR</p>
+                            <div>
+                                <label class="text-[11px] font-extrabold uppercase text-slate-500">Numéro de carte *</label>
+                                <input id="pay-card" type="text" required placeholder="KR73 0000 0001" autocomplete="off" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-accent">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-extrabold uppercase text-slate-500">Nom et prénom du titulaire *</label>
+                                <input id="pay-name" type="text" required placeholder="Ex: Alice Dupont" autocomplete="off" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-accent">
+                            </div>
+                            <p id="pay-error" class="hidden text-[11px] font-bold text-rose-600"></p>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/70 text-[11px] text-slate-600 space-y-1">
+                            <p><strong class="text-slate-900">Train & Sillon :</strong> ${train.trainNum} • ${train.sillon}</p>
+                            <p><strong class="text-slate-900">Trajet :</strong> ${train.origin} → ${train.destination} (${train.depTime} - ${train.arrTime})</p>
+                        </div>
+
+                        <button type="submit" class="w-full bg-brand-accent hover:bg-brand-accentHover text-white font-display font-bold py-4 px-5 rounded-2xl shadow-lg flex items-center justify-between transition-all">
+                            <span>Payer & générer mon billet</span>
+                            <span class="bg-white/20 text-white text-sm font-extrabold px-3 py-1 rounded-xl">${totalPrice} KR</span>
+                        </button>
+                    </form>
+                </div>
+            `);
+        }
+
+        function handlePassengerFormSubmit(event, totalPrice) {
+            event.preventDefault();
+            state.bookingForm.firstName = document.getElementById('passenger-firstname').value.trim();
+            state.bookingForm.lastName = document.getElementById('passenger-lastname').value.trim().toUpperCase();
+            state.bookingForm.email = document.getElementById('passenger-email').value.trim();
+            const t = state.selectedTrain;
+            const res = BanqueKR.transaction({
+                numeroCarte: document.getElementById('pay-card').value,
+                nomComplet: document.getElementById('pay-name').value,
+                montant: -Math.abs(totalPrice),
+                justificatif: 'Billet SKConnect - ' + t.trainNum + ' ' + t.origin + ' > ' + t.destination + ' (' + state.dateLabel + ')'
+            });
+            if (!res.succes) {
+                const err = document.getElementById('pay-error');
+                err.textContent = res.message; err.classList.remove('hidden');
+                showToast('Paiement refusé');
+                return;
+            }
+            showToast(res.message);
+            confirmBooking(totalPrice);
+        }
+
+        // Confirmation de réservation -> Création du billet nominatif avec Sillon & QR Code dans l'espace Compte
+        function confirmBooking(totalPrice) {
+            const t = state.selectedTrain;
+            if (!t) return;
+            const f = state.bookingForm;
+            const ticket = {
+                id: 'VLC-' + Date.now().toString(36).toUpperCase(),
+                createdAt: new Date().toISOString(),
+                firstName: f.firstName, lastName: f.lastName, email: f.email,
+                sillon: t.sillon, trainNum: t.trainNum, operator: t.operator,
+                origin: t.origin, destination: t.destination,
+                depTime: t.depTime, arrTime: t.arrTime, platform: t.platform,
+                dateLabel: state.dateLabel,
+                travelClass: state.selectedClass, seat: 'Voit. 04 • ' + state.selectedSeat,
+                passengers: state.passengers, totalPrice
+            };
+            ticket.payload = ['SKCONNECT', f.firstName + ' ' + f.lastName, ticket.sillon, 'Train ' + ticket.trainNum,
+                ticket.origin + ' > ' + ticket.destination, ticket.depTime + '-' + ticket.arrTime, ticket.dateLabel, ticket.id].join('|');
+            state.tickets.unshift(ticket);
+            persistState();
+            closeBottomSheet();
+            showToast('Billet généré ✓');
+            renderApp();
+            setTimeout(() => openTicketSheet(ticket.id), 150);
+        }
+
+        // ==========================================
+        // ÉCRAN RECHERCHE (ACCUEIL)
+        // ==========================================
+        function renderSearchHomeScreen() {
+            return `
+            <div class="px-5 pt-2 pb-8 space-y-4 animate-fade-in">
+                <div>
+                    <h1 class="font-display text-2xl font-extrabold text-slate-900">Le train, <span class="text-brand-accent">enfin simple.</span></h1>
+                    <p class="text-xs text-slate-500 font-medium mt-1">Comparez tous les opérateurs, sans surprise.</p>
+                </div>
+                <div class="bg-white rounded-[24px] p-4 shadow-card border border-slate-100 space-y-3">
+                    <div class="relative space-y-2">
+                        <button onclick="openStationPicker('origin')" class="w-full text-left p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Départ</span>
+                            <p class="text-sm font-extrabold text-slate-900">${state.origin ? esc(state.origin) : '<span class="text-slate-400">Choisir une gare</span>'}</p>
+                        </button>
+                        <button onclick="swapStations()" aria-label="Inverser" class="absolute right-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-soft flex items-center justify-center text-brand-accent active:scale-90 transition-all z-10">
+                            <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="openStationPicker('destination')" class="w-full text-left p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Arrivée</span>
+                            <p class="text-sm font-extrabold text-slate-900">${state.destination ? esc(state.destination) : '<span class="text-slate-400">Choisir une gare</span>'}</p>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openDateSelector()" class="text-left p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i>Date</span>
+                            <p class="text-xs font-extrabold text-slate-900 truncate">${esc(state.dateLabel)}</p>
+                        </button>
+                        <button onclick="openPassengerSelector()" class="text-left p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1"><i data-lucide="users" class="w-3 h-3"></i>Voyageurs</span>
+                            <p class="text-xs font-extrabold text-slate-900 truncate">${state.passengers} • ${esc(state.discountCard)}</p>
+                        </button>
+                    </div>
+                    <button onclick="if(!state.origin||!state.destination){showToast('Choisis une gare de départ et d’arrivée');return;} state.searchStep='results'; renderApp();" class="w-full bg-brand-accent hover:bg-brand-accentHover text-white font-display font-bold py-3.5 rounded-2xl shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] transition-all">
+                        <i data-lucide="search" class="w-4 h-4"></i> Rechercher
+                    </button>
+                </div>
+                <button onclick="state.searchStep='special'; renderApp();" class="w-full text-left bg-brand-dark text-white rounded-[24px] p-4 flex items-center gap-3 active:scale-[0.99] transition-all">
+                    <div class="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center shrink-0"><i data-lucide="train-front" class="w-5 h-5 text-brand-accent"></i></div>
+                    <div class="flex-1">
+                        <p class="font-display font-extrabold text-sm">Trains spéciaux</p>
+                        <p class="text-[11px] text-white/70">Faire une demande via formulaire ou e-mail</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-white/60"></i>
+                </button>
+            </div>`;
+        }
+
+        function swapStations() {
+            [state.origin, state.destination] = [state.destination, state.origin];
+            renderApp();
+        }
+        function setFilter(id) { state.activeFilter = id; renderApp(); }
+
+        // ==========================================
+        // MODULE TRAINS SPÉCIAUX
+        // ==========================================
+        function renderSpecialTrainsScreen() {
+            const isForm = state.specialTab === 'form';
+            return `
+            <div class="px-5 pt-1 pb-8 space-y-4 animate-fade-in">
+                <div class="flex items-center space-x-3">
+                    <button onclick="state.searchStep='home'; renderApp();" class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-90 transition-all shrink-0"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+                    <h1 class="font-display text-xl font-extrabold text-slate-900">Trains spéciaux</h1>
+                </div>
+                <div class="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-2xl">
+                    <button onclick="state.specialTab='form'; renderApp();" class="py-2 rounded-xl text-xs font-extrabold ${isForm ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}">Via le formulaire</button>
+                    <button onclick="state.specialTab='email'; renderApp();" class="py-2 rounded-xl text-xs font-extrabold ${!isForm ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}">Par e-mail</button>
+                </div>
+                ${isForm ? (SPECIAL_FORM_URL ? `
+                    <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-soft">
+                        <iframe src="${esc(SPECIAL_FORM_URL)}" width="100%" height="620" frameborder="0" loading="lazy" referrerpolicy="no-referrer" title="Formulaire trains spéciaux">Chargement…</iframe>
+                    </div>
+                    <a href="${esc(SPECIAL_FORM_URL.replace('?embedded=true',''))}" target="_blank" rel="noopener noreferrer" class="block text-center text-xs font-bold text-brand-accent">Ouvrir le formulaire dans un nouvel onglet</a>`
+                : `<div class="bg-brand-goldLight border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 font-medium">Le lien du formulaire n’est pas encore configuré (constante <code>SPECIAL_FORM_URL</code> dans le code). En attendant, utilisez l’onglet « Par e-mail ».</div>`)
+                : `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-soft space-y-3 text-xs text-slate-600">
+                        <p class="font-bold text-slate-900 text-sm">Procédure de repli / relance</p>
+                        <p>Si le formulaire est inaccessible, ou si vous n’avez reçu <strong>aucune réponse entre 1 et 6 jours</strong> après l’envoi, écrivez-nous directement :</p>
+                        <p class="font-mono text-[12px] font-extrabold bg-slate-100 rounded-xl px-3 py-2 break-all text-slate-900">${SPECIAL_EMAIL}</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <a href="mailto:${SPECIAL_EMAIL}?subject=Demande%20de%20train%20sp%C3%A9cial" class="bg-brand-accent text-white font-bold py-2.5 rounded-xl text-center flex items-center justify-center gap-1.5"><i data-lucide="mail" class="w-4 h-4"></i>Écrire</a>
+                            <button onclick="copyEmail()" class="bg-brand-dark text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5"><i data-lucide="copy" class="w-4 h-4"></i>Copier</button>
+                        </div>
+                    </div>`}
+            </div>`;
+        }
+        function copyEmail() {
+            const done = () => showToast('Adresse copiée ✓');
+            try {
+                navigator.clipboard.writeText(SPECIAL_EMAIL).then(done, fallback);
+            } catch (e) { fallback(); }
+            function fallback() {
+                const ta = document.createElement('textarea');
+                ta.value = SPECIAL_EMAIL; document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); done(); } catch (e) { showToast(SPECIAL_EMAIL); }
+                ta.remove();
+            }
+        }
+
+        // ==========================================
+        // ÉCRAN COMPTE (AUTH + MES TICKETS)
+        // ==========================================
+        function hashPwd(s) {
+            let h = 2166136261;
+            for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+            return String(h >>> 0);
+        }
+        function renderAccountScreen() {
+            if (!state.user) {
+                const signup = state.authMode === 'signup';
+                const inp = 'w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-accent focus:bg-white';
+                return `
+                <div class="px-5 pt-2 pb-8 space-y-4 animate-fade-in">
+                    <div>
+                        <h1 class="font-display text-xl font-extrabold text-slate-900">${signup ? 'Créer un compte' : 'Connexion'}</h1>
+                        <p class="text-xs text-slate-500 font-medium">Retrouvez vos billets et gagnez du temps à la réservation.</p>
+                    </div>
+                    <form onsubmit="handleAuthSubmit(event)" class="bg-white rounded-[24px] p-4 shadow-card border border-slate-100 space-y-3">
+                        ${signup ? `<div class="grid grid-cols-2 gap-2.5">
+                            <div><label class="text-[11px] font-extrabold uppercase text-slate-500">Prénom *</label><input id="auth-firstname" required class="${inp}"></div>
+                            <div><label class="text-[11px] font-extrabold uppercase text-slate-500">Nom *</label><input id="auth-lastname" required class="${inp} uppercase"></div>
+                        </div>` : ''}
+                        <div><label class="text-[11px] font-extrabold uppercase text-slate-500">Email *</label><input id="auth-email" type="email" required class="${inp}"></div>
+                        <div><label class="text-[11px] font-extrabold uppercase text-slate-500">Mot de passe *</label><input id="auth-password" type="password" required minlength="6" class="${inp}"></div>
+                        <button type="submit" class="w-full bg-brand-accent hover:bg-brand-accentHover text-white font-display font-bold py-3.5 rounded-2xl shadow-lg">${signup ? 'Créer mon compte' : 'Se connecter'}</button>
+                    </form>
+                    <button onclick="state.authMode='${signup ? 'login' : 'signup'}'; renderApp();" class="w-full text-center text-xs font-bold text-slate-600">${signup ? 'Déjà inscrit ? Se connecter' : 'Pas de compte ? S’inscrire'}</button>
+                </div>`;
+            }
+            const mine = state.tickets.filter(t => (t.email || '').toLowerCase() === (state.user.email || '').toLowerCase());
+            return `
+            <div class="px-5 pt-2 pb-8 space-y-4 animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-full bg-brand-dark text-white flex items-center justify-center font-display font-extrabold shrink-0">${esc((state.user.firstName || '?')[0])}${esc((state.user.lastName || '')[0] || '')}</div>
+                        <div class="min-w-0">
+                            <p class="font-display font-extrabold text-slate-900 truncate">${esc(state.user.firstName)} ${esc(state.user.lastName)}</p>
+                            <p class="text-[11px] text-slate-500 truncate">${esc(state.user.email)}</p>
+                        </div>
+                    </div>
+                    <button onclick="logout()" class="text-xs font-bold text-slate-500 px-3 py-1.5 rounded-full bg-white border border-slate-200 flex items-center gap-1"><i data-lucide="log-out" class="w-3.5 h-3.5"></i>Quitter</button>
+                </div>
+                <div class="grid grid-cols-1 gap-2 bg-slate-200/70 p-1 rounded-2xl">
+                    <div class="py-2 rounded-xl text-xs font-extrabold text-center bg-white text-slate-900 shadow-xs">Mes Tickets (${mine.length})</div>
+                </div>
+                ${mine.length === 0 ? `
+                    <div class="text-center py-10 space-y-2">
+                        <div class="w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="ticket" class="w-6 h-6 text-slate-400"></i></div>
+                        <p class="font-display font-extrabold text-slate-900">Aucun billet pour l’instant</p>
+                        <p class="text-xs text-slate-500">Réservez un train pour le voir apparaître ici.</p>
+                    </div>` : `<div class="space-y-3">${mine.map(t => `
+                    <button onclick="openTicketSheet('${t.id}')" class="w-full text-left bg-white rounded-[24px] p-4 shadow-soft border border-slate-100 active:scale-[0.99] transition-all space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-accent">${esc(t.operator)} • ${esc(t.trainNum)}</span>
+                            <span class="font-mono text-[10px] font-extrabold bg-slate-100 px-2 py-0.5 rounded-lg">${esc(t.sillon)}</span>
+                        </div>
+                        <p class="font-display font-extrabold text-slate-900 text-sm">${esc(t.origin)} → ${esc(t.destination)}</p>
+                        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
+                            <span>${esc(t.dateLabel)} • ${esc(t.depTime)}</span>
+                            <span class="flex items-center gap-1 text-slate-900"><i data-lucide="qr-code" class="w-4 h-4"></i>QR Code</span>
+                        </div>
+                    </button>`).join('')}</div>`}
+            </div>`;
+        }
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim().toLowerCase();
+            const pwd = hashPwd(document.getElementById('auth-password').value);
+            const accounts = safeRead('veloce_accounts', {});
+            if (state.authMode === 'signup') {
+                if (accounts[email]) { showToast('Un compte existe déjà avec cet e-mail'); return; }
+                const user = {
+                    firstName: document.getElementById('auth-firstname').value.trim(),
+                    lastName: document.getElementById('auth-lastname').value.trim().toUpperCase(),
+                    email
+                };
+                accounts[email] = { ...user, pwd };
+                try { localStorage.setItem('veloce_accounts', JSON.stringify(accounts)); } catch (err) {}
+                state.user = user;
+            } else {
+                const acc = accounts[email];
+                if (!acc || acc.pwd !== pwd) { showToast('E-mail ou mot de passe incorrect'); return; }
+                state.user = { firstName: acc.firstName, lastName: acc.lastName, email: acc.email };
+            }
+            state.bookingForm = { ...state.user };
+            persistState();
+            showToast('Bienvenue ' + state.user.firstName + ' !');
+            renderApp();
+        }
+        function logout() {
+            state.user = null;
+            state.bookingForm = { firstName: '', lastName: '', email: '' };
+            persistState();
+            renderApp();
+        }
+
+        // ==========================================
+        // BILLET + QR CODE
+        // ==========================================
+        function openTicketSheet(id) {
+            const t = state.tickets.find(x => x.id === id);
+            if (!t) return;
+            openBottomSheet(`
+                <div class="flex flex-col max-h-[88vh]">
+                    <div class="px-5 pt-3 pb-3 shrink-0">
+                        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-display font-extrabold text-lg text-slate-900">Mon billet</h3>
+                            <button onclick="closeBottomSheet()" class="p-2 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-6 overflow-y-auto no-scrollbar space-y-4">
+                        <div class="bg-brand-surface rounded-[24px] border border-slate-200/70 overflow-hidden">
+                            <div class="p-4 space-y-1">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-accent">${esc(t.operator)} • ${esc(t.trainNum)}</span>
+                                <p class="font-display font-extrabold text-slate-900">${esc(t.origin)} → ${esc(t.destination)}</p>
+                                <p class="text-xs text-slate-500 font-semibold">${esc(t.dateLabel)} • ${esc(t.depTime)} – ${esc(t.arrTime)} • ${esc(t.platform)}</p>
+                            </div>
+                            <div class="ticket-cutout border-t border-dashed border-slate-300"></div>
+                            <div class="p-4 flex items-center gap-4">
+                                <div class="bg-white p-2 rounded-2xl border border-slate-200 shrink-0">${generateDeterministicQRCodeSVG(t.payload, 'w-28 h-28')}</div>
+                                <div class="text-xs space-y-1 min-w-0">
+                                    <p class="font-extrabold text-slate-900 text-sm">${esc(t.firstName)} ${esc(t.lastName)}</p>
+                                    <p class="font-mono font-bold text-slate-600">${esc(t.sillon)}</p>
+                                    <p class="text-slate-500 font-semibold">${esc(t.travelClass)} • ${esc(t.seat)}</p>
+                                    <p class="text-slate-500 font-semibold">${t.passengers} voy. • ${t.totalPrice} KR</p>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-center text-slate-400 font-mono break-all">${esc(t.id)}</p>
+                    </div>
+                </div>`);
+        }
+
+        // ==========================================
+        // TIROIR, TOAST, NAVIGATION, RENDU GLOBAL
+        // ==========================================
+        function refreshIcons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+        }
+        function openBottomSheet(html) {
+            const sheet = document.getElementById('bottom-sheet');
+            const backdrop = document.getElementById('bottom-sheet-backdrop');
+            const wasHidden = sheet.classList.contains('hidden');
+            sheet.innerHTML = html;
+            backdrop.classList.remove('hidden');
+            sheet.classList.remove('hidden');
+            if (wasHidden) { sheet.classList.remove('animate-slide-up'); void sheet.offsetWidth; sheet.classList.add('animate-slide-up'); }
+            refreshIcons();
+        }
+        function closeBottomSheet() {
+            document.getElementById('bottom-sheet').classList.add('hidden');
+            document.getElementById('bottom-sheet-backdrop').classList.add('hidden');
+        }
+        function showToast(msg) {
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-brand-dark text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-card animate-fade-in';
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 2600);
+        }
+        function switchTab(tab) {
+            state.activeTab = tab;
+            if (tab === 'search' && state.searchStep === 'results') { /* garde les résultats */ }
+            closeBottomSheet();
+            renderApp();
+        }
+        function updateNav() {
+            ['search', 'board', 'account'].forEach(t => {
+                const btn = document.getElementById('nav-' + t);
+                const bg = document.getElementById('nav-' + t + '-bg');
+                const active = state.activeTab === t;
+                btn.classList.toggle('text-brand-accent', active);
+                btn.classList.toggle('text-slate-400', !active);
+                bg.classList.toggle('bg-orange-50', active);
+                btn.querySelector('span:last-child').classList.toggle('font-bold', active);
+            });
+            const mine = state.user ? state.tickets.filter(t => (t.email || '').toLowerCase() === state.user.email.toLowerCase()).length : 0;
+            document.getElementById('ticket-badge').classList.toggle('hidden', mine === 0);
+        }
+        function renderApp() {
+            const main = document.getElementById('app-content');
+            try {
+                let html = '';
+                if (state.activeTab === 'search') {
+                    html = state.searchStep === 'results' ? renderResultsScreen()
+                         : state.searchStep === 'special' ? renderSpecialTrainsScreen()
+                         : renderSearchHomeScreen();
+                } else if (state.activeTab === 'board') {
+                    html = renderStationBoardScreen();
+                } else {
+                    html = renderAccountScreen();
+                }
+                main.innerHTML = html;
+            } catch (err) {
+                console.error(err);
+                main.innerHTML = '<div class="p-6 text-sm text-rose-600 font-bold">Erreur d’affichage : ' + esc(err.message) + '</div>';
+            }
+            updateNav();
+            refreshIcons();
+        }
+
+        function toggleFullscreen() {
+            const d = document, el = d.documentElement;
+            const isFs = d.fullscreenElement || d.webkitFullscreenElement;
+            try {
+                if (!isFs) {
+                    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+                    if (!req) { showToast('Plein écran non supporté sur cet appareil'); return; }
+                    Promise.resolve(req.call(el)).catch(() => showToast('Plein écran refusé par le navigateur'));
+                } else {
+                    (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+                }
+            } catch (e) { showToast('Plein écran indisponible'); }
+        }
+        function updateFsButton() {
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            const btn = document.getElementById('nav-fullscreen');
+            if (!btn) return;
+            btn.querySelector('div').innerHTML = '<i data-lucide="' + (isFs ? 'minimize' : 'maximize') + '" class="w-5 h-5 stroke-[2.2]"></i>';
+            document.getElementById('fs-label').textContent = isFs ? 'Quitter' : 'Plein écran';
+            refreshIcons();
+        }
+        document.addEventListener('fullscreenchange', updateFsButton);
+        document.addEventListener('webkitfullscreenchange', updateFsButton);
+
+        function tickClock() {
+            const el = document.getElementById('clock-time');
+            if (el) el.textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            tickClock(); setInterval(tickClock, 30000);
+            renderApp();
+        });
+    </script>
+<script>
+/* === Code de synchronisation de Connect (même code que Sirius) === */
+window.ConnectSync = (function () {
+  var BASE = '';                          // '' = même site que le portail (cas normal)
+  var OWN = 'connect_sync_code';
+  var PORTAL = ['snck_hub_code', 'snck_api_endpoint', 'snck_db_id'];
+  var $ = function (i) { return document.getElementById(i); };
+  var mode = '';
+  var ok = function (c) { return /^[\w-]{8,64}$/.test(c) && c !== '_session_'; };
+  function code() {
+    var c = (localStorage.getItem(OWN) || '').trim();
+    if (ok(c)) return { id: c, src: 'code' };
+    for (var i = 0; i < PORTAL.length; i++) { c = (localStorage.getItem(PORTAL[i]) || '').trim(); if (ok(c)) return { id: c, src: 'portail' }; }
+    return null;
+  }
+  function ui(state, text) {
+    $('cs-dot').className = state; $('cs-lbl').textContent = text;
+    $('cs-state').textContent = mode === 'code' ? 'Synchronisé avec le code saisi dans Connect.' : mode === 'portail' ? 'Synchronisé avec le code du portail.' : mode === 'session' ? 'Synchronisé via ta connexion au portail.' : 'Aucune synchronisation : saisis le code.';
+    $('cs-off').style.display = (localStorage.getItem(OWN) || '') ? '' : 'none';
+  }
+  async function fetchData(id) {
+    var r = await fetch(BASE + '/api/sillons?id=' + encodeURIComponent(id), { cache: 'no-store', credentials: 'same-origin' });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { var e = new Error(d.error || ('Erreur ' + r.status)); e.status = r.status; throw e; }
+    return { sillons: d.sillons || [], perturbations: d.perturbations || [] };
+  }
+  async function load() {
+    var c = code();
+    if (c) {
+      try { var d = await fetchData(c.id); mode = c.src; return d; }
+      catch (e) {
+        if (e.status !== 404) throw e;
+        localStorage.removeItem(OWN);
+      }
+    }
+    try { var s = await fetchData('_session_'); mode = 'session'; return s; }
+    catch (e2) { mode = ''; throw new Error(c ? 'BAD_CODE' : 'NO_CODE'); }
+  }
+  async function setCode(v) {
+    v = String(v || '').trim().replace(/^.*(sync=|\/)/, '');
+    var r = await fetch(BASE + '/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', code: v }) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || 'Code incorrect.');
+    localStorage.setItem(OWN, d.code); localStorage.setItem('snck_hub_code', d.code);
+    return d.code;
+  }
+  function clear() { localStorage.removeItem(OWN); }
+  function start(onData, onError, every) {
+    async function tick() {
+      try { var d = await load(); ui('on', 'Synchronisé'); onData(d); }
+      catch (e) {
+        var vide = e.message === 'NO_CODE' || e.message === 'BAD_CODE';
+        ui(vide ? '' : 'err', vide ? 'Code' : 'Erreur synchro');
+        if (e.message === 'BAD_CODE') $('cs-msg').textContent = 'Le code n\u2019est plus valide : saisis le nouveau.';
+        if (onError) onError(e);
+      }
+    }
+    tick(); var t = setInterval(tick, every || 15000);
+    return { refresh: tick, stop: function () { clearInterval(t); } };
+  }
+  $('cs-btn').onclick = function () { $('cs-box').classList.toggle('hidden'); };
+  $('cs-ok').onclick = async function () {
+    var m = $('cs-msg'); m.style.color = '#5b6678'; m.textContent = 'Vérification…';
+    try { await setCode($('cs-in').value); $('cs-in').value = ''; m.style.color = '#16a34a'; m.textContent = 'Code valide.'; if (window.ConnectSync.job) window.ConnectSync.job.refresh(); }
+    catch (e) { m.style.color = '#dc2626'; m.textContent = e.message; }
+  };
+  $('cs-off').onclick = function () { clear(); $('cs-msg').textContent = 'Code retiré.'; if (window.ConnectSync.job) window.ConnectSync.job.refresh(); };
+  return { code: code, load: load, setCode: setCode, clear: clear, start: start, job: null };
+})();
+
+/* === Adaptateur Sirius -> STATION_TIMETABLE (SKConnect) === */
+(function () {
+  var STATIC = STATION_TIMETABLE.slice();
+  var pick = function (o, keys, d) { for (var i = 0; i < keys.length; i++) { var v = o[keys[i]]; if (v !== undefined && v !== null && v !== '') return v; } return d; };
+  var BADGES = { 'TGV INOUI': 'bg-rose-600 text-white', 'OUIGO': 'bg-sky-500 text-white', 'Trenitalia': 'bg-emerald-600 text-white', 'Renfe AVE': 'bg-purple-700 text-white', 'Eurostar': 'bg-slate-900 text-white' };
+  var CROWD = { 'Faible': 'text-emerald-600 bg-emerald-50', 'Moyenne': 'text-amber-600 bg-amber-50', 'Élevée': 'text-rose-600 bg-rose-50' };
+
+  function mapSillon(s, perts) {
+    var num = String(pick(s, ['sillon', 'numero', 'num', 'id'], ''));
+    var trainNum = String(pick(s, ['trainNum', 'train', 'numeroTrain', 'numero_train'], num));
+    var operator = pick(s, ['operator', 'operateur', 'transporteur', 'entreprise'], 'TGV INOUI');
+    var base = STATIC.find(function (t) { return t.trainNum === trainNum || t.sillon === num || t.id === s.id; }) || {};
+    var p = perts.find(function (x) { return [x.sillon, x.id, x.train, x.trainNum].map(String).indexOf(num) > -1 || String(x.sillon) === trainNum; });
+    var delay = p ? pick(p, ['retard', 'delay', 'minutes'], 0) : pick(s, ['retard', 'delay'], 0);
+    var delayed = Number(delay) > 0 || (p && /retard|supprim|perturb/i.test(String(pick(p, ['type', 'message', 'motif'], ''))));
+    var crowd = pick(s, ['crowd', 'affluence'], base.crowd || 'Moyenne');
+    return {
+      id: 'sx-' + String(pick(s, ['id', 'sillon', 'numero'], Math.random())).replace(/\W/g, ''),
+      sillon: /sillon/i.test(num) ? num : 'Sillon #' + num,
+      operator: operator, operatorBadge: BADGES[operator] || 'bg-slate-700 text-white',
+      trainNum: trainNum,
+      origin: pick(s, ['origin', 'origine', 'depart', 'gareDepart'], base.origin || '—'),
+      originCode: pick(s, ['originCode', 'codeOrigine'], base.originCode || ''),
+      destination: pick(s, ['destination', 'arrivee', 'gareArrivee'], base.destination || '—'),
+      destCode: pick(s, ['destCode', 'codeDestination'], base.destCode || ''),
+      direction: pick(s, ['direction'], 'departure'),
+      depTime: pick(s, ['depTime', 'heureDepart', 'heure_depart', 'dep'], base.depTime || '--:--'),
+      arrTime: pick(s, ['arrTime', 'heureArrivee', 'heure_arrivee', 'arr'], base.arrTime || '--:--'),
+      duration: pick(s, ['duration', 'duree'], base.duration || ''),
+      platform: pick(s, ['platform', 'voie'], base.platform || 'Voie —'),
+      status: delayed ? ('+' + (Number(delay) || '?') + ' min') : "À l'heure",
+      statusType: delayed ? 'delayed' : 'ontime',
+      stops: pick(s, ['stops', 'arrets'], base.stops || 'Direct'),
+      price2nd: Number(pick(s, ['price2nd', 'prix2nde'], base.price2nd || 35)),
+      price1st: Number(pick(s, ['price1st', 'prix1ere'], base.price1st || 60)),
+      wifi: pick(s, ['wifi'], base.wifi !== false), power: pick(s, ['power', 'prises'], base.power !== false),
+      crowd: crowd, crowdColor: CROWD[crowd] || CROWD['Moyenne'],
+      eco: pick(s, ['eco'], base.eco || ''), tag: pick(s, ['tag'], base.tag || null)
+    };
+  }
+
+  window.ConnectSync.job = window.ConnectSync.start(function (d) {
+    var list = (d.sillons || []).map(function (s) { return mapSillon(s, d.perturbations || []); });
+    STATION_TIMETABLE = list.length ? list : STATIC;
+    var sheetOpen = !document.getElementById('bottom-sheet').classList.contains('hidden');
+    var typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if (!sheetOpen && !typing && !(state.activeTab === 'account') && state.searchStep !== 'special') renderApp();
+  }, function () { STATION_TIMETABLE = STATIC; }, 15000);
+})();
+</script>
+
+</body>
+</html>
