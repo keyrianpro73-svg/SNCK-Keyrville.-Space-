@@ -1,9 +1,9 @@
-// Sert Sirius / Connect / Banque KR : la version déployée depuis l'interface (Paramètres F) si elle existe, sinon le fichier du dépôt (apps/<nom>.html).
+// Sert Sirius / Connect / Banque KR / Keyrvilimo : la version déployée depuis l'interface (Paramètres F) si elle existe, sinon le fichier du dépôt (apps/<nom>.html).
 import { S } from "./_lib/core.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-const APPS = ["sirius", "connect", "banque"];
+const APPS = ["sirius", "connect", "banque", "keyrvilimo"];
 
 async function lireFichier(name) {
   const bases = [process.env.LAMBDA_TASK_ROOT, process.cwd(), "/var/task"].filter(Boolean);
