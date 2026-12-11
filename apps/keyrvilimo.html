@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keyrvilimo — Keyrville Space</title>
+<style>
+/* Thème inspiré de Banque KR : variables faciles à ajuster */
+:root{--bg:#e7edf4;--panel:#fff;--panel2:#f1f5f9;--line:#dde5f0;--text:#0f172a;--muted:#64748b;--accent:#3b82f6;--blue:#2563eb;--accent2:#059669;--danger:#e11d48;--warn:#d97706;--navy:#0b1220;--r:24px}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+#hdr{background:var(--navy);color:#fff}
+.top{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #1b2740}
+.mark{width:44px;height:44px;flex:none;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#4338ca);display:grid;place-items:center;font-weight:800;color:#fff;font-size:1rem}
+.logo{font-weight:800;font-size:1.45rem;color:#fff;white-space:nowrap}
+.logo span{color:#3b82f6}
+.pill{border:1px solid #1e3a8a;background:#0b1a3a;color:#60a5fa;border-radius:99px;padding:3px 12px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.out{margin-left:auto;flex:none;width:44px;height:44px;border-radius:14px;border:1px solid #5b1a2e;background:#2a0f1c;color:#fb7185;cursor:pointer;display:grid;place-items:center}
+.out svg{width:22px;height:22px}
+.tabs{display:flex;gap:6px;padding:10px 12px;background:#080d18;max-width:100%}
+.tabs a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 4px;border-radius:16px;color:#cbd5e1;font-weight:600;font-size:.88rem;position:relative;text-align:center}
+.tabs a.on{background:#112556;color:#60a5fa}
+.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge{background:var(--danger);color:#fff;border-radius:99px;font-size:.7rem;padding:1px 7px;margin-left:4px}
+.tabs .badge{position:absolute;top:4px;right:12%;margin:0}
+main{max-width:1100px;margin:0 auto;padding:18px 14px 60px}
+.hero{background:linear-gradient(135deg,#0f2447,#1b2a6b);color:#fff;border-radius:28px;padding:26px 22px;margin-bottom:16px;box-shadow:0 12px 30px rgba(15,36,71,.25)}
+.hero h1{font-size:clamp(1.5rem,4vw,2.3rem);margin-bottom:.2em}
+.hero p{margin:0;color:#a9bde6}
+.muted{color:var(--muted)}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:12px;background:var(--panel);padding:18px;border-radius:var(--r);margin:0 0 20px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
+@media(max-width:780px){.filters{grid-template-columns:1fr 1fr}.filters .wide{grid-column:1/-1}}
+input,select,textarea{width:100%;background:#f8fafc;color:var(--text);border:1px solid var(--line);border-radius:16px;padding:13px 16px;font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent;background:#fff}
+textarea{min-height:120px;resize:vertical}
+label{display:block;font-size:.88rem;font-weight:700;color:#334155;margin:0 0 6px}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:16px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer;display:inline-block;text-align:center}
+.btn:hover{filter:brightness(1.25)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.ghost:hover{background:var(--panel2);filter:none}
+.btn.green{background:var(--accent2);color:#fff}
+.btn.red{background:var(--danger);color:#fff}
+.btn.sm{padding:7px 13px;font-size:.85rem;border-radius:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.card{background:var(--panel);border-radius:var(--r);overflow:hidden;color:var(--text);display:block;transition:transform .15s;box-shadow:0 8px 24px rgba(15,23,42,.08)}
+.card:hover{transform:translateY(-3px)}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--panel2)}
+.card .b{padding:14px 16px 16px}
+.card h3{font-size:1.05rem;margin:6px 0 4px}
+.price{font-weight:800;color:var(--blue)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:99px;background:#e0ecff;color:#2563eb;text-transform:uppercase;letter-spacing:.04em}
+.tag.loc{background:#d1fae5;color:#047857}.tag.warn{background:#fef3c7;color:#b45309}.tag.bad{background:#ffe4e6;color:#be123c}
+.panel{background:var(--panel);border-radius:var(--r);padding:20px;margin-bottom:18px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row.sp{justify-content:space-between}
+.f{margin-bottom:14px}
+.err{color:var(--danger);font-size:.9rem;margin:8px 0}
+.ok{color:var(--accent2)}
+.two{display:grid;grid-template-columns:1.3fr 1fr;gap:22px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.car{position:relative;border-radius:var(--r);overflow:hidden;background:var(--navy);touch-action:pan-y}
+.car img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block}
+.car .ar{position:absolute;top:50%;transform:translateY(-50%);background:rgba(11,18,32,.65);color:#fff;border:0;width:44px;height:44px;border-radius:50%;font-size:1.4rem;cursor:pointer}
+.car .l{left:10px}.car .r{right:10px}
+.dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.4);cursor:pointer}
+.dots i.on{background:#fff}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.thumbs .t{position:relative}
+.thumbs img{width:84px;height:64px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.thumbs button{position:absolute;top:-6px;right:-6px;background:var(--danger);color:#fff;border:0;border-radius:50%;width:22px;height:22px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.item{border-radius:18px;padding:14px;margin-bottom:10px;background:var(--panel2)}
+.conv{display:block;color:var(--text);border-radius:18px;padding:14px;margin-bottom:10px;background:var(--panel);box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.conv:hover{background:var(--panel2)}
+.thread{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto;padding:6px 2px}
+.msg{max-width:78%;padding:9px 14px;border-radius:18px;background:var(--panel2);align-self:flex-start;white-space:pre-wrap;word-break:break-word}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff}
+.msg small{display:block;opacity:.7;font-size:.7rem;margin-top:2px}
+#modal .ov{position:fixed;inset:0;background:rgba(8,13,24,.72);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+#modal .box{background:var(--panel);border-radius:28px;padding:22px;max-width:460px;width:100%}
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
+.toast{background:var(--navy);color:#fff;padding:12px 16px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.toast.err{background:#7f1d1d}
+.notice{font-size:.82rem;color:var(--muted);border-left:3px solid var(--warn);padding:4px 10px;margin:10px 0}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<main id="app"></main>
+<div id="modal"></div>
+<div id="toasts"></div>
+
+<!-- Module Banque KR : les règles du module officiel (vérification N° de carte + Nom/Prénom, solde, justificatif obligatoire,
+     historique) sont exécutées par le SERVEUR (/api/kv -> _lib/kr.mjs), sur la banque centrale, pour que les soldes soient
+     identiques sur tous les appareils. Le navigateur ne débite ni ne crédite jamais lui-même. -->
+
+<script>
+/* ===================== KEYRVILIMO V1 ===================== */
+(function(){
+'use strict';
+
+const MAX_PHOTOS=8;
+
+/* ---------- utilitaires ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const money=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(n)+' KR';
+const dt=d=>new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
+const dday=d=>new Date(d).toLocaleDateString('fr-FR',{dateStyle:'long'});
+const rnd2=n=>Math.round(Number(n)*100)/100;
+
+function toast(msg,kind){
+  const box=document.getElementById('toasts'); if(!box) return;
+  const t=document.createElement('div'); t.className='toast '+(kind||''); t.textContent=msg;
+  box.appendChild(t); setTimeout(()=>t.remove(),kind==='err'?7000:3500);
+}
+
+/* ---------- données : le serveur central est la source de vérité ---------- */
+let DB={me:null,users:[],listings:[],transactions:[],rentals:[],convs:[]}, lastSnap='';
+const load=()=>DB;
+const me=()=>DB.me;
+const ph=k=>'/api/kv?photo='+encodeURIComponent(k);
+const newReq=()=>'rq-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+async function api(action,body){
+  const r=await fetch('/api/kv',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action},body||{}))});
+  let d={}; try{ d=await r.json(); }catch(e){}
+  if(!r.ok){ const er=new Error(d.error||('Erreur '+r.status)); er.status=r.status; throw er; }
+  return d;
+}
+/* renvoie true si les données ont changé, false sinon, null si le serveur est injoignable */
+async function refreshData(){
+  try{
+    const r=await fetch('/api/kv?action=sync',{credentials:'same-origin',cache:'no-store'});
+    const d=await r.json(); if(!r.ok) throw new Error(d.error||'Erreur');
+    const s=JSON.stringify(d), ch=s!==lastSnap; lastSnap=s; DB=d; return ch;
+  }catch(e){ return null; }
+}
+
+/* ---------- comptes ---------- */
+async function register(name,email,pw){
+  try{ await api('register',{name,email,password:pw}); await refreshData(); return {ok:true}; }catch(e){ return {error:e.message}; }
+}
+async function login(email,pw){
+  try{ await api('login',{email,password:pw}); await refreshData(); return {ok:true}; }catch(e){ return {error:e.message}; }
+}
+
+/* ---------- messagerie : données ---------- */
+function unreadCount(uidv){
+  const db=load(); let n=0;
+  db.convs.forEach(c=>{
+    if(c.a!==uidv&&c.b!==uidv) return;
+    const last=c.messages[c.messages.length-1];
+    if(last&&last.from!==uidv&&last.date>((c.reads||{})[uidv]||0)) n++;
+  });
+  return n;
+}
+
+/* ---------- paiement (exécuté par le serveur) ---------- */
+const KIND_LABEL={achat:'Achat',premier_loyer:'Location — premier mois',loyer:'Loyer mensuel'};
+
+/* ---------- ticket ---------- */
+function ticketHTML(tx){
+  const rows=[
+    ['Identifiant de transaction',tx.id],['Date',dt(tx.date)],
+    [tx.kind==='achat'?"Acheteur":"Locataire",tx.buyerName],['Propriétaire',tx.ownerName],
+    ['Bien',tx.listingTitle],['Localisation',tx.location],['Type de transaction',KIND_LABEL[tx.kind]||tx.kind],
+    ['Montant payé',money(tx.amount)],['Statut du paiement','Paiement validé']
+  ].map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Ticket ${esc(tx.id)}</title>
+<style>body{font-family:system-ui,sans-serif;background:#eef1f7;margin:0;padding:24px}.t{max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.12)}h1{margin:0;color:#2f6df0}h1 small{display:block;font-size:.7rem;color:#777;font-weight:400}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:8px 4px;border-bottom:1px solid #e3e6ee;vertical-align:top}th{color:#666;width:42%;font-weight:600}p{font-size:.9rem;color:#333}.n{font-size:.78rem;color:#777}@media print{body{background:#fff}.t{box-shadow:none}}</style></head><body><div class="t">
+<h1>Keyrvilimo<small>Un service de Keyrville Space</small></h1><h2>Ticket de transaction</h2><table>${rows}</table>
+<p>La remise des clés ainsi que l'état des lieux seront organisés directement avec le propriétaire, par e-mail ou via la messagerie Keyrvilimo.</p>
+<p class="n">Ce ticket constitue une preuve de la transaction enregistrée sur la plateforme Keyrvilimo. Il ne constitue pas un acte juridique officiel de propriété.</p></div></body></html>`;
+}
+function downloadTicket(id){
+  const u=me(); const tx=load().transactions.find(t=>t.id===id);
+  if(!u||!tx||tx.buyerId!==u.id&&tx.ownerId!==u.id) return toast("Ticket introuvable.",'err');
+  if(tx.status!=='ok') return toast("Aucun ticket : paiement non validé.",'err');
+  const blob=new Blob([ticketHTML(tx)],{type:'text/html'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ticket-keyrvilimo-'+tx.id+'.html';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ---------- état de l'interface ---------- */
+let F={q:'',type:'',min:'',max:''};
+let CI=0, CUR=null;            // carrousel
+let formPhotos=[];             // photos du formulaire
+let PM=null;                   // modal de paiement
+let returnTo='';
+const app=()=>$('#app');
+function view(h){ app().innerHTML=h; window.scrollTo(0,0); }
+function go(h){ if(location.hash==='#'+h) route(); else location.hash=h; }
+function needLogin(){ returnTo=location.hash.slice(1)||'/'; toast("Connecte-toi pour continuer."); go('/login'); }
+
+function typeTag(l){ return l.type==='vente'?'<span class="tag">Vente</span>':'<span class="tag loc">Location</span>'; }
+function priceTxt(l){ return money(l.price)+(l.type==='location'?' / mois':''); }
+function statusTag(l){
+  return {active:'<span class="tag">En ligne</span>',hidden:'<span class="tag warn">Masquée</span>',reserved:'<span class="tag warn">Paiement en cours</span>',sold:'<span class="tag bad">Vendu</span>',rented:'<span class="tag bad">Loué</span>'}[l.status]||'';
+}
+
+/* ---------- en-tête ---------- */
+const IC={
+  home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
+  chat:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+  out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>'
+};
+function header(){
+  const u=me(); const n=u?unreadCount(u.id):0; const h=location.hash||'#/';
+  const on=k=>({
+    home:h==='#/'||h==='#'||h.startsWith('#/l/'),
+    pub:h.startsWith('#/publish')||h.startsWith('#/edit'),
+    msg:h.startsWith('#/messages'),
+    acc:h.startsWith('#/account')||h.startsWith('#/login')
+  }[k]?' on':'');
+  $('#hdr').innerHTML=`<div class="top"><div class="mark">KI</div><a class="logo" href="#/">Keyr<span>vilimo</span></a><span class="pill">Keyrville Space</span>
+    ${u?`<button class="out" data-act="logout" aria-label="Se déconnecter" title="Se déconnecter">${IC.out}</button>`:''}</div>
+  <div class="tabs"><a class="${on('home').trim()}" href="#/">${IC.home}Annonces</a>
+  ${u?`<a class="${on('pub').trim()}" href="#/publish">${IC.plus}Publier</a><a class="${on('msg').trim()}" href="#/messages">${IC.chat}Messages${n?`<span class="badge">${n}</span>`:''}</a><a class="${on('acc').trim()}" href="#/account">${IC.user}Mon espace</a>`
+     :`<a class="${on('acc').trim()}" href="#/login">${IC.user}Connexion</a>`}</div>`;
+}
+
+/* ---------- routeur ---------- */
+function route(){
+  const h=location.hash.slice(1)||'/'; const p=h.split('/').filter(Boolean);
+  const u=me(); header();
+  const auth=()=>{ if(!u){needLogin();return false;} return true; };
+  CUR=null;
+  if(!p.length) return vHome();
+  switch(p[0]){
+    case 'l': return vDetail(p[1]);
+    case 'login': return vLogin();
+    case 'publish': if(auth()) vForm(); return;
+    case 'edit': if(auth()) vForm(p[1]); return;
+    case 'account': if(auth()) vAccount(); return;
+    case 'messages': if(auth()) (p[1]?vThread(p[1]):vConvs()); return;
+  }
+  view(`<div class="empty">Page introuvable. <a href="#/">Retour aux annonces</a></div>`);
+}
+
+/* ---------- accueil ---------- */
+function vHome(){
+  view(`<section class="hero"><h1>Trouve ton prochain chez-toi</h1><p>Achète ou loue un bien et paie avec ta carte Banque KR.</p></section>
+  <form class="filters" id="flt" autocomplete="off">
+    <div class="wide"><label>Recherche (titre, lieu)</label><input id="fq" value="${esc(F.q)}" placeholder="Ville, quartier, mot-clé…"></div>
+    <div><label>Type</label><select id="ft"><option value="">Tous</option><option value="vente"${F.type==='vente'?' selected':''}>Vente</option><option value="location"${F.type==='location'?' selected':''}>Location</option></select></div>
+    <div><label>Prix min (KR)</label><input id="fmin" type="number" min="0" value="${esc(F.min)}"></div>
+    <div><label>Prix max (KR)</label><input id="fmax" type="number" min="0" value="${esc(F.max)}"></div>
+    <div style="align-self:end"><button type="button" class="btn ghost" data-act="freset">Réinitialiser</button></div>
+  </form><div id="grid"></div>`);
+  renderGrid();
+}
+function renderGrid(){
+  const g=$('#grid'); if(!g) return;
+  const q=F.q.trim().toLowerCase(), mn=F.min===''?null:Number(F.min), mx=F.max===''?null:Number(F.max);
+  const list=load().listings.filter(l=>l.status==='active')
+    .filter(l=>!F.type||l.type===F.type)
+    .filter(l=>!q||(l.title+' '+l.location).toLowerCase().includes(q))
+    .filter(l=>mn===null||l.price>=mn).filter(l=>mx===null||l.price<=mx)
+    .sort((a,b)=>b.created-a.created);
+  g.innerHTML=list.length?`<div class="grid">${list.map(l=>`<a class="card" href="#/l/${l.id}"><img src="${ph(l.photos[0])}" alt="" loading="lazy"><div class="b">${typeTag(l)}<h3>${esc(l.title)}</h3><div class="price">${priceTxt(l)}</div><div class="muted">📍 ${esc(l.location)}</div></div></a>`).join('')}</div>`
+    :`<div class="empty">Aucune annonce ne correspond. ${me()?'<a href="#/publish">Publie la première !</a>':''}</div>`;
+}
+
+/* ---------- détail ---------- */
+function vDetail(id){
+  const db=load(), l=db.listings.find(x=>x.id===id), u=me();
+  if(!l||(l.status==='hidden'&&(!u||u.id!==l.ownerId))) return view(`<div class="empty">Annonce introuvable. <a href="#/">Retour</a></div>`);
+  const owner=db.users.find(x=>x.id===l.ownerId), isOwner=u&&u.id===l.ownerId;
+  CUR=l; CI=0;
+  let contact='';
+  if(l.contactMode==='email') contact=`✉️ <a href="mailto:${esc(l.contactValue)}">${esc(l.contactValue)}</a>`;
+  else if(l.contactMode==='tel') contact=`📞 <a href="tel:${esc(l.contactValue)}">${esc(l.contactValue)}</a>`;
+  else contact=`💬 Messagerie Keyrvilimo`;
+  const canMsg=!isOwner&&l.status!=='hidden';
+  let actions='';
+  if(isOwner){
+    const rental=db.rentals.find(r=>r.listingId===l.id&&r.status==='active');
+    if(l.status==='active'||l.status==='hidden') actions=`<div class="row">
+      <a class="btn ghost" href="#/edit/${l.id}">Modifier</a>
+      <button class="btn ghost" data-act="${l.status==='hidden'?'show':'hide'}" data-id="${l.id}">${l.status==='hidden'?'Réactiver':'Masquer'}</button>
+      <button class="btn red" data-act="del" data-id="${l.id}">Supprimer</button></div>`;
+    else if(l.status==='rented'&&rental) actions=`<p class="muted">Loué par ${esc(rental.tenantName)} depuis le ${dday(rental.start)}.</p><button class="btn ghost" data-act="endrental" data-id="${rental.id}">Mettre fin à la location</button>`;
+    else if(l.status==='reserved') actions=`<p class="muted">Un paiement est en cours sur ce bien.</p>`;
+    else actions=`<p class="muted">Ce bien a été vendu. Il ne peut plus être modifié.</p>`;
+  }else if(l.status==='active'){
+    actions=`<button class="btn green" style="width:100%;font-size:1.05rem" data-act="${l.type==='vente'?'buy':'rent'}" data-id="${l.id}">${l.type==='vente'?'Acheter':'Louer'}</button>`;
+  }else{
+    actions=`<button class="btn" style="width:100%" disabled>Ce bien n'est plus disponible</button>`;
+  }
+  view(`<p><a href="#/">← Retour aux annonces</a></p>
+  <div class="two"><div>
+    <div class="car" id="car">${l.photos.length>1?'<button class="ar l" data-act="cprev" aria-label="Photo précédente">‹</button><button class="ar r" data-act="cnext" aria-label="Photo suivante">›</button>':''}
+      <img id="carimg" src="${ph(l.photos[0])}" alt="Photo du bien"><div class="dots" id="dots"></div></div>
+    <h2 style="margin-top:18px">Description</h2><p style="white-space:pre-wrap">${esc(l.description)}</p>
+  </div><div><div class="panel">
+    <div class="row sp">${typeTag(l)} ${statusTag(l)}</div>
+    <h1 style="font-size:1.6rem;margin-top:8px">${esc(l.title)}</h1>
+    <div class="price" style="font-size:1.5rem">${priceTxt(l)}</div>
+    <p>📍 ${esc(l.location)}</p>
+    <p class="muted">Publié par ${esc(owner?owner.name:'Utilisateur')}</p>
+    <p><b>Contact</b><br>${contact}</p>
+    ${l.contactMode==='msg'||canMsg?(canMsg?`<button class="btn ghost" style="width:100%;margin-bottom:10px" data-act="contact" data-id="${l.id}">💬 Écrire au propriétaire</button>`:''):''}
+    ${actions}
+    ${!u&&l.status==='active'?'<p class="notice">Connexion requise pour acheter ou louer.</p>':''}
+  </div></div></div>`);
+  drawCar();
+  const car=$('#car'); let sx=null;
+  car.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;},{passive:true});
+  car.addEventListener('touchend',e=>{ if(sx===null) return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>40) carMove(dx<0?1:-1); sx=null; });
+}
+function drawCar(){
+  if(!CUR) return; const n=CUR.photos.length; const im=$('#carimg'); if(!im) return;
+  im.src=ph(CUR.photos[CI]);
+  $('#dots').innerHTML=CUR.photos.map((_,i)=>`<i class="${i===CI?'on':''}" data-act="cdot" data-i="${i}"></i>`).join('');
+}
+function carMove(d){ if(!CUR) return; const n=CUR.photos.length; CI=(CI+d+n)%n; drawCar(); }
+
+/* ---------- connexion ---------- */
+function vLogin(){
+  if(me()) return go('/account');
+  view(`<div style="max-width:440px;margin:20px auto"><div class="panel"><h2>Connexion</h2>
+  <form id="f-login"><div class="f"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
+  <div class="f"><label>Mot de passe</label><input name="pw" type="password" required autocomplete="current-password"></div>
+  <div class="err" id="e-login"></div><button class="btn" style="width:100%">Se connecter</button></form></div>
+  <div class="panel"><h2>Créer un compte</h2>
+  <form id="f-reg"><div class="f"><label>Nom et prénom</label><input name="name" required autocomplete="name"></div>
+  <div class="f"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
+  <div class="f"><label>Mot de passe (6 caractères min.)</label><input name="pw" type="password" required minlength="6" autocomplete="new-password"></div>
+  <div class="err" id="e-reg"></div><button class="btn green" style="width:100%">Créer mon compte</button></form></div>
+  <p class="notice">Les comptes de Keyrvilimo sont stockés dans ce navigateur uniquement (pas de serveur).</p></div>`);
+}
+function afterAuth(){ const t=returnTo||'/account'; returnTo=''; go(t); }
+
+/* ---------- formulaire d'annonce ---------- */
+function vForm(id){
+  const u=me(); let l=null;
+  if(id){
+    l=load().listings.find(x=>x.id===id);
+    if(!l||l.ownerId!==u.id) return view(`<div class="empty">Annonce introuvable ou non autorisée. <a href="#/account">Mon espace</a></div>`);
+    if(l.status==='sold'||l.status==='rented') return view(`<div class="empty">Ce bien est vendu ou loué : il ne peut plus être modifié. <a href="#/account">Mon espace</a></div>`);
+  }
+  formPhotos=l?l.photos.slice():[];
+  const v=l||{title:'',description:'',price:'',location:'',type:'vente',contactMode:'msg',contactValue:'',creditName:u.name,creditCard:''};
+  view(`<div style="max-width:680px;margin:auto"><p><a href="#/account">← Mon espace</a></p><div class="panel"><h2>${l?'Modifier':'Publier'} une annonce</h2>
+  <form id="f-listing" data-id="${l?l.id:''}">
+    <div class="f"><label>Titre de l'annonce *</label><input name="title" maxlength="100" required value="${esc(v.title)}"></div>
+    <div class="f"><label>Type d'annonce *</label><select name="type"><option value="vente"${v.type==='vente'?' selected':''}>Vente</option><option value="location"${v.type==='location'?' selected':''}>Location (prix = loyer mensuel)</option></select></div>
+    <div class="f"><label>Prix en KR *</label><input name="price" type="number" min="1" step="0.01" required value="${esc(v.price)}"></div>
+    <div class="f"><label>Localisation *</label><input name="location" maxlength="120" required value="${esc(v.location)}"></div>
+    <div class="f"><label>Description du bien *</label><textarea name="description" maxlength="4000" required>${esc(v.description)}</textarea></div>
+    <div class="f"><label>Photos * (minimum 2, maximum ${MAX_PHOTOS})</label><input id="photos" type="file" accept="image/*" multiple>
+      <div class="thumbs" id="thumbs"></div></div>
+    <div class="f"><label>Moyen de contact *</label><select name="contactMode" id="cm"><option value="msg"${v.contactMode==='msg'?' selected':''}>Messagerie Keyrvilimo</option><option value="email"${v.contactMode==='email'?' selected':''}>Adresse e-mail</option><option value="tel"${v.contactMode==='tel'?' selected':''}>Numéro de téléphone</option></select></div>
+    <div class="f" id="cvwrap" style="${v.contactMode==='msg'?'display:none':''}"><label id="cvl">Coordonnée</label><input name="contactValue" id="cv" maxlength="120" value="${esc(v.contactValue)}"></div>
+    <div class="panel" style="background:var(--panel2);margin-bottom:14px"><b>Quel compte créditer ?</b>
+      <p class="muted" style="margin:4px 0 12px">Compte Banque KR qui recevra le paiement (achat, premier loyer et loyers suivants). Ces informations ne sont jamais affichées publiquement.</p>
+      <div class="f"><label>Nom et prénom du titulaire *</label><input name="creditName" maxlength="80" required autocomplete="off" value="${esc(v.creditName)}"></div>
+      <div class="f" style="margin-bottom:0"><label>Numéro de carte Banque KR *</label><input name="creditCard" maxlength="30" required autocomplete="off" placeholder="KR73 0000 0001" value="${esc(v.creditCard)}"></div></div>
+    <div class="err" id="e-listing"></div>
+    <button class="btn green" style="width:100%">${l?'Enregistrer les modifications':'Publier'}</button>
+  </form></div></div>`);
+  drawThumbs(); cmChange();
+}
+function cmChange(){
+  const s=$('#cm'); if(!s) return;
+  $('#cvwrap').style.display=s.value==='msg'?'none':'';
+  $('#cvl').textContent=s.value==='email'?'Adresse e-mail de contact':'Numéro de téléphone de contact';
+  $('#cv').type=s.value==='email'?'email':'tel';
+}
+function drawThumbs(){
+  const t=$('#thumbs'); if(!t) return;
+  t.innerHTML=formPhotos.map((p,i)=>`<div class="t"><img src="${p.startsWith('data:')?p:ph(p)}" alt=""><button type="button" data-act="rmphoto" data-i="${i}" aria-label="Retirer">×</button></div>`).join('')
+    +`<div class="muted" style="align-self:center">${formPhotos.length} photo${formPhotos.length>1?'s':''}</div>`;
+}
+function readImg(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const M=800, s=Math.min(1,M/Math.max(im.width,im.height));
+        const c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s);
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.6));
+      };
+      im.onerror=()=>rej(new Error('Image illisible'));
+      im.src=fr.result;
+    };
+    fr.onerror=()=>rej(fr.error); fr.readAsDataURL(file);
+  });
+}
+async function submitListing(form){
+  const err=$('#e-listing'); err.textContent='';
+  const d=Object.fromEntries(new FormData(form).entries());
+  if(formPhotos.length<2) return err.textContent="Ajoute au moins deux photos.";
+  const btn=form.querySelector('button.green'), label=btn.textContent; btn.disabled=true; btn.textContent='Envoi en cours…';
+  try{
+    const id=form.dataset.id||undefined;
+    const r=await api('listing',{id,title:d.title,description:d.description,location:d.location,price:d.price,type:d.type,contactMode:d.contactMode,contactValue:d.contactValue,creditName:d.creditName,creditCard:d.creditCard,photos:formPhotos});
+    await refreshData(); toast(id?"Annonce modifiée.":"Annonce publiée !"); go('/l/'+r.id);
+  }catch(e){ err.textContent=e.message; btn.disabled=false; btn.textContent=label; }
+}
+
+/* ---------- gestion annonces ---------- */
+async function ownerAction(act,id){
+  if(!me()) return needLogin();
+  if(act==='del'&&!confirm("Supprimer définitivement cette annonce ?")) return;
+  try{
+    await api('owner_action',{op:act,id}); await refreshData();
+    toast({del:'Annonce supprimée.',hide:'Annonce masquée.',show:'Annonce réactivée.'}[act]);
+    if(act==='del') go('/account'); else route();
+  }catch(e){ toast(e.message,'err'); }
+}
+async function endRental(id){
+  if(!me()) return;
+  if(!confirm("Mettre fin à cette location ? Le bien repassera en ligne.")) return;
+  try{ await api('end_rental',{id}); await refreshData(); toast("Location terminée."); route(); }catch(e){ toast(e.message,'err'); }
+}
+
+/* ---------- mon espace ---------- */
+function vAccount(){
+  const u=me(), db=load();
+  const mine=db.listings.filter(l=>l.ownerId===u.id).sort((a,b)=>b.created-a.created);
+  const myTx=db.transactions.filter(t=>t.buyerId===u.id).sort((a,b)=>b.date<a.date?-1:1);
+  const buys=myTx.filter(t=>t.kind==='achat'&&t.status==='ok');
+  const tenant=db.rentals.filter(r=>r.tenantId===u.id).sort((a,b)=>b.start<a.start?-1:1);
+  const landlord=db.rentals.filter(r=>r.ownerId===u.id).sort((a,b)=>b.start<a.start?-1:1);
+  const nextDue=r=>{const d=new Date(r.start); d.setMonth(d.getMonth()+r.payments.length); return d;};
+  const stTx={ok:'<span class="tag loc">Validé</span>',failed:'<span class="tag bad">Refusé</span>',pending:'<span class="tag warn">En cours</span>',anomaly:'<span class="tag bad">Anomalie</span>'};
+  view(`<h1>Mon espace</h1>
+  <div class="panel"><h2>Mes informations</h2><p><b>${esc(u.name)}</b><br>${esc(u.email)}<br><span class="muted">Membre depuis le ${dday(u.created)}</span></p></div>
+
+  <div class="panel"><div class="row sp"><h2>Mes annonces</h2><a class="btn sm" href="#/publish">+ Publier</a></div>
+  ${mine.length?mine.map(l=>`<div class="item"><div class="row sp"><div><a href="#/l/${l.id}"><b>${esc(l.title)}</b></a><br><span class="muted">${priceTxt(l)} · ${esc(l.location)}</span></div><div>${typeTag(l)} ${statusTag(l)}</div></div>
+    ${(l.status==='active'||l.status==='hidden')?`<div class="row" style="margin-top:8px"><a class="btn ghost sm" href="#/edit/${l.id}">Modifier</a><button class="btn ghost sm" data-act="${l.status==='hidden'?'show':'hide'}" data-id="${l.id}">${l.status==='hidden'?'Réactiver':'Masquer'}</button><button class="btn red sm" data-act="del" data-id="${l.id}">Supprimer</button></div>`:''}</div>`).join(''):'<div class="empty">Aucune annonce.</div>'}</div>
+
+  <div class="panel"><h2>Mes achats</h2>
+  ${buys.length?buys.map(t=>`<div class="item"><div class="row sp"><div><b>${esc(t.listingTitle)}</b><br><span class="muted">${dt(t.date)} · ${esc(t.location)} · ${money(t.amount)}</span></div><button class="btn ghost sm" data-act="ticket" data-id="${t.id}">Ticket</button></div></div>`).join(''):'<div class="empty">Aucun achat.</div>'}</div>
+
+  <div class="panel"><h2>Mes locations (en tant que locataire)</h2>
+  ${tenant.length?tenant.map(r=>{const d=nextDue(r),late=r.status==='active'&&d<new Date();return `<div class="item">
+    <div class="row sp"><div><b>${esc(r.listingTitle)}</b><br><span class="muted">Propriétaire : ${esc(r.ownerName)} · début le ${dday(r.start)}</span></div>
+    <span class="tag ${r.status==='active'?'loc':'warn'}">${r.status==='active'?'En cours':'Terminée'}</span></div>
+    <p>Loyer mensuel : <b>${money(r.rent)}</b>${r.status==='active'?`<br>Prochain paiement attendu : <b>${dday(d)}</b>${late?' <span class="tag bad">en retard</span>':''}`:''}</p>
+    <table><tr><th>Mois</th><th>Date</th><th>Montant</th></tr>${r.payments.map(p=>`<tr><td>${p.n===0?'1er mois':'Mois '+(p.n+1)}</td><td>${dt(p.date)}</td><td>${money(p.amount)} <button class="btn ghost sm" data-act="ticket" data-id="${p.txId}">Ticket</button></td></tr>`).join('')}</table>
+    ${r.status==='active'?`<button class="btn green sm" style="margin-top:10px" data-act="payrent" data-id="${r.id}">Payer le loyer du mois suivant</button><p class="notice">Aucun prélèvement automatique : chaque loyer est payé manuellement.</p>`:''}</div>`;}).join(''):'<div class="empty">Aucune location.</div>'}</div>
+
+  <div class="panel"><h2>Locations de mes biens</h2>
+  ${landlord.length?landlord.map(r=>{const d=nextDue(r);return `<div class="item"><div class="row sp"><div><b>${esc(r.listingTitle)}</b><br><span class="muted">Locataire : ${esc(r.tenantName)} · depuis le ${dday(r.start)}</span></div><span class="tag ${r.status==='active'?'loc':'warn'}">${r.status==='active'?'En cours':'Terminée'}</span></div>
+    <p>Loyer : ${money(r.rent)} · ${r.payments.length} paiement(s) reçu(s)${r.status==='active'?` · prochain attendu le ${dday(d)}${d<new Date()?' <span class="tag bad">en retard</span>':''}`:''}</p>
+    ${r.status==='active'?`<button class="btn ghost sm" data-act="endrental" data-id="${r.id}">Mettre fin à la location</button>`:''}</div>`;}).join(''):'<div class="empty">Aucun de tes biens n\'est loué.</div>'}</div>
+
+  ${(()=>{const rec=db.transactions.filter(t=>t.ownerId===u.id&&t.status==='ok');if(!rec.length) return '';
+    return `<div class="panel"><h2>Paiements reçus (crédits Banque KR)</h2>${rec.sort((a,b)=>b.date<a.date?-1:1).map(t=>`<div class="item"><div class="row sp"><div><b>${esc(t.listingTitle)}</b><br><span class="muted">${dt(t.date)} · ${esc(t.buyerName)} · ${money(t.amount)}</span></div>
+      <span class="tag loc">Crédité</span></div></div>`).join('')}</div>`;})()}
+
+  <div class="panel"><h2>Historique de mes paiements</h2>
+  ${myTx.length?`<table><tr><th>Date</th><th>Détail</th><th>Montant</th><th>Statut</th></tr>${myTx.map(t=>`<tr><td>${dt(t.date)}</td><td>${esc(t.reason)}${t.status!=='ok'&&t.bankMsg?`<br><span class="muted">${esc(t.bankMsg)}</span>`:''}</td><td>${money(t.amount)}</td><td>${stTx[t.status]||''}</td></tr>`).join('')}</table>`:'<div class="empty">Aucun paiement.</div>'}</div>`);
+}
+
+/* ---------- messagerie ---------- */
+async function startConv(listingId){
+  if(!me()) return needLogin();
+  try{ const r=await api('start_conv',{listingId}); await refreshData(); go('/messages/'+r.id); }catch(e){ toast(e.message,'err'); }
+}
+function otherName(db,c,uidv){ const o=db.users.find(x=>x.id===(c.a===uidv?c.b:c.a)); return o?o.name:'Utilisateur'; }
+function vConvs(){
+  const u=me(), db=load();
+  const list=db.convs.filter(c=>c.a===u.id||c.b===u.id).sort((a,b)=>{const la=a.messages.length?a.messages[a.messages.length-1].date:a.created,lb=b.messages.length?b.messages[b.messages.length-1].date:b.created;return lb-la;});
+  view(`<h1>Messages</h1>${list.length?list.map(c=>{
+    const last=c.messages[c.messages.length-1]; const unread=last&&last.from!==u.id&&last.date>((c.reads||{})[u.id]||0);
+    return `<a class="conv" href="#/messages/${c.id}"><div class="row sp"><b>${esc(otherName(db,c,u.id))}</b><span class="muted">${last?dt(last.date):''}</span></div><div class="muted">À propos de : ${esc(c.listingTitle||'annonce')}</div>
+    <div>${unread?'<span class="badge" style="margin:0 6px 0 0">nouveau</span>':''}${last?esc(last.text.slice(0,90)):'<i class="muted">Aucun message</i>'}</div></a>`;}).join(''):'<div class="empty">Aucune conversation. Ouvre une annonce et clique sur « Écrire au propriétaire ».</div>'}`);
+}
+function threadHTML(c,uidv){
+  return c.messages.length?c.messages.map(m=>`<div class="msg${m.from===uidv?' me':''}">${esc(m.text)}<small>${dt(m.date)}</small></div>`).join(''):'<div class="empty">Écris le premier message.</div>';
+}
+function markRead(cid,uidv){
+  const c=load().convs.find(x=>x.id===cid); if(!c) return;
+  const last=c.messages[c.messages.length-1];
+  if(last&&last.from!==uidv&&last.date>((c.reads||{})[uidv]||0)){ c.reads=c.reads||{}; c.reads[uidv]=Date.now(); header(); api('read',{convId:cid}).catch(()=>{}); }
+}
+function vThread(cid){
+  const u=me(), db=load(), c=db.convs.find(x=>x.id===cid);
+  if(!c||(c.a!==u.id&&c.b!==u.id)) return view(`<div class="empty">Conversation introuvable. <a href="#/messages">Messages</a></div>`);
+  const l=db.listings.find(x=>x.id===c.listingId);
+  view(`<p><a href="#/messages">← Conversations</a></p><div class="panel"><h2>${esc(otherName(db,c,u.id))}</h2>
+  <p class="muted">À propos de : ${l?`<a href="#/l/${l.id}">${esc(c.listingTitle)}</a>`:esc(c.listingTitle)+' (annonce supprimée)'}</p>
+  <div class="thread" id="thread" data-cid="${c.id}">${threadHTML(c,u.id)}</div>
+  <form id="f-msg" data-cid="${c.id}" class="row" style="margin-top:12px;flex-wrap:nowrap"><input name="text" maxlength="2000" placeholder="Ton message…" autocomplete="off" required><button class="btn">Envoyer</button></form></div>`);
+  const t=$('#thread'); t.scrollTop=t.scrollHeight; markRead(cid,u.id);
+}
+function refreshThread(){
+  const t=$('#thread'); const u=me(); if(!t||!u) return;
+  const c=load().convs.find(x=>x.id===t.dataset.cid); if(!c) return;
+  const atEnd=t.scrollTop+t.clientHeight>=t.scrollHeight-30;
+  t.innerHTML=threadHTML(c,u.id); if(atEnd) t.scrollTop=t.scrollHeight; markRead(c.id,u.id);
+}
+async function sendMsg(form){
+  const text=form.text.value.trim(); if(!text) return;
+  try{ await api('send_msg',{convId:form.dataset.cid,text}); form.text.value=''; await refreshData(); refreshThread(); }
+  catch(e){ toast(e.message,'err'); }
+}
+
+/* ---------- modal de paiement ---------- */
+function openPay(kind,id){
+  const u=me(); if(!u) return needLogin();
+  const db=load(); let info;
+  if(kind==='loyer'){
+    const r=db.rentals.find(x=>x.id===id);
+    if(!r||r.tenantId!==u.id||r.status!=='active') return toast("Location introuvable.",'err');
+    info={kind:'loyer',rentalId:id,title:r.listingTitle,amount:r.rent,expectedN:r.payments.length,reason:'Loyer mensuel — '+r.listingTitle,question:"Es-tu sûr de vouloir payer ce loyer ?",detail:"Paiement du loyer mensuel, débité en une fois."};
+  }else{
+    const l=db.listings.find(x=>x.id===id);
+    if(!l||l.status!=='active') return toast("Ce bien n'est plus disponible.",'err');
+    if(l.ownerId===u.id) return toast("Tu ne peux pas acheter ou louer ton propre bien.",'err');
+    const k=l.type==='vente'?'achat':'location';
+    info={kind:k,listingId:l.id,title:l.title,amount:l.price,
+      reason:(k==='achat'?'Achat immobilier — ':'Premier mois de location — ')+l.title,
+      question:k==='achat'?"Es-tu sûr de vouloir acheter ce bien ?":"Es-tu sûr de vouloir louer ce bien ?",
+      detail:k==='achat'?"Le montant total est débité en une seule fois.":"Le premier mois de loyer est débité maintenant. Les mois suivants seront payés manuellement par toi, sans prélèvement automatique."};
+  }
+  PM={info,step:'id',name:u.name,card:'',error:'',userId:u.id,reqId:newReq()}; renderModal();
+}
+function renderModal(){
+  const m=$('#modal'); if(!PM){ m.innerHTML=''; return; }
+  const i=PM.info; let b='';
+  const label={achat:'Achat',location:'Location (premier mois)',loyer:'Loyer mensuel'}[i.kind];
+  if(PM.step==='id') b=`<h3>Identification Banque KR</h3><p class="muted">${esc(i.title)} — ${money(i.amount)}</p>
+  <form id="f-pmid" autocomplete="off"><div class="f"><label>Nom et prénom du titulaire</label><input name="name" required value="${esc(PM.name)}"></div>
+  <div class="f"><label>Numéro de carte Banque KR</label><input name="card" required placeholder="KR73 0000 0001" value="${esc(PM.card)}"></div>
+  <div class="err">${esc(PM.error)}</div><div class="row"><button type="button" class="btn ghost" data-act="pmclose">Annuler</button><button class="btn">Continuer</button></div></form>`;
+  else if(PM.step==='confirm') b=`<h3>Récapitulatif</h3><table><tr><th>Bien</th><td>${esc(i.title)}</td></tr><tr><th>Transaction</th><td>${label}</td></tr><tr><th>Montant</th><td><b>${money(i.amount)}</b></td></tr><tr><th>Paiement</th><td>${esc(i.detail)}</td></tr><tr><th>Titulaire</th><td>${esc(PM.name)}</td></tr></table>
+  <p><b>${esc(i.question)}</b></p><div class="row"><button class="btn ghost" data-act="pmclose">Annuler</button><button class="btn ghost" data-act="pmback">Retour</button><button class="btn green" data-act="pmgo">Confirmer</button></div>`;
+  else if(PM.step==='busy') b=`<h3>Paiement en cours…</h3><p class="muted">Ne ferme pas cette page.</p>`;
+  else if(PM.step==='done') b=`<h3 class="ok">✅ Paiement accepté</h3><p>${esc(PM.msg)}</p><p class="muted">Référence : ${esc(PM.txId)}</p><div class="row"><button class="btn green" data-act="ticket" data-id="${esc(PM.txId)}">Télécharger le ticket</button><button class="btn ghost" data-act="pmclose">Fermer</button></div>`;
+  else b=`<h3 style="color:var(--danger)">Paiement refusé</h3><p>${esc(PM.msg)}</p><p class="muted">Aucun ticket n'a été généré.</p><div class="row"><button class="btn ghost" data-act="pmclose">Fermer</button><button class="btn" data-act="pmback">Réessayer</button></div>`;
+  m.innerHTML=`<div class="ov"><div class="box">${b}</div></div>`;
+}
+let payBusy=false;
+async function runPay(){
+  if(payBusy||!PM||PM.step!=='confirm') return;
+  payBusy=true; PM.step='busy'; renderModal();
+  const i=PM.info; let r;
+  try{
+    r=await api('pay',{kind:i.kind,listingId:i.listingId,rentalId:i.rentalId,amount:i.amount,expectedN:i.expectedN,name:PM.name,card:PM.card,reqId:PM.reqId});
+    PM.reqId=newReq();
+  }catch(e){
+    r={ok:false,msg:e.message};
+    if(e.status) PM.reqId=newReq(); /* réponse du serveur = traitement terminé ; sinon on garde la même référence (nouvel essai sans double paiement) */
+    else r.msg="Connexion au serveur perdue. Vérifie ton historique Banque KR avant de réessayer. ("+e.message+")";
+  }
+  PM.card=''; PM.step=r.ok?'done':'fail'; PM.msg=r.msg; PM.txId=r.txId; payBusy=false;
+  await refreshData(); renderModal();
+}
+function closePay(){ const was=PM&&PM.step; PM=null; renderModal(); if(was==='done'||was==='fail') route(); }
+
+/* ---------- mise à jour douce quand les données changent sur le serveur ---------- */
+function softRender(){
+  header();
+  const h=location.hash.slice(1)||'/', keep=fn=>{ const y=window.scrollY; fn(); window.scrollTo(0,y); };
+  const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if($('#thread')) refreshThread();
+  else if(/^\/messages\/?$/.test(h)) keep(vConvs);
+  else if(h==='/') renderGrid();
+  else if(h==='/account'&&!typing) keep(vAccount);
+  else if(h.startsWith('/l/')&&CUR){ const l=load().listings.find(x=>x.id===CUR.id); if(!l||l.status!==CUR.status||l.price!==CUR.price) keep(()=>vDetail(h.slice(3))); }
+}
+
+/* ---------- événements ---------- */
+async function init(){
+  document.addEventListener('click',async e=>{
+    const el=e.target.closest('[data-act]'); if(!el) return;
+    const a=el.dataset.act, id=el.dataset.id;
+    switch(a){
+      case 'logout': try{ await api('logout'); }catch(e){} await refreshData(); toast("Déconnecté."); go('/'); route(); break;
+      case 'freset': F={q:'',type:'',min:'',max:''}; vHome(); break;
+      case 'cprev': carMove(-1); break;
+      case 'cnext': carMove(1); break;
+      case 'cdot': CI=Number(el.dataset.i); drawCar(); break;
+      case 'buy': openPay('achat',id); break;
+      case 'rent': openPay('location',id); break;
+      case 'payrent': openPay('loyer',id); break;
+      case 'hide': case 'show': case 'del': ownerAction(a,id); break;
+      case 'endrental': endRental(id); break;
+      case 'contact': startConv(id); break;
+      case 'ticket': downloadTicket(id); break;
+      case 'rmphoto': formPhotos.splice(Number(el.dataset.i),1); drawThumbs(); break;
+      case 'pmclose': closePay(); break;
+      case 'pmback': if(PM){PM.step='id';PM.error='';renderModal();} break;
+      case 'pmgo': runPay(); break;
+    }
+  });
+  document.addEventListener('submit',async e=>{
+    const f=e.target; e.preventDefault();
+    if(f.id==='f-login'){
+      const r=await login(f.email.value,f.pw.value); if(r.error) $('#e-login').textContent=r.error; else afterAuth();
+    }else if(f.id==='f-reg'){
+      const r=await register(f.name.value,f.email.value,f.pw.value); if(r.error) $('#e-reg').textContent=r.error; else afterAuth();
+    }else if(f.id==='f-listing') submitListing(f);
+    else if(f.id==='f-msg') sendMsg(f);
+    else if(f.id==='f-pmid'){
+      const name=f.name.value.trim(), card=f.card.value.trim();
+      if(!name||!card){ PM.error="Renseigne le nom et le numéro de carte."; return renderModal(); }
+      PM.name=name; PM.card=card; PM.error=''; PM.step='confirm'; renderModal();
+    }
+  });
+  document.addEventListener('input',e=>{
+    if(!e.target.closest('#flt')) return;
+    F.q=$('#fq').value; F.type=$('#ft').value; F.min=$('#fmin').value; F.max=$('#fmax').value; renderGrid();
+  });
+  document.addEventListener('change',async e=>{
+    if(e.target.id==='ft'){ F.type=e.target.value; renderGrid(); }
+    if(e.target.id==='cm') cmChange();
+    if(e.target.id==='photos'){
+      const files=Array.from(e.target.files); e.target.value='';
+      for(const f of files){
+        if(formPhotos.length>=MAX_PHOTOS){ toast("Maximum "+MAX_PHOTOS+" photos.",'err'); break; }
+        if(!f.type.startsWith('image/')){ toast(f.name+" n'est pas une image.",'err'); continue; }
+        try{ formPhotos.push(await readImg(f)); }catch(err){ toast("Photo illisible : "+f.name,'err'); }
+      }
+      drawThumbs();
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if(!CUR) return; if(e.key==='ArrowLeft') carMove(-1); if(e.key==='ArrowRight') carMove(1);
+  });
+  /* synchronisation : le serveur est interrogé toutes les 5 s (onglet visible, pas de paiement en cours) */
+  const poll=async()=>{ if(document.hidden||PM) return; if(await refreshData()) softRender(); };
+  setInterval(poll,5000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
+  window.addEventListener('hashchange',route);
+  window.addEventListener('hashchange',poll);
+  await refreshData();
+  route();
+}
+
+if(document.getElementById('app')) init();
+})();
+</script>
+</body>
+</html>
