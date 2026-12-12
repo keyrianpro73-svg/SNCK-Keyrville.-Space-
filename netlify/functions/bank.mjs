@@ -1,6 +1,6 @@
 // Banque KR côté serveur : comptes, soldes et transactions centralisés (Netlify Blobs).
 //  GET  /api/bank?action=state                     -> état de l'utilisateur connecté (admin : tous les comptes)
-//  POST /api/bank {action:"login"|"logout"|"transfer"|"profile"|"password"|"admin_funds"|"admin_create"|"admin_delete"|"admin_setpwd"|"admin_reset"|"import"}
+//  POST /api/bank {action:"login"|"logout"|"transfer"|"profile"|"password"|"admin_funds"|"central_transfer"|"admin_create"|"admin_delete"|"admin_setpwd"|"admin_reset"|"import"}
 //  POST /api/bank {action:"transaction", numeroCarte, nomComplet, montant, justificatif}   (équivalent serveur du module BanqueKR.transaction)
 import crypto from "node:crypto";
 import { json, hashPwd, throttle, safeEq, configOk, notConfigured } from "./_lib/core.mjs";
@@ -62,7 +62,7 @@ export default async (req) => {
     if (!me) throw new Err("Connexion requise.", 401);
     if (action === "state") return json(stateFor(db0, me));
 
-    let msg = "";
+    let msg = "", dup = false;
     const out = await updBank(async (db) => {
       const cur = db.users.find((u) => u.id === me.id);
       if (!cur) throw new Err("Compte introuvable.", 401);
@@ -81,6 +81,39 @@ export default async (req) => {
         db.transactions.push({ id: newId("tx") + "_s", userId: cur.id, type: "debit", amount: round2(amount), reason: `Virement vers ${rec.fullName} (${rec.cardNumber}) — ${reason}`, author: cur.fullName, date: d });
         db.transactions.push({ id: newId("tx") + "_r", userId: rec.id, type: "credit", amount: round2(amount), reason: `Virement reçu de ${cur.fullName} — ${reason}`, author: cur.fullName, date: d });
         msg = `Virement de ${round2(amount).toFixed(2)} KR envoyé à ${rec.fullName} !`;
+      } else if (action === "central_transfer") {
+        /* Bridge Minecraft : virement atomique bkbe <-> compte cible, idempotent via requestId. */
+        needAdmin(cur);
+        const requestId = String(b.requestId || "").trim(), dir = String(b.direction || ""), input = String(b.target || "").trim();
+        const amount = num(b.amount), reason = String(b.reason || "").trim();
+        if (!/^[a-zA-Z0-9_-]{8,100}$/.test(requestId)) bad("Identifiant de transaction invalide.");
+        if (dir !== "add" && dir !== "remove") bad("Sens de transaction invalide.");
+        if (!input || input.length > 100) bad("Compte cible invalide.");
+        if (!(amount > 0) || amount > 1000000 || round2(amount) !== amount) bad("Montant invalide.");
+        if (!reason || reason.length > 300) bad("Justificatif obligatoire (300 caractères maximum).");
+
+        db.bridgeRequests = db.bridgeRequests || [];
+        if (db.bridgeRequests.some((x) => x.requestId === requestId)) {
+          dup = true; msg = "Demande déjà traitée.";
+        } else {
+          const central = db.users.find((u) => u.username.toLowerCase() === "bkbe");
+          if (!central) bad("Compte central bkbe introuvable.");
+          const cc = input.replace(/\s+/g, "").toUpperCase();
+          const tgt = db.users.find((u) => u.username.toLowerCase() === input.toLowerCase() || String(u.cardNumber).replace(/\s+/g, "").toUpperCase() === cc);
+          if (!tgt) bad("Compte cible introuvable.");
+          if (tgt.id === central.id) bad("Le compte cible ne peut pas être bkbe.");
+
+          const src = dir === "add" ? central : tgt, dst = dir === "add" ? tgt : central;
+          if (src.balance < amount) bad(`Solde insuffisant sur le compte ${src.username} (${src.balance.toFixed(2)} KR).`);
+          src.balance = round2(src.balance - amount); dst.balance = round2(dst.balance + amount);
+
+          const d = new Date().toISOString(), id = newId("tx");
+          db.transactions.push({ id: id + "_bd", userId: src.id, type: "debit", amount: round2(amount), reason: `Bridge Minecraft — ${reason}`, author: cur.username, date: d });
+          db.transactions.push({ id: id + "_bc", userId: dst.id, type: "credit", amount: round2(amount), reason: `Bridge Minecraft — ${reason}`, author: cur.username, date: d });
+          db.bridgeRequests.push({ requestId, transactionId: id, direction: dir, amount: round2(amount), date: d });
+          if (db.bridgeRequests.length > 5000) db.bridgeRequests = db.bridgeRequests.slice(-5000);
+          msg = `Transfert Banque KR confirmé : ${round2(amount).toFixed(2)} KR ${dir === "add" ? "de bkbe vers" : "de"} ${tgt.fullName}${dir === "add" ? "" : " vers bkbe"}.`;
+        }
       } else if (action === "profile") {
         const n = String(b.fullName || "").trim().slice(0, 80);
         if (!n) bad("Le Nom et Prénom ne peuvent pas être vides.");
@@ -146,7 +179,7 @@ export default async (req) => {
       } else bad("Action inconnue.");
       return { fresh: stateFor(db, db.users.find((u) => u.id === me.id) || cur) };
     });
-    return json({ ...out.fresh, message: msg });
+    return json({ ...out.fresh, message: msg, ...(dup ? { duplicate: true } : {}) });
   } catch (e) {
     if (e instanceof Err) return json({ error: e.message }, e.status);
     console.error("bank", e); return json({ error: "Erreur serveur." }, 500);
