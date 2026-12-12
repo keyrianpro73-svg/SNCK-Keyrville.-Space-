@@ -83,7 +83,8 @@ export default async (req) => {
         msg = `Virement de ${round2(amount).toFixed(2)} KR envoyé à ${rec.fullName} !`;
       } else if (action === "central_transfer") {
         /* Bridge Minecraft : virement atomique bkbe <-> compte cible, idempotent via requestId. */
-        needAdmin(cur);
+        /* Autorisé pour le rôle admin OU pour le compte central bkbe lui-même. */
+        if (cur.role !== "admin" && cur.username.toLowerCase() !== "bkbe") throw new Err("Réservé à l'administrateur ou au compte bkbe.", 403);
         const requestId = String(b.requestId || "").trim(), dir = String(b.direction || ""), input = String(b.target || "").trim();
         const amount = num(b.amount), reason = String(b.reason || "").trim();
         if (!/^[a-zA-Z0-9_-]{8,100}$/.test(requestId)) bad("Identifiant de transaction invalide.");
