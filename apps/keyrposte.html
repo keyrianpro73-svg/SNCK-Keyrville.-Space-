@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keyrposte - Suivi & Gestion de Colis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <!-- Google Fonts : Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            300: '#c4b5fd',
+                            400: '#a78bfa',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up {
+            animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Scrollbar fine pour la timeline mobile */
+        .timeline-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .timeline-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .timeline-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 selection:bg-brand-200 selection:text-brand-900">
+
+    <!-- ===================================================================== -->
+    <!-- BARRE DE NAVIGATION SUPÉRIEURE                                        -->
+    <!-- ===================================================================== -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row justify-between items-center py-3.5 gap-3">
+                <!-- Identité Keyrposte -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchMainTab('guest')">
+                    <div class="bg-gradient-to-br from-brand-500 to-brand-700 text-white p-2.5 rounded-xl shadow-md shadow-brand-900/40">
+                        <i data-lucide="package-check" class="w-6 h-6 stroke-[2.25]"></i>
+                    </div>
+                    <div>
+                        <span class="text-2xl font-black tracking-tight text-white">Keyr<span class="text-brand-400">poste</span></span>
+                        <span class="block text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Réseau Express & Suivi</span>
+                    </div>
+                </div>
+
+                <!-- Navigation principale -->
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-center">
+                    <nav class="flex bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 w-full sm:w-auto">
+                        <button id="nav-guest-btn" onclick="switchMainTab('guest')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-brand-600 text-white shadow-sm">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                            <span>Espace Invité</span>
+                        </button>
+                        <button id="nav-admin-btn" onclick="switchMainTab('admin')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white">
+                            <i data-lucide="lock" id="nav-admin-icon" class="w-4 h-4"></i>
+                            <span>Keyrposte</span>
+                        </button>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- CONTENU PRINCIPAL                                                     -->
+    <!-- ===================================================================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ================================================================= -->
+        <!-- SECTION 1 : ESPACE INVITÉ (VUE PUBLIQUE ÉPURÉE)                   -->
+        <!-- ================================================================= -->
+        <section id="section-guest" class="animate-fade-up space-y-8">
+            <!-- Hero Barre de recherche -->
+            <div class="bg-gradient-to-br from-slate-900 via-brand-900 to-slate-900 rounded-3xl p-7 sm:p-12 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none">
+                    <i data-lucide="truck" class="w-80 h-80"></i>
+                </div>
+
+                <div class="max-w-2xl mx-auto text-center relative z-10">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-200 text-xs font-semibold uppercase tracking-wider mb-4 border border-brand-400/30">
+                        <i data-lucide="radar" class="w-3.5 h-3.5 text-brand-400"></i> Suivi officiel Keyrposte
+                    </span>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">Suivez votre colis en direct</h1>
+                    <p class="text-slate-300 text-sm sm:text-base mb-7">Saisissez votre numéro de suivi à 10 caractères (lettres majuscules et chiffres).</p>
+
+                    <form id="guest-search-form" onsubmit="handleGuestSearch(event)" class="flex flex-col sm:flex-row gap-3">
+                        <div class="relative flex-grow">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i data-lucide="hash" class="w-5 h-5 text-slate-400"></i>
+                            </div>
+                            <input 
+                                type="text" 
+                                id="guest-search-input" 
+                                maxlength="10"
+                                oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); toggleGuestClearBtn();"
+                                placeholder="Ex: KP7492AX10" 
+                                class="w-full pl-11 pr-10 py-4 bg-white text-slate-900 rounded-2xl font-mono font-bold text-lg tracking-widest uppercase placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-brand-500/50 shadow-inner"
+                                required
+                            >
+                            <button type="button" id="guest-clear-btn" onclick="resetGuestSearch()" class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                <i data-lucide="x-circle" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-500 text-white font-bold px-8 py-4 rounded-2xl shadow-lg shadow-brand-950/50 transition-all transform active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap">
+                            <i data-lucide="search" class="w-5 h-5"></i>
+                            <span>Rechercher</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Zone Résultat Invité -->
+            <div class="max-w-5xl mx-auto">
+                <!-- État initial -->
+                <div id="guest-state-empty" class="bg-white rounded-3xl border border-slate-200/80 p-12 text-center shadow-sm">
+                    <div class="w-16 h-16 bg-brand-50 text-brand-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="package-search" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800">En attente d'un numéro de suivi</h3>
+                    <p class="text-slate-500 text-sm max-w-md mx-auto mt-1">Entrez votre code à 10 caractères ci-dessus pour consulter l'acheminement détaillé de votre envoi.</p>
+                </div>
+
+                <!-- État Introuvable ou Archivé -->
+                <div id="guest-state-notfound" class="hidden animate-fade-up bg-red-50 border border-red-200 rounded-3xl p-8 text-center">
+                    <div class="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="shield-alert" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-red-900">Numéro de suivi invalide ou expiré</h3>
+                    <p class="text-red-700 text-sm mt-2 max-w-lg mx-auto">
+                        Le numéro <span id="guest-notfound-code" class="font-mono font-bold bg-red-100 px-2 py-0.5 rounded"></span> est introuvable ou correspond à un colis déjà clôturé et archivé.
+                    </p>
+                </div>
+
+                <!-- État Colis Trouvé (Vue Publique) -->
+                <div id="guest-state-result" class="hidden animate-fade-up bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
+                    
+                    <!-- En-tête de la fiche -->
+                    <div class="bg-slate-50 border-b border-slate-200 px-6 sm:px-8 py-5 flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Numéro de suivi</span>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span id="g-id" class="text-2xl font-mono font-black text-slate-900 tracking-widest"></span>
+                                <button onclick="copyText(document.getElementById('g-id').textContent)" class="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Copier">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="g-status-badge"></div>
+                    </div>
+
+                    <!-- Alerte Perturbation (si active) -->
+                    <div id="g-disruption-banner" class="hidden bg-amber-50 border-b border-amber-200 px-6 sm:px-8 py-4 flex items-start gap-3.5">
+                        <div class="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0 mt-0.5">
+                            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-amber-900">Information trafic / Perturbation signalée</h4>
+                            <p id="g-disruption-text" class="text-sm text-amber-800 mt-0.5 font-medium"></p>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================= -->
+                    <!-- BARRE DE PROGRESSION HORIZONTALE (RONDS BLANCS -> VIOLET) -->
+                    <!-- ========================================================= -->
+                    <div class="px-4 sm:px-8 py-8 border-b border-slate-100 bg-white">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-6 flex items-center gap-2">
+                            <i data-lucide="git-commit-horizontal" class="w-4 h-4 text-brand-600"></i>
+                            <span>Progression de l'acheminement</span>
+                        </h3>
+
+                        <!-- Conteneur scrollable sur très petits écrans pour garder l'alignement horizontal ------()------()------ -->
+                        <div class="overflow-x-auto timeline-scroll pb-2">
+                            <div id="g-timeline-container" class="min-w-[760px] px-2 pt-2">
+                                <!-- Généré dynamiquement : ------[O]------[O]------[O]------ -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Informations Publiques (SANS code secret, SANS email, SANS téléphone) -->
+                    <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-5 bg-slate-50/50">
+                        <!-- Destinataire -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center gap-2 text-brand-700 font-bold text-sm mb-2">
+                                <i data-lucide="user-check" class="w-4 h-4"></i>
+                                <span>Destinataire</span>
+                            </div>
+                            <p id="g-recipient" class="text-lg font-extrabold text-slate-900"></p>
+                            <p class="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
+                                <i data-lucide="lock" class="w-3 h-3 text-emerald-600"></i>
+                                Téléphone, email et code secret masqués
+                            </p>
+                        </div>
+
+                        <!-- Livraison Estimée -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center gap-2 text-brand-700 font-bold text-sm mb-2">
+                                <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                                <span>Livraison estimée</span>
+                            </div>
+                            <div id="g-estimated-delivery">
+                                <!-- Injecté dynamiquement -->
+                            </div>
+                        </div>
+
+                        <!-- Contenu du colis -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center gap-2 text-brand-700 font-bold text-sm mb-2">
+                                <i data-lucide="package" class="w-4 h-4"></i>
+                                <span>Contenu du colis</span>
+                            </div>
+                            <p id="g-content" class="text-sm font-semibold text-slate-700 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2 : ESPACE KEYRPOSTE (AUTHENTIFICATION + GESTION)         -->
+        <!-- ================================================================= -->
+        <section id="section-admin" class="hidden animate-fade-up">
+
+            <!-- 2A. ÉCRAN DE CONNEXION ADMIN -->
+            <div id="admin-login-box" class="max-w-md mx-auto my-8 bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
+                <div class="bg-slate-900 px-8 py-7 text-center text-white">
+                    <div class="w-14 h-14 bg-brand-600/20 border border-brand-500/40 text-brand-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="shield-lock" class="w-7 h-7"></i>
+                    </div>
+                    <h2 class="text-2xl font-extrabold">Accès Keyrposte</h2>
+                    <p class="text-slate-400 text-xs mt-1">Réservé à l’équipe Keyrposte</p>
+                </div>
+
+                <div class="p-8 space-y-4">
+                    <div id="login-error-msg" class="bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold px-4 py-3 rounded-xl flex items-start gap-2">
+                        <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                        <span id="login-error-text">Connecte-toi au portail (rôle Admin ou Gestion) ou saisis le code de synchronisation.</span>
+                    </div>
+                    <button type="button" onclick="hubAsk('hub-login')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Se connecter au portail</span>
+                    </button>
+                    <button type="button" onclick="hubAsk('hub-open-sync')" class="w-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>Saisir le code de synchronisation</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2B. TABLEAU DE BORD KEYRPOSTE (CONNECTÉ) -->
+            <div id="admin-dashboard" class="hidden space-y-6">
+                
+                <!-- Barre supérieure Admin -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:px-6 flex flex-wrap justify-between items-center gap-4 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-sm font-bold text-slate-800">Accès Keyrposte : <span class="text-brand-700" id="staff-label">équipe</span></span>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <!-- Sous-navigation : Colis en circulation / Historique -->
+                        <div class="flex bg-slate-100 p-1 rounded-xl">
+                            <button id="subtab-active-btn" onclick="switchAdminSubTab('active')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-brand-700 shadow-sm flex items-center gap-1.5">
+                                <i data-lucide="truck" class="w-4 h-4"></i>
+                                <span>Colis en circulation</span>
+                                <span id="badge-active-count" class="ml-1 bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full text-xs">0</span>
+                            </button>
+                            <button id="subtab-history-btn" onclick="switchAdminSubTab('history')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                                <i data-lucide="archive" class="w-4 h-4"></i>
+                                <span>Historique</span>
+                                <span id="badge-history-count" class="ml-1 bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full text-xs">0</span>
+                            </button>
+                        </div>
+
+                        <button onclick="refreshStaff(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 text-xs font-bold transition flex items-center gap-1.5" title="Actualiser les colis">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Actualiser</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- VUE SOUS-ONGLET 1 : COLIS EN CIRCULATION + CRÉATION -->
+                <div id="admin-subview-active" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    
+                    <!-- Formulaire de création d'un colis -->
+                    <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="package-plus" class="w-5 h-5 text-brand-400"></i>
+                                <h2 class="font-bold text-base">Créer un nouveau colis</h2>
+                            </div>
+                        </div>
+
+                        <form onsubmit="handleCreateParcel(event)" class="p-6 space-y-4">
+                            <!-- Numéro de suivi & Code secret automatiques -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-brand-50/70 p-4 rounded-2xl border border-brand-100">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-800 mb-1">N° Suivi (10 car.)</label>
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="text" id="create-id" readonly class="w-full bg-white border border-brand-200 text-slate-900 font-mono font-black text-sm tracking-wider px-2.5 py-2 rounded-xl focus:outline-none">
+                                        <button type="button" onclick="refreshCreateCodes()" class="p-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl transition" title="Régénérer">
+                                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-brand-800 mb-1">Code secret auto</label>
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="text" id="create-secret" readonly class="w-full bg-white border border-brand-200 text-brand-700 font-mono font-black text-sm tracking-widest px-2.5 py-2 rounded-xl focus:outline-none">
+                                        <button type="button" onclick="copyText(document.getElementById('create-secret').value)" class="p-2 bg-white hover:bg-slate-100 text-slate-600 border border-brand-200 rounded-xl transition" title="Copier le code secret">
+                                            <i data-lucide="copy" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Nom & Prénom -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Nom <span class="text-red-500">*</span></label>
+                                    <input type="text" id="create-lastname" required placeholder="Ex: Moreau" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Prénom <span class="text-red-500">*</span></label>
+                                    <input type="text" id="create-firstname" required placeholder="Ex: Thomas" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                                </div>
+                            </div>
+
+                            <!-- Téléphone & Email -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Téléphone <span class="text-red-500">*</span></label>
+                                    <input type="tel" id="create-phone" required placeholder="06 12 34 56 78" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Email <span class="text-red-500">*</span></label>
+                                    <input type="email" id="create-email" required placeholder="client@exemple.fr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                                </div>
+                            </div>
+
+                            <!-- Contenu du colis -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Contenu du colis <span class="text-red-500">*</span></label>
+                                <textarea id="create-content" rows="2" required placeholder="Description précise des articles..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                                <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                                <span>Enregistrer le colis</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Liste des colis en circulation -->
+                    <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h2 class="text-lg font-extrabold text-slate-900">Colis en circulation</h2>
+                                <p class="text-xs text-slate-500">Gérez les informations ou cliquez sur « Suivi du colis » pour mettre à jour les étapes.</p>
+                            </div>
+                        </div>
+
+                        <!-- Barre de recherche multi-critères -->
+                        <div class="relative mb-5">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                            <input type="text" id="admin-search-active" oninput="renderActiveParcels()" placeholder="Rechercher par n° de suivi, nom, prénom, email, téléphone, contenu..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+                        </div>
+
+                        <div id="admin-active-list" class="space-y-4">
+                            <!-- Fiches colis injectées ici -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VUE SOUS-ONGLET 2 : HISTORIQUE DES COLIS LIVRÉS & ARCHIVÉS -->
+                <div id="admin-subview-history" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="archive" class="w-5 h-5 text-brand-600"></i>
+                                <span>Historique des colis livrés</span>
+                            </h2>
+                            <p class="text-xs text-slate-500">Ces colis ont été validés par code secret. Leur numéro de suivi est désactivé côté Invité.</p>
+                        </div>
+                        <div class="relative w-full sm:w-72">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            <input type="text" id="admin-search-history" oninput="renderHistoryParcels()" placeholder="Filtrer l'historique..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div id="admin-history-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Historique injecté ici -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 1 : MODIFIER LES INFORMATIONS DU COLIS                         -->
+    <!-- ===================================================================== -->
+    <div id="modal-edit-info" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden animate-fade-up">
+            <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-brand-400"></i>
+                    <h3 class="font-bold">Modifier les informations</h3>
+                </div>
+                <button onclick="closeModal('modal-edit-info')" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveEditedInfo(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-parcel-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nom</label>
+                        <input type="text" id="edit-lastname" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Prénom</label>
+                        <input type="text" id="edit-firstname" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Téléphone</label>
+                        <input type="tel" id="edit-phone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Email</label>
+                        <input type="email" id="edit-email" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Contenu du colis</label>
+                    <textarea id="edit-content" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-edit-info')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50">Annuler</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-sm">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 2 : SUIVI DU COLIS (4 SECTIONS DEMANDÉES)                      -->
+    <!-- ===================================================================== -->
+    <div id="modal-tracking-manager" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden animate-fade-up my-auto max-h-[92vh] flex flex-col">
+            
+            <!-- Header Modale Suivi -->
+            <div class="bg-slate-900 px-6 py-4 text-white flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-brand-600 rounded-xl">
+                        <i data-lucide="route" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
+                            <span>Suivi du colis</span>
+                            <span id="tm-parcel-id" class="font-mono text-brand-300 bg-slate-800 px-2.5 py-0.5 rounded-lg text-sm"></span>
+                        </h3>
+                        <p id="tm-recipient-subtitle" class="text-xs text-slate-400"></p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-tracking-manager')" class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Corps scrollable des 4 sections -->
+            <div class="p-6 overflow-y-auto space-y-7">
+                <input type="hidden" id="tm-hidden-id">
+
+                <!-- 1. GESTION DU SUIVI (6 ÉTAPES HORODATÉES) -->
+                <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-sm font-black uppercase tracking-wider text-brand-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center">1</span>
+                            <span>Gestion du suivi (Étapes)</span>
+                        </h4>
+                        <span class="text-[11px] text-slate-500">Cochez pour horodater et valider l'étape</span>
+                    </div>
+
+                    <div id="tm-steps-list" class="space-y-2.5">
+                        <!-- Les 6 cases à cocher sont générées dynamiquement ici -->
+                    </div>
+                </div>
+
+                <!-- 2. AJOUT DE PERTURBATIONS -->
+                <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5">
+                    <h4 class="text-sm font-black uppercase tracking-wider text-brand-800 flex items-center gap-2 mb-3">
+                        <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center">2</span>
+                        <span>Ajout de perturbations</span>
+                    </h4>
+
+                    <div class="flex flex-col sm:flex-row gap-2 mb-3">
+                        <input type="text" id="tm-disruption-input" placeholder="Ex: Bloqué à la douane, Retard météo..." class="flex-grow px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        <button type="button" onclick="saveDisruption()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl transition whitespace-nowrap">
+                            Appliquer l'alerte
+                        </button>
+                        <button type="button" onclick="clearDisruption()" class="px-3.5 py-2.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-semibold text-xs rounded-xl transition whitespace-nowrap">
+                            Effacer
+                        </button>
+                    </div>
+
+                    <!-- Suggestions rapides -->
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setQuickDisruption('Bloqué à la douane')" class="text-[11px] bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-800 border border-slate-200 px-2.5 py-1 rounded-lg transition">+ Bloqué à la douane</button>
+                        <button type="button" onclick="setQuickDisruption('Retard dû aux conditions météorologiques')" class="text-[11px] bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-800 border border-slate-200 px-2.5 py-1 rounded-lg transition">+ Retard météo</button>
+                        <button type="button" onclick="setQuickDisruption('Adresse incomplète - Vérification en cours')" class="text-[11px] bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-800 border border-slate-200 px-2.5 py-1 rounded-lg transition">+ Adresse incomplète</button>
+                    </div>
+                </div>
+
+                <!-- 3. LA DATE DE LIVRAISON ESTIMÉE -->
+                <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5">
+                    <h4 class="text-sm font-black uppercase tracking-wider text-brand-800 flex items-center gap-2 mb-3">
+                        <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center">3</span>
+                        <span>Date de livraison estimée</span>
+                    </h4>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Date prévue</label>
+                            <input type="date" id="tm-est-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Tranche horaire</label>
+                            <input type="text" id="tm-est-slot" list="time-slots" placeholder="Ex: 09h00 - 12h00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            <datalist id="time-slots">
+                                <option value="08h00 - 12h00">
+                                <option value="09h00 - 13h00">
+                                <option value="14h00 - 18h00">
+                                <option value="17h00 - 20h00">
+                            </datalist>
+                        </div>
+                        <button type="button" onclick="saveEstimatedDelivery()" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl transition h-[42px]">
+                            Enregistrer le créneau
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. LIVRÉ (CLÔTURE ET ARCHIVAGE AVEC CODE SECRET) -->
+                <div class="bg-emerald-50/80 rounded-2xl border border-emerald-200 p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h4 class="text-sm font-black uppercase tracking-wider text-emerald-900 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">4</span>
+                                <span>Clôture définitive du colis</span>
+                            </h4>
+                            <p class="text-xs text-emerald-800 mt-1">
+                                Déplace le colis dans l'onglet <strong>Historique</strong> et désactive son numéro de suivi côté invité (nécessite le code secret : <span id="tm-secret-hint" class="font-mono font-bold underline"></span>).
+                            </p>
+                        </div>
+                        <button type="button" onclick="openArchiveConfirmModal()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 whitespace-nowrap shrink-0">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                            <span>Ce colis est livré</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Modale -->
+            <div class="bg-slate-50 border-t border-slate-200 px-6 py-3.5 flex justify-end shrink-0">
+                <button onclick="closeModal('modal-tracking-manager')" class="px-6 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl transition">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 3 : CONFIRMATION PAR CODE SECRET ("CE COLIS EST LIVRÉ")        -->
+    <!-- ===================================================================== -->
+    <div id="modal-secret-confirm" class="hidden fixed inset-0 z-[60] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-fade-up">
+            <div class="bg-emerald-600 px-6 py-5 text-white flex items-center gap-3">
+                <div class="p-2 bg-white/20 rounded-xl">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-lg">Validation de livraison</h3>
+                    <p class="text-xs text-emerald-100">Confirmation requise par code secret</p>
+                </div>
+            </div>
+
+            <form onsubmit="confirmArchiveWithSecret(event)" class="p-6 space-y-4">
+                <p class="text-sm text-slate-600">
+                    Veuillez saisir le <strong>code secret</strong> du colis <span id="confirm-parcel-id" class="font-mono font-bold text-slate-900"></span> pour confirmer sa livraison définitive et l'envoyer dans l'historique :
+                </p>
+
+                <div id="secret-error-box" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3.5 py-2.5 rounded-xl">
+                    Code secret incorrect. Archivage annulé.
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Code secret du colis</label>
+                    <input type="text" id="confirm-secret-input" required autocomplete="off" placeholder="Saisissez le code secret..." class="w-full px-4 py-3 rounded-xl border border-slate-300 font-mono font-bold text-center text-lg uppercase tracking-widest focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-secret-confirm')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50">
+                        Annuler
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md">
+                        Confirmer et archiver
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Pied de page -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-black text-slate-900">Keyr<span class="text-brand-600">poste</span></span>
+                <span>© 2026 — Système de suivi logistique sécurisé.</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-slate-400">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-brand-600"></i>
+                <span>Données personnelles protégées en mode Invité</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Conteneur Notifications Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT LOGIQUE MÉTIER KEYRPOSTE                                       -->
+    <!-- ===================================================================== -->
+    <script>
+        // Les données sont centralisées côté serveur (/api/keyrposte), partagées avec le hub.
+        // Accès équipe : session du portail (Admin / Gestion) ou code de synchronisation,
+        // transmis par le hub dans localStorage.snck_db_id. Aucun identifiant n'est stocké ici.
+        const API = '/api/keyrposte';
+        const POLL_MS = 20000;
+
+        // Les 6 étapes officielles exactes
+        const TRACKING_STEPS_LABELS = [
+            "Colis en préparation chez l'expéditeur",
+            "Colis pris en charge par Keyrposte",
+            "En cours d'acheminement",
+            "Arrivée au dépôt le plus proche de chez vous",
+            "En cours de livraison",
+            "Livré"
+        ];
+
+        // État en mémoire (démarrage vierge sans colis pré-remplis)
+        let activeParcels = [];
+        let historyParcels = [];
+        let isAdminAuthenticated = false;
+        let currentGuestSearchedId = null;
+
+        /**
+         * Initialisation globale
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshCreateCodes();
+            updateAuthUI();
+            renderActiveParcels();
+            renderHistoryParcels();
+            lucide.createIcons();
+            refreshStaff(false);
+            setInterval(poll, POLL_MS);
+        });
+
+        /**
+         * Accès serveur
+         */
+        function hubId() {
+            try { return localStorage.getItem('snck_db_id') || ''; } catch { return ''; }
+        }
+
+        async function callApi(url, opts) {
+            const r = await fetch(url, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opts || {}));
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) { const e = new Error(d.error || ('Erreur ' + r.status)); e.status = r.status; throw e; }
+            return d;
+        }
+
+        function hubAsk(type) {
+            if (window.parent !== window) window.parent.postMessage({ type }, '*');
+            else showToast('Ouvre Keyrposte depuis le portail pour te connecter.', 'warning');
+        }
+
+        function setStaffError(msg) {
+            const t = document.getElementById('login-error-text');
+            if (t) t.textContent = msg;
+        }
+
+        function applyState(d) {
+            activeParcels = Array.isArray(d.active) ? d.active : [];
+            historyParcels = Array.isArray(d.history) ? d.history : [];
+            updateCounts();
+        }
+
+        // Charge colis + historique si l'accès équipe est valide, sinon repasse en mode invité.
+        async function refreshStaff(manual) {
+            const id = hubId();
+            if (!id) {
+                isAdminAuthenticated = false;
+                setStaffError('Connecte-toi au portail (rôle Admin ou Gestion) ou saisis le code de synchronisation.');
+            } else {
+                try {
+                    applyState(await callApi(API + '?id=' + encodeURIComponent(id)));
+                    isAdminAuthenticated = true;
+                    if (manual) showToast('Colis actualisés.', 'info');
+                } catch (e) {
+                    isAdminAuthenticated = false;
+                    activeParcels = []; historyParcels = [];
+                    setStaffError(e.message);
+                }
+            }
+            updateAuthUI();
+        }
+
+        // Actualisation périodique (invité : colis consulté ; équipe : listes), sans écraser une écriture en cours.
+        let pending = 0;
+        async function poll() {
+            if (document.hidden || pending) return;
+            if (isAdminAuthenticated) await refreshStaff(false);
+            if (currentGuestSearchedId) displayGuestParcel(currentGuestSearchedId, false);
+        }
+
+        // Écritures sérialisées : chaque action part dans l'ordre, la dernière réponse du serveur fait foi.
+        let queue = Promise.resolve();
+        function send(payload) {
+            pending++;
+            const run = () => callApi(API + '?id=' + encodeURIComponent(hubId()), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const p = queue.then(run, run);
+            queue = p.catch(() => {});
+            return p.then(d => { if (pending <= 1) applyState(d); return d; }) // réponses intermédiaires ignorées : seule la dernière fait foi
+                .catch(async e => {
+                    showToast(e.message, 'warning');
+                    if (e.status === 401 || e.status === 403) isAdminAuthenticated = false;
+                    try { applyState(await callApi(API + '?id=' + encodeURIComponent(hubId()))); } catch {}
+                    updateAuthUI();
+                    throw e;
+                })
+                .finally(() => { pending--; });
+        }
+
+        function saveParcel(parcel) { return send({ action: 'save', parcel }).catch(() => {}); }
+
+        function updateCounts() {
+            document.getElementById('badge-active-count').textContent = activeParcels.length;
+            document.getElementById('badge-history-count').textContent = historyParcels.length;
+        }
+
+        function randomInt(max) {
+            const a = new Uint32Array(1);
+            do { crypto.getRandomValues(a); } while (a[0] >= 4294967296 - (4294967296 % max));
+            return a[0] % max;
+        }
+
+        /**
+         * Génération d'un numéro de suivi : EXACTEMENT 10 caractères MAJUSCULES (A-Z) et CHIFFRES (0-9)
+         */
+        function generateTrackingNumber() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result;
+            do {
+                result = '';
+                for (let i = 0; i < 10; i++) result += chars.charAt(randomInt(chars.length));
+            } while (activeParcels.some(p => p.id === result) || historyParcels.some(p => p.id === result));
+            return result;
+        }
+
+        /**
+         * Génération automatique du code secret (6 chiffres)
+         */
+        function generateSecretCode() {
+            return String(100000 + randomInt(900000));
+        }
+
+        function refreshCreateCodes() {
+            document.getElementById('create-id').value = generateTrackingNumber();
+            document.getElementById('create-secret').value = generateSecretCode();
+        }
+
+        /**
+         * Formatage de l'heure actuelle : JJ/MM/AAAA à HH:MM
+         */
+        function getNowFormatted() {
+            const now = new Date();
+            const d = now.toLocaleDateString('fr-FR');
+            const t = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            return `${d} à ${t}`;
+        }
+
+        function formatDateFr(isoDate) {
+            if (!isoDate) return '';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        // =====================================================================
+        // NAVIGATION & AUTHENTIFICATION KEYRPOSTE
+        // =====================================================================
+
+        function switchMainTab(tab) {
+            const secGuest = document.getElementById('section-guest');
+            const secAdmin = document.getElementById('section-admin');
+            const btnGuest = document.getElementById('nav-guest-btn');
+            const btnAdmin = document.getElementById('nav-admin-btn');
+
+            if (tab === 'guest') {
+                secGuest.classList.remove('hidden');
+                secAdmin.classList.add('hidden');
+                btnGuest.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-brand-600 text-white shadow-sm';
+                btnAdmin.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white';
+            } else {
+                secGuest.classList.add('hidden');
+                secAdmin.classList.remove('hidden');
+                btnAdmin.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-brand-600 text-white shadow-sm';
+                btnGuest.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white';
+                updateAuthUI();
+                refreshStaff(false);
+            }
+            lucide.createIcons();
+        }
+
+        function updateAuthUI() {
+            const loginBox = document.getElementById('admin-login-box');
+            const dashboard = document.getElementById('admin-dashboard');
+            const navIcon = document.getElementById('nav-admin-icon');
+
+            if (isAdminAuthenticated) {
+                loginBox.classList.add('hidden');
+                dashboard.classList.remove('hidden');
+                navIcon.setAttribute('data-lucide', 'unlock');
+                document.getElementById('staff-label').textContent = hubId() === '_session_' ? 'session du portail' : 'code de synchronisation';
+                updateCounts();
+                renderActiveParcels();
+                renderHistoryParcels();
+            } else {
+                loginBox.classList.remove('hidden');
+                dashboard.classList.add('hidden');
+                navIcon.setAttribute('data-lucide', 'lock');
+            }
+            lucide.createIcons();
+        }
+
+        function switchAdminSubTab(subtab) {
+            const viewActive = document.getElementById('admin-subview-active');
+            const viewHistory = document.getElementById('admin-subview-history');
+            const btnActive = document.getElementById('subtab-active-btn');
+            const btnHistory = document.getElementById('subtab-history-btn');
+
+            if (subtab === 'active') {
+                viewActive.classList.remove('hidden');
+                viewHistory.classList.add('hidden');
+                btnActive.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-brand-700 shadow-sm flex items-center gap-1.5';
+                btnHistory.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+                renderActiveParcels();
+            } else {
+                viewActive.classList.add('hidden');
+                viewHistory.classList.remove('hidden');
+                btnHistory.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-brand-700 shadow-sm flex items-center gap-1.5';
+                btnActive.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+                renderHistoryParcels();
+            }
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // PARTIE INVITÉ : RECHERCHE & BARRE DE PROGRESSION VIOLETTE
+        // =====================================================================
+
+        function toggleGuestClearBtn() {
+            const val = document.getElementById('guest-search-input').value;
+            const btn = document.getElementById('guest-clear-btn');
+            btn.classList.toggle('hidden', val.length === 0);
+        }
+
+        function resetGuestSearch() {
+            currentGuestSearchedId = null;
+            document.getElementById('guest-search-input').value = '';
+            toggleGuestClearBtn();
+            document.getElementById('guest-state-empty').classList.remove('hidden');
+            document.getElementById('guest-state-notfound').classList.add('hidden');
+            document.getElementById('guest-state-result').classList.add('hidden');
+        }
+
+        function handleGuestSearch(e) {
+            e.preventDefault();
+            const code = document.getElementById('guest-search-input').value.trim().toUpperCase();
+            if (!code) return;
+            displayGuestParcel(code, true);
+        }
+
+        async function displayGuestParcel(code, showMissingError = true) {
+            currentGuestSearchedId = code;
+            const emptyBox = document.getElementById('guest-state-empty');
+            const notFoundBox = document.getElementById('guest-state-notfound');
+            const resultBox = document.getElementById('guest-state-result');
+
+            emptyBox.classList.add('hidden');
+
+            // Uniquement les colis en circulation (une fois archivé, le numéro ne fonctionne plus)
+            let parcel = null;
+            try {
+                parcel = await callApi(API + '?track=' + encodeURIComponent(code));
+            } catch (e) {
+                if (e.status !== 404) {
+                    if (showMissingError) showToast(e.message, 'warning');
+                    return; // erreur réseau / limite : on garde l'affichage actuel
+                }
+            }
+            if (currentGuestSearchedId !== code) return; // recherche remplacée entre-temps
+
+            if (!parcel) {
+                resultBox.classList.add('hidden');
+                // (aussi affiché si le colis est archivé pendant la consultation)
+                notFoundBox.classList.remove('hidden');
+                document.getElementById('guest-notfound-code').textContent = code;
+                lucide.createIcons();
+                return;
+            }
+
+            notFoundBox.classList.add('hidden');
+            resultBox.classList.remove('hidden');
+
+            // Informations générales autorisées
+            document.getElementById('g-id').textContent = parcel.id;
+            document.getElementById('g-recipient').textContent = `${parcel.firstName} ${parcel.lastName}`;
+            document.getElementById('g-content').textContent = parcel.content;
+
+            // Statut global (Livré si étape 6 cochée)
+            const isDeliveredStep = parcel.steps[5] && parcel.steps[5].completed;
+            const badgeContainer = document.getElementById('g-status-badge');
+            if (isDeliveredStep) {
+                badgeContainer.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i> Livré
+                    </span>`;
+            } else if (parcel.disruption && parcel.disruption.trim() !== '') {
+                badgeContainer.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i> Perturbation
+                    </span>`;
+            } else {
+                badgeContainer.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-extrabold bg-brand-100 text-brand-800 border border-brand-200">
+                        <i data-lucide="truck" class="w-4 h-4"></i> En transit
+                    </span>`;
+            }
+
+            // Bannière Perturbation
+            const disruptionBanner = document.getElementById('g-disruption-banner');
+            if (parcel.disruption && parcel.disruption.trim() !== '') {
+                disruptionBanner.classList.remove('hidden');
+                document.getElementById('g-disruption-text').textContent = parcel.disruption;
+            } else {
+                disruptionBanner.classList.add('hidden');
+            }
+
+            // Date et tranche horaire de livraison estimée
+            const estContainer = document.getElementById('g-estimated-delivery');
+            if (parcel.estimatedDate || parcel.estimatedSlot) {
+                const dateStr = parcel.estimatedDate ? formatDateFr(parcel.estimatedDate) : 'Date à confirmer';
+                const slotStr = parcel.estimatedSlot ? parcel.estimatedSlot : '';
+                estContainer.innerHTML = `
+                    <p class="text-base font-extrabold text-slate-900">${escapeHtml(dateStr)}</p>
+                    ${slotStr ? `<p class="text-xs font-semibold text-brand-600 mt-0.5">Créneau : ${escapeHtml(slotStr)}</p>` : ''}
+                `;
+            } else {
+                estContainer.innerHTML = `<p class="text-sm text-slate-400 italic">Non communiquée pour le moment</p>`;
+            }
+
+            // Construction de la frise chronologique ------[O]------[O]------
+            renderGuestTimeline(parcel.steps);
+            lucide.createIcons();
+        }
+
+        /**
+         * Génère la frise horizontale ------()------()------
+         * Blanc par défaut, passe au VIOLET (#7c3aed) lorsque l'étape est cochée ("étape finie").
+         * Affiche le nom de l'étape sous le rond, puis la date/heure uniquement si cochée.
+         */
+        function renderGuestTimeline(steps) {
+            const container = document.getElementById('g-timeline-container');
+
+            let html = `<div class="grid grid-cols-6 items-start">`;
+
+            steps.forEach((step, idx) => {
+                const isDone = step.completed;
+                const isFirst = idx === 0;
+                const isLast = idx === steps.length - 1;
+
+                // Trait de gauche : passe en violet si CETTE étape est finie
+                const leftLineClass = isDone ? 'bg-brand-600' : 'bg-slate-200';
+                // Trait de droite : passe en violet si l'étape SUIVANTE est finie
+                const nextDone = !isLast && steps[idx + 1].completed;
+                const rightLineClass = nextDone ? 'bg-brand-600' : 'bg-slate-200';
+
+                // Rond : blanc avec bordure grise si non fini -> violet avec coche blanche si fini
+                const circleClass = isDone
+                    ? 'bg-brand-600 border-brand-600 text-white shadow-md shadow-brand-200'
+                    : 'bg-white border-slate-300 text-transparent';
+
+                html += `
+                    <div class="flex flex-col items-center text-center relative">
+                        <!-- Ligne + Rond -->
+                        <div class="w-full flex items-center">
+                            <!-- Segment gauche -->
+                            <div class="h-1.5 flex-1 ${isFirst ? 'bg-transparent' : leftLineClass} transition-colors duration-300"></div>
+                            
+                            <!-- Rond de l'étape -->
+                            <div class="w-8 h-8 rounded-full border-[3px] ${circleClass} flex items-center justify-center shrink-0 z-10 transition-all duration-300">
+                                <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                            </div>
+
+                            <!-- Segment droit -->
+                            <div class="h-1.5 flex-1 ${isLast ? 'bg-transparent' : rightLineClass} transition-colors duration-300"></div>
+                        </div>
+
+                        <!-- Libellé de l'étape sous le rond -->
+                        <p class="mt-3 px-1.5 text-[11px] leading-snug ${isDone ? 'font-bold text-slate-900' : 'font-medium text-slate-400'}">
+                            ${escapeHtml(TRACKING_STEPS_LABELS[idx])}
+                        </p>
+
+                        <!-- Date/heure sous le nom de l'étape (UNIQUEMENT si cochée) -->
+                        ${isDone && step.timestamp ? `
+                            <span class="mt-1.5 inline-block text-[10px] font-semibold text-brand-700 bg-brand-50 border border-brand-100 px-2 py-0.5 rounded-md">
+                                ${escapeHtml(step.timestamp)}
+                            </span>
+                        ` : ''}
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        // =====================================================================
+        // PARTIE KEYRPOSTE : CRÉATION, LISTE & MODIFICATION INFOS
+        // =====================================================================
+
+        function handleCreateParcel(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('create-id').value.trim().toUpperCase();
+            const secretCode = document.getElementById('create-secret').value.trim();
+            const lastName = document.getElementById('create-lastname').value.trim();
+            const firstName = document.getElementById('create-firstname').value.trim();
+            const phone = document.getElementById('create-phone').value.trim();
+            const email = document.getElementById('create-email').value.trim();
+            const content = document.getElementById('create-content').value.trim();
+
+            const now = getNowFormatted();
+
+            const newParcel = {
+                id,
+                secretCode,
+                lastName,
+                firstName,
+                phone,
+                email,
+                content,
+                disruption: '',
+                estimatedDate: '',
+                estimatedSlot: '',
+                steps: TRACKING_STEPS_LABELS.map(() => ({ completed: false, timestamp: '' })),
+                createdAt: now
+            };
+
+            const form = e.target;
+            send({ action: 'create', parcel: newParcel }).then(() => {
+                renderActiveParcels();
+                form.reset();
+                refreshCreateCodes();
+                showToast(`Colis ${id} créé avec succès !`, 'success');
+            }).catch(() => refreshCreateCodes());
+        }
+
+        function renderActiveParcels() {
+            const container = document.getElementById('admin-active-list');
+            if (!container) return;
+
+            const query = (document.getElementById('admin-search-active')?.value || '').toLowerCase().trim();
+
+            const filtered = activeParcels.filter(p =>
+                [p.id, p.lastName, p.firstName, p.phone, p.email, p.content].some(v => String(v || '').toLowerCase().includes(query))
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                        <p class="text-sm font-semibold text-slate-500">Aucun colis en circulation pour le moment.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => {
+                const isDelivered = p.steps[5] && p.steps[5].completed;
+                const completedCount = p.steps.filter(s => s.completed).length;
+
+                return `
+                    <div class="bg-slate-50/70 hover:bg-white rounded-2xl border border-slate-200 p-5 transition shadow-sm">
+                        <div class="flex flex-col sm:flex-row justify-between gap-4">
+                            <!-- Colonne infos -->
+                            <div class="space-y-2.5 flex-grow">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-mono font-black text-sm bg-slate-900 text-white px-3 py-1 rounded-lg tracking-widest">
+                                        ${escapeHtml(p.id)}
+                                    </span>
+                                    <span class="font-mono text-xs font-bold bg-brand-100 text-brand-800 px-2.5 py-1 rounded-lg flex items-center gap-1" title="Code secret généré">
+                                        <i data-lucide="key-round" class="w-3 h-3"></i> Secret : ${escapeHtml(p.secretCode)}
+                                    </span>
+
+                                    <!-- Badge Livré ou Non -->
+                                    ${isDelivered
+                                        ? `<span class="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">✅ Livré (${completedCount}/6)</span>`
+                                        : `<span class="text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">🚚 En cours (${completedCount}/6)</span>`
+                                    }
+                                </div>
+
+                                <div>
+                                    <p class="font-extrabold text-slate-900 text-base">${escapeHtml(p.firstName)} ${escapeHtml(p.lastName)}</p>
+                                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-0.5">
+                                        <span class="flex items-center gap-1"><i data-lucide="phone" class="w-3 h-3"></i> ${escapeHtml(p.phone)}</span>
+                                        <span class="flex items-center gap-1"><i data-lucide="mail" class="w-3 h-3"></i> ${escapeHtml(p.email)}</span>
+                                    </div>
+                                </div>
+
+                                <p class="text-xs text-slate-700 bg-white p-2.5 rounded-xl border border-slate-200/80">
+                                    <span class="font-bold text-slate-400 uppercase text-[10px] block">Contenu :</span>
+                                    ${escapeHtml(p.content)}
+                                </p>
+
+                                ${p.disruption ? `
+                                    <div class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                                        <span>Perturbation : ${escapeHtml(p.disruption)}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <!-- Colonne Boutons d'action (Modifier au-dessus, Suivi du colis en dessous) -->
+                            <div class="flex sm:flex-col justify-end sm:justify-center gap-2 shrink-0 sm:w-48">
+                                <button type="button" onclick="openEditInfoModal('${escapeHtml(p.id)}')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                    <span>Modifier les informations</span>
+                                </button>
+
+                                <!-- Bouton "Suivi du colis" juste en dessous -->
+                                <button type="button" onclick="openTrackingManagerModal('${escapeHtml(p.id)}')" class="w-full px-3.5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="route" class="w-3.5 h-3.5"></i>
+                                    <span>Suivi du colis</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderHistoryParcels() {
+            const container = document.getElementById('admin-history-list');
+            if (!container) return;
+
+            const query = (document.getElementById('admin-search-history')?.value || '').toLowerCase().trim();
+            const filtered = historyParcels.filter(p =>
+                [p.id, p.lastName, p.firstName, p.content].some(v => String(v || '').toLowerCase().includes(query))
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="md:col-span-2 text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                        <p class="text-sm font-semibold text-slate-500">Aucun colis archivé dans l'historique.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => `
+                <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-mono font-bold text-xs bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg line-through">
+                            ${escapeHtml(p.id)}
+                        </span>
+                        <span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                            Livré & Archivé
+                        </span>
+                    </div>
+                    <p class="font-bold text-slate-900 text-sm">${escapeHtml(p.firstName)} ${escapeHtml(p.lastName)}</p>
+                    <p class="text-xs text-slate-600">${escapeHtml(p.content)}</p>
+                    <p class="text-[11px] text-slate-400 pt-1 border-t border-slate-200/80">
+                        Clôturé le : <strong class="text-slate-600">${escapeHtml(p.archivedAt || '')}</strong>
+                    </p>
+                </div>
+            `).join('');
+        }
+
+        // Modale Modification Informations
+        function openEditInfoModal(id) {
+            const parcel = activeParcels.find(p => p.id === id);
+            if (!parcel) return;
+
+            document.getElementById('edit-parcel-id').value = parcel.id;
+            document.getElementById('edit-lastname').value = parcel.lastName;
+            document.getElementById('edit-firstname').value = parcel.firstName;
+            document.getElementById('edit-phone').value = parcel.phone;
+            document.getElementById('edit-email').value = parcel.email;
+            document.getElementById('edit-content').value = parcel.content;
+
+            document.getElementById('modal-edit-info').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function saveEditedInfo(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-parcel-id').value;
+            const parcel = activeParcels.find(p => p.id === id);
+            if (!parcel) return;
+
+            parcel.lastName = document.getElementById('edit-lastname').value.trim();
+            parcel.firstName = document.getElementById('edit-firstname').value.trim();
+            parcel.phone = document.getElementById('edit-phone').value.trim();
+            parcel.email = document.getElementById('edit-email').value.trim();
+            parcel.content = document.getElementById('edit-content').value.trim();
+
+            renderActiveParcels();
+            closeModal('modal-edit-info');
+            saveParcel(parcel).then(() => { renderActiveParcels(); showToast('Informations mises à jour.', 'success'); });
+        }
+
+        // =====================================================================
+        // MODALE "SUIVI DU COLIS" (4 SECTIONS)
+        // =====================================================================
+
+        function openTrackingManagerModal(id) {
+            const parcel = activeParcels.find(p => p.id === id);
+            if (!parcel) return;
+
+            document.getElementById('tm-hidden-id').value = parcel.id;
+            document.getElementById('tm-parcel-id').textContent = parcel.id;
+            document.getElementById('tm-recipient-subtitle').textContent = `Destinataire : ${parcel.firstName} ${parcel.lastName}`;
+            document.getElementById('tm-secret-hint').textContent = parcel.secretCode;
+
+            // Section 2 : Perturbation
+            document.getElementById('tm-disruption-input').value = parcel.disruption || '';
+
+            // Section 3 : Date et tranche horaire estimée
+            document.getElementById('tm-est-date').value = parcel.estimatedDate || '';
+            document.getElementById('tm-est-slot').value = parcel.estimatedSlot || '';
+
+            // Section 1 : Les 6 étapes
+            renderTrackingStepsEditor(parcel);
+
+            document.getElementById('modal-tracking-manager').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderTrackingStepsEditor(parcel) {
+            const container = document.getElementById('tm-steps-list');
+            container.innerHTML = parcel.steps.map((step, idx) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl border ${step.completed ? 'border-brand-300 bg-brand-50/30' : 'border-slate-200'}">
+                    <label class="flex items-center gap-3 cursor-pointer select-none">
+                        <input 
+                            type="checkbox" 
+                            ${step.completed ? 'checked' : ''} 
+                            onchange="toggleParcelStep('${escapeHtml(parcel.id)}', ${idx}, this.checked)"
+                            class="w-5 h-5 rounded accent-brand-600 cursor-pointer"
+                        >
+                        <span class="text-sm ${step.completed ? 'font-bold text-slate-900' : 'font-medium text-slate-600'}">
+                            ${escapeHtml(TRACKING_STEPS_LABELS[idx])}
+                        </span>
+                    </label>
+
+                    <div class="flex items-center gap-2 pl-8 sm:pl-0">
+                        ${step.completed ? `
+                            <input 
+                                type="text" 
+                                value="${escapeHtml(step.timestamp)}" 
+                                onchange="updateStepTimestamp('${escapeHtml(parcel.id)}', ${idx}, this.value)"
+                                class="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-lg w-40 text-center focus:outline-none focus:ring-2 focus:ring-brand-500"
+                                title="Modifier l'horodatage si nécessaire"
+                            >
+                        ` : `<span class="text-[11px] text-slate-400 italic">Non validée</span>`}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleParcelStep(id, stepIndex, isChecked) {
+            const parcel = activeParcels.find(p => p.id === id);
+            if (!parcel) return;
+
+            parcel.steps[stepIndex].completed = isChecked;
+            parcel.steps[stepIndex].timestamp = isChecked ? getNowFormatted() : '';
+
+            renderTrackingStepsEditor(parcel);
+            renderActiveParcels();
+            saveParcel(parcel);
+            showToast(isChecked ? `Étape "${TRACKING_STEPS_LABELS[stepIndex]}" validée.` : 'Étape décochée.', 'info');
+        }
+
+        function updateStepTimestamp(id, stepIndex, newTimestamp) {
+            const parcel = activeParcels.find(p => p.id === id);
+            if (!parcel) return;
+            parcel.steps[stepIndex].timestamp = newTimestamp.trim();
+            saveParcel(parcel);
+            showToast('Date/heure mise à jour.', 'success');
+        }
+
+        // Section 2 : Perturbations
+        function setQuickDisruption(text) {
+            document.getElementById('tm-disruption-input').value = text;
+            saveDisruption();
+        }
+
+        function saveDisruption() {
+            const id = document.getElementById('tm-hidden-id').value;
+            const parcel = activeParcels.find(p => p.id === id);
+            if (!parcel) return;
+
+            parcel.disruption = document.getElementById('tm-disruption-input').value.trim();
+            renderActiveParcels();
+            saveParcel(parcel);
+            showToast(parcel.disruption ? 'Perturbation enregistrée sur le colis.' : 'Perturbation supprimée.', 'info');
+        }
+
+        function clearDisruption() {
+            document.getElementById('tm-disruption-input').value = '';
+            saveDisruption();
+        }
+
+        // Section 3 : Date de livraison estimée
+        function saveEstimatedDelivery() {
+            const id = document.getElementById('tm-hidden-id').value;
+            const parcel = activeParcels.find(p => p.id === id);
+            if (!parcel) return;
+
+            parcel.estimatedDate = document.getElementById('tm-est-date').value;
+            parcel.estimatedSlot = document.getElementById('tm-est-slot').value.trim();
+
+            saveParcel(parcel);
+            showToast('Date et tranche horaire de livraison enregistrées.', 'success');
+        }
+
+        // Section 4 : "Ce colis est livré" -> Confirmation Code Secret -> Historique
+        function openArchiveConfirmModal() {
+            const id = document.getElementById('tm-hidden-id').value;
+            document.getElementById('confirm-parcel-id').textContent = id;
+            document.getElementById('confirm-secret-input').value = '';
+            document.getElementById('secret-error-box').classList.add('hidden');
+            document.getElementById('modal-secret-confirm').classList.remove('hidden');
+            setTimeout(() => document.getElementById('confirm-secret-input').focus(), 100);
+            lucide.createIcons();
+        }
+
+        function confirmArchiveWithSecret(e) {
+            e.preventDefault();
+            const id = document.getElementById('tm-hidden-id').value;
+            const enteredCode = document.getElementById('confirm-secret-input').value.trim().toUpperCase();
+            const parcelIndex = activeParcels.findIndex(p => p.id === id);
+
+            if (parcelIndex === -1) return;
+
+            send({ action: 'archive', id, secret: enteredCode, now: getNowFormatted() }).then(() => {
+                renderActiveParcels();
+                renderHistoryParcels();
+                closeModal('modal-secret-confirm');
+                closeModal('modal-tracking-manager');
+                showToast(`Colis ${id} validé, déplacé dans l'historique et numéro désactivé !`, 'success');
+            }).catch(err => {
+                if (err.status === 403 && /secret/i.test(err.message)) document.getElementById('secret-error-box').classList.remove('hidden');
+            });
+        }
+
+        // =====================================================================
+        // UTILITAIRES GÉNÉRAUX
+        // =====================================================================
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function copyText(text) {
+            const el = document.createElement('textarea');
+            el.value = text;
+            el.style.position = 'fixed';
+            el.style.opacity = '0';
+            document.body.appendChild(el);
+            el.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Copié : ${text}`, 'info');
+            } catch {}
+            document.body.removeChild(el);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const borderColors = {
+                success: 'border-emerald-500',
+                info: 'border-brand-500',
+                warning: 'border-amber-500'
+            };
+
+            toast.className = `pointer-events-auto bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border-l-4 ${borderColors[type] || borderColors.info} text-xs font-semibold flex items-center gap-2.5 animate-fade-up`;
+            toast.innerHTML = `
+                <i data-lucide="bell" class="w-4 h-4 text-brand-400 shrink-0"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
