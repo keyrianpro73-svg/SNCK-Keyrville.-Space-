@@ -267,18 +267,18 @@
                 </div>
 
                 <div class="p-8 space-y-4">
-                    <div id="login-error-msg" class="bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold px-4 py-3 rounded-xl flex items-start gap-2">
-                        <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
-                        <span id="login-error-text">Connecte-toi au portail (rôle Admin ou Gestion) ou saisis le code de synchronisation.</span>
+                    <div id="login-error-msg" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-4 py-3 rounded-xl flex items-start gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                        <span id="login-error-text"></span>
                     </div>
-                    <button type="button" onclick="hubAsk('hub-login')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
-                        <i data-lucide="log-in" class="w-4 h-4"></i>
-                        <span>Se connecter au portail</span>
-                    </button>
-                    <button type="button" onclick="hubAsk('hub-open-sync')" class="w-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                        <span>Saisir le code de synchronisation</span>
-                    </button>
+                    <form onsubmit="handleLogin(event)" class="space-y-3">
+                        <input type="text" id="login-username" required maxlength="32" autocomplete="username" placeholder="Identifiant" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                        <input type="password" id="login-password" required maxlength="200" autocomplete="current-password" placeholder="Mot de passe" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                        <button type="submit" id="login-submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i data-lucide="log-in" class="w-4 h-4"></i>
+                            <span id="login-submit-label">Se connecter</span>
+                        </button>
+                    </form>
                 </div>
             </div>
 
@@ -289,7 +289,7 @@
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:px-6 flex flex-wrap justify-between items-center gap-4 shadow-sm">
                     <div class="flex items-center gap-3">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span class="text-sm font-bold text-slate-800">Accès Keyrposte : <span class="text-brand-700" id="staff-label">équipe</span></span>
+                        <span class="text-sm font-bold text-slate-800">Connecté : <span class="text-brand-700" id="staff-label"></span></span>
                     </div>
 
                     <div class="flex items-center gap-3">
@@ -305,12 +305,31 @@
                                 <span>Historique</span>
                                 <span id="badge-history-count" class="ml-1 bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full text-xs">0</span>
                             </button>
+                            <button id="subtab-api-btn" onclick="switchAdminSubTab('api')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                                <i data-lucide="code-2" class="w-4 h-4"></i>
+                                <span>API</span>
+                            </button>
                         </div>
 
+                        <button onclick="handleLogout()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 text-xs font-bold transition flex items-center gap-1.5" title="Se déconnecter">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Déconnexion</span>
+                        </button>
                         <button onclick="refreshStaff(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 text-xs font-bold transition flex items-center gap-1.5" title="Actualiser les colis">
                             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                             <span class="hidden sm:inline">Actualiser</span>
                         </button>
+                    </div>
+                </div>
+
+                <!-- VUE API : code de lecture -->
+                <div id="admin-subview-api" class="hidden max-w-3xl mx-auto w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
+                    <h2 class="font-extrabold text-lg text-slate-900 flex items-center gap-2"><i data-lucide="code-2" class="w-5 h-5 text-brand-600"></i> Lire l’API Keyrposte</h2>
+                    <p class="text-sm text-slate-600">Clé API : <code id="api-key-show" class="font-mono font-bold bg-slate-100 px-2 py-0.5 rounded"></code> — <span id="api-mode" class="font-semibold"></span></p>
+                    <div id="api-snippets" class="space-y-4"></div>
+                    <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+                        <button onclick="testApi()" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm flex items-center gap-2"><i data-lucide="play" class="w-4 h-4"></i> Tester la lecture</button>
+                        <span id="api-test-result" class="text-sm font-semibold text-slate-600"></span>
                     </div>
                 </div>
 
@@ -670,9 +689,8 @@
     <!-- SCRIPT LOGIQUE MÉTIER KEYRPOSTE                                       -->
     <!-- ===================================================================== -->
     <script>
-        // Les données sont centralisées côté serveur (/api/keyrposte), partagées avec le hub.
-        // Accès équipe : session du portail (Admin / Gestion) ou code de synchronisation,
-        // transmis par le hub dans localStorage.snck_db_id. Aucun identifiant n'est stocké ici.
+        // Les données sont centralisées côté serveur (/api/keyrposte).
+        // Accès équipe : comptes individuels propres à Keyrposte (cookie de session HttpOnly).
         const API = '/api/keyrposte';
         const POLL_MS = 20000;
 
@@ -708,10 +726,6 @@
         /**
          * Accès serveur
          */
-        function hubId() {
-            try { return localStorage.getItem('snck_db_id') || ''; } catch { return ''; }
-        }
-
         async function callApi(url, opts) {
             const r = await fetch(url, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opts || {}));
             const d = await r.json().catch(() => ({}));
@@ -719,14 +733,10 @@
             return d;
         }
 
-        function hubAsk(type) {
-            if (window.parent !== window) window.parent.postMessage({ type }, '*');
-            else showToast('Ouvre Keyrposte depuis le portail pour te connecter.', 'warning');
-        }
-
         function setStaffError(msg) {
-            const t = document.getElementById('login-error-text');
-            if (t) t.textContent = msg;
+            const box = document.getElementById('login-error-msg');
+            document.getElementById('login-error-text').textContent = msg || '';
+            box.classList.toggle('hidden', !msg);
         }
 
         function applyState(d) {
@@ -735,24 +745,78 @@
             updateCounts();
         }
 
-        // Charge colis + historique si l'accès équipe est valide, sinon repasse en mode invité.
+        let me = null, apiKey = '', apiWrite = false;
+
+        // Vérifie le compte connecté, puis charge colis + historique ; sinon repasse en mode invité.
         async function refreshStaff(manual) {
-            const id = hubId();
-            if (!id) {
-                isAdminAuthenticated = false;
-                setStaffError('Connecte-toi au portail (rôle Admin ou Gestion) ou saisis le code de synchronisation.');
-            } else {
-                try {
-                    applyState(await callApi(API + '?id=' + encodeURIComponent(id)));
+            try {
+                const r = await callApi(API + '?action=me');
+                me = r.me; apiKey = r.apiKey || ''; apiWrite = !!r.apiWrite;
+                if (me) {
+                    applyState(await callApi(API));
                     isAdminAuthenticated = true;
                     if (manual) showToast('Colis actualisés.', 'info');
-                } catch (e) {
+                } else {
                     isAdminAuthenticated = false;
                     activeParcels = []; historyParcels = [];
-                    setStaffError(e.message);
                 }
+            } catch (e) {
+                isAdminAuthenticated = false;
+                if (manual) showToast(e.message, 'warning');
             }
             updateAuthUI();
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            setStaffError('');
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            try {
+                await callApi(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', username, password }) });
+                document.getElementById('login-password').value = '';
+                await refreshStaff(false);
+            } catch (err) { setStaffError(err.message); }
+        }
+
+        async function handleLogout() {
+            try { await callApi(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }); } catch {}
+            await refreshStaff(false);
+        }
+
+        // ----- Code de lecture de l'API (espace privé) -----
+        function renderApi() {
+            const base = location.origin + '/api/keyrposte';
+            const snippets = [
+                ['JavaScript (une ligne)', `fetch("${base}?key=${apiKey}").then(r => r.json()).then(console.log)`],
+                ['JavaScript (clé en en-tête)', `fetch("${base}", { headers: { "X-API-Key": "${apiKey}" } })\n  .then(r => r.json())\n  .then(d => console.log(d.active, d.history))`],
+                ['curl', `curl -H "X-API-Key: ${apiKey}" "${base}"`],
+                ['Python', `import requests\nd = requests.get("${base}", headers={"X-API-Key": "${apiKey}"}).json()\nprint(len(d["active"]), "colis en circulation")`],
+                ['Suivi public d\u2019un colis (sans clé)', `fetch("${base}?track=NUMERO_DE_SUIVI").then(r => r.json())`]
+            ];
+            document.getElementById('api-key-show').textContent = apiKey;
+            document.getElementById('api-mode').textContent = apiWrite ? 'lecture et écriture' : 'lecture seule';
+            document.getElementById('api-snippets').innerHTML = snippets.map((x, i) => `
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">${escapeHtml(x[0])}</span>
+                        <button onclick="copyApiSnippet(${i})" class="text-xs font-bold text-brand-700 hover:underline">Copier</button>
+                    </div>
+                    <pre class="bg-slate-900 text-slate-100 text-xs rounded-xl p-4 overflow-x-auto"><code>${escapeHtml(x[1])}</code></pre>
+                </div>`).join('');
+            window._apiSnippets = snippets.map(x => x[1]);
+        }
+        function copyApiSnippet(i) {
+            const t = window._apiSnippets[i];
+            (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => showToast('Code copié.', 'success'), () => showToast('Copie impossible : sélectionne le texte à la main.', 'warning'));
+        }
+        async function testApi() {
+            const out = document.getElementById('api-test-result');
+            out.textContent = 'Test en cours…';
+            try {
+                const d = await callApi(API + '?key=' + encodeURIComponent(apiKey), { credentials: 'omit' });
+                out.textContent = 'OK : ' + d.active.length + ' colis en circulation, ' + d.history.length + ' dans l\u2019historique.';
+            } catch (e) { out.textContent = 'Échec : ' + e.message; }
         }
 
         // Actualisation périodique (invité : colis consulté ; équipe : listes), sans écraser une écriture en cours.
@@ -767,14 +831,14 @@
         let queue = Promise.resolve();
         function send(payload) {
             pending++;
-            const run = () => callApi(API + '?id=' + encodeURIComponent(hubId()), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const run = () => callApi(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             const p = queue.then(run, run);
             queue = p.catch(() => {});
             return p.then(d => { if (pending <= 1) applyState(d); return d; }) // réponses intermédiaires ignorées : seule la dernière fait foi
                 .catch(async e => {
                     showToast(e.message, 'warning');
                     if (e.status === 401 || e.status === 403) isAdminAuthenticated = false;
-                    try { applyState(await callApi(API + '?id=' + encodeURIComponent(hubId()))); } catch {}
+                    try { applyState(await callApi(API)); } catch {}
                     updateAuthUI();
                     throw e;
                 })
@@ -871,7 +935,7 @@
                 loginBox.classList.add('hidden');
                 dashboard.classList.remove('hidden');
                 navIcon.setAttribute('data-lucide', 'unlock');
-                document.getElementById('staff-label').textContent = hubId() === '_session_' ? 'session du portail' : 'code de synchronisation';
+                document.getElementById('staff-label').textContent = me ? me.username + ' (administrateur)' : '';
                 updateCounts();
                 renderActiveParcels();
                 renderHistoryParcels();
@@ -884,24 +948,15 @@
         }
 
         function switchAdminSubTab(subtab) {
-            const viewActive = document.getElementById('admin-subview-active');
-            const viewHistory = document.getElementById('admin-subview-history');
-            const btnActive = document.getElementById('subtab-active-btn');
-            const btnHistory = document.getElementById('subtab-history-btn');
-
-            if (subtab === 'active') {
-                viewActive.classList.remove('hidden');
-                viewHistory.classList.add('hidden');
-                btnActive.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-brand-700 shadow-sm flex items-center gap-1.5';
-                btnHistory.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
-                renderActiveParcels();
-            } else {
-                viewActive.classList.add('hidden');
-                viewHistory.classList.remove('hidden');
-                btnHistory.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-brand-700 shadow-sm flex items-center gap-1.5';
-                btnActive.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
-                renderHistoryParcels();
-            }
+            const ON = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-brand-700 shadow-sm flex items-center gap-1.5';
+            const OFF = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+            ['active', 'history', 'api'].forEach(n => {
+                document.getElementById('admin-subview-' + n).classList.toggle('hidden', n !== subtab);
+                document.getElementById('subtab-' + n + '-btn').className = n === subtab ? ON : OFF;
+            });
+            if (subtab === 'active') renderActiveParcels();
+            else if (subtab === 'history') renderHistoryParcels();
+            else renderApi();
             lucide.createIcons();
         }
 
