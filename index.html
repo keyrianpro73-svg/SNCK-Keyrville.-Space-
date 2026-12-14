@@ -35,11 +35,11 @@ label{font-size:13px;color:var(--mut)}textarea{min-height:110px;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.acc{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;background:var(--bg)}
 .roles label{display:inline-flex;align-items:center;gap:5px;margin-right:12px;color:var(--tx)}.roles input{width:auto;margin:0}
 code{background:var(--card2);padding:4px 9px;border-radius:8px;font-size:13px;word-break:break-all}
-#f-sirius,#f-banque,#f-connect,#f-keyrvilimo,#f-keyrposte{flex:1;width:100%;border:0;min-height:calc(100dvh - var(--hdr))}
+#f-sirius,#f-banque,#f-connect,#f-keyrvilimo,#f-keyrposte,#f-kvmess{flex:1;width:100%;border:0;min-height:calc(100dvh - var(--hdr))}
 .gate{max-width:480px;margin:60px auto;text-align:center}
 #foot{text-align:center;color:var(--mut);opacity:.6;font-size:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px))}
 body.app #foot{display:none}
-#v-sirius:not(.hidden),#v-banque:not(.hidden),#v-connect:not(.hidden),#v-keyrvilimo:not(.hidden),#v-keyrposte:not(.hidden){display:flex;flex-direction:column;flex:1}
+#v-sirius:not(.hidden),#v-banque:not(.hidden),#v-connect:not(.hidden),#v-keyrvilimo:not(.hidden),#v-keyrposte:not(.hidden),#v-kvmess:not(.hidden){display:flex;flex-direction:column;flex:1}
 </style></head><body>
 <header id="hdr">
   <a class="brand" href="#presentation"><svg viewBox="0 0 24 24"><path d="M12 2.5 21 18H3z"/><path d="M12 21.5 3 6h18z"/></svg><span>SNCK &amp; Keyrville <b>Space</b></span></a>
@@ -71,6 +71,7 @@ body.app #foot{display:none}
     <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Banque KR</h3><p class="mut">Comptes, soldes et transactions en KR.</p><a class="btn" href="#banque">Ouvrir la Banque KR</a></div>
     <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Keyrvilimo</h3><p class="mut">Annonces immobilières : achat, location et paiement en KR.</p><a class="btn" href="#keyrvilimo">Ouvrir Keyrvilimo</a></div>
     <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Keyrposte</h3><p class="mut">Suivi et gestion des colis : numéro de suivi, étapes de livraison, perturbations.</p><a class="btn" href="#keyrposte">Ouvrir Keyrposte</a></div>
+    <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">KVMess@gerie</h3><p class="mut">Messagerie officielle de Keyrville : KV SMS, KV Mail, contacts et clés API.</p><a class="btn" href="#kvmess">Ouvrir KVMess@gerie</a></div>
   </div>
 </section>
 
@@ -86,7 +87,8 @@ body.app #foot{display:none}
   <h2>Keyrville</h2>
   <div class="grid"><div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Banque KR</h3><p class="mut">Comptes, soldes et transactions en KR.</p><a class="btn" href="#banque">Ouvrir la Banque KR</a></div>
     <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Keyrvilimo</h3><p class="mut">Annonces immobilières : achat, location et paiement en KR.</p><a class="btn" href="#keyrvilimo">Ouvrir Keyrvilimo</a></div>
-    <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Keyrposte</h3><p class="mut">Suivi et gestion des colis : numéro de suivi, étapes de livraison, perturbations.</p><a class="btn" href="#keyrposte">Ouvrir Keyrposte</a></div></div>
+    <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">Keyrposte</h3><p class="mut">Suivi et gestion des colis : numéro de suivi, étapes de livraison, perturbations.</p><a class="btn" href="#keyrposte">Ouvrir Keyrposte</a></div>
+    <div class="card"><span class="chip key">Keyrville</span><h3 style="margin-top:8px">KVMess@gerie</h3><p class="mut">Messagerie officielle de Keyrville : KV SMS, KV Mail, contacts et clés API.</p><a class="btn" href="#kvmess">Ouvrir KVMess@gerie</a></div></div>
   <div class="card" style="margin-top:16px"><p id="key-empty" style="margin:0">Cette page est en cours de création.</p><div id="key-sites" class="grid"></div></div>
 </section>
 
@@ -132,6 +134,10 @@ body.app #foot{display:none}
 <section id="v-keyrposte" class="view hidden">
   <iframe id="f-keyrposte" title="Keyrposte" class="hidden"></iframe>
 </section>
+
+<section id="v-kvmess" class="view hidden">
+  <iframe id="f-kvmess" title="KVMess@gerie" class="hidden"></iframe>
+</section>
 </main>
 <footer id="foot">V 1.0 (1/12/2026)</footer>
 
@@ -166,7 +172,7 @@ $('sync-ok').onclick=function(){
 $('sync-off').onclick=function(){localStorage.removeItem('snck_hub_code');applySync(true);say('sync-msg','Synchronisation par code désactivée.',true)};
 
 /* ---------- Navigation ---------- */
-var VIEWS=['presentation','annonces','liens','compte','parametres','contact','sirius','banque','connect','keyrvilimo','keyrposte'];
+var VIEWS=['presentation','annonces','liens','compte','parametres','contact','sirius','banque','connect','keyrvilimo','keyrposte','kvmess'];
 function currentView(){var v=(location.hash||'#presentation').slice(1);return VIEWS.indexOf(v)>-1?v:'presentation'}
 function loadSirius(){var g=$('sirius-gate'),f=$('f-sirius');
   if(!me){g.classList.remove('hidden');f.classList.add('hidden');f.removeAttribute('src');return}
@@ -175,14 +181,15 @@ function loadConnect(){var f=$('f-connect');f.classList.remove('hidden');if(!f.g
 function loadBanque(){var f=$('f-banque');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/banque'}
 function loadKeyrvilimo(){var f=$('f-keyrvilimo');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/keyrvilimo'}
 function loadKeyrposte(){var f=$('f-keyrposte');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/apps/keyrposte.html'}
+function loadKvmess(){var f=$('f-kvmess');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/kvmess'}
 function route(){var v=currentView();
   VIEWS.forEach(function(n){$('v-'+n).classList.toggle('hidden',n!==v)});
-  document.querySelectorAll('#nav a').forEach(function(a){a.classList.toggle('on',a.dataset.v===v||((v==='sirius'||v==='banque'||v==='connect'||v==='keyrvilimo'||v==='keyrposte')&&a.dataset.v==='liens'))});
-  var isApp=v==='sirius'||v==='banque'||v==='connect'||v==='keyrvilimo'||v==='keyrposte';document.body.classList.toggle('app',isApp);$('main').classList.toggle('full',isApp);
+  document.querySelectorAll('#nav a').forEach(function(a){a.classList.toggle('on',a.dataset.v===v||((v==='sirius'||v==='banque'||v==='connect'||v==='keyrvilimo'||v==='keyrposte'||v==='kvmess')&&a.dataset.v==='liens'))});
+  var isApp=v==='sirius'||v==='banque'||v==='connect'||v==='keyrvilimo'||v==='keyrposte'||v==='kvmess';document.body.classList.toggle('app',isApp);$('main').classList.toggle('full',isApp);
   $('nav').classList.remove('open');
-  if(v==='sirius')loadSirius();if(v==='banque')loadBanque();if(v==='keyrvilimo')loadKeyrvilimo();if(v==='keyrposte')loadKeyrposte();if(v==='connect')loadConnect();if(v==='parametres')renderSettings();if(v==='compte')renderCompte();window.scrollTo(0,0)}
+  if(v==='sirius')loadSirius();if(v==='banque')loadBanque();if(v==='keyrvilimo')loadKeyrvilimo();if(v==='keyrposte')loadKeyrposte();if(v==='kvmess')loadKvmess();if(v==='connect')loadConnect();if(v==='parametres')renderSettings();if(v==='compte')renderCompte();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);$('burger').onclick=function(){$('nav').classList.toggle('open')};
-window.addEventListener('message',function(ev){var f=$('f-sirius'),fb=$('f-banque'),fc=$('f-connect'),fk=$('f-keyrvilimo'),fp=$('f-keyrposte');if(!ev.data||(ev.source!==f.contentWindow&&ev.source!==fb.contentWindow&&ev.source!==fc.contentWindow&&ev.source!==fk.contentWindow&&ev.source!==fp.contentWindow))return;
+window.addEventListener('message',function(ev){var f=$('f-sirius'),fb=$('f-banque'),fc=$('f-connect'),fk=$('f-keyrvilimo'),fp=$('f-keyrposte'),fm=$('f-kvmess');if(!ev.data||(ev.source!==f.contentWindow&&ev.source!==fb.contentWindow&&ev.source!==fc.contentWindow&&ev.source!==fk.contentWindow&&ev.source!==fp.contentWindow&&ev.source!==fm.contentWindow))return;
   if(ev.data.type==='hub-login')location.hash='#compte';
   else if(ev.data.type==='hub-open-sync')location.hash='#parametres';
   else if(ev.data.type==='hub-home')location.hash='#liens';
