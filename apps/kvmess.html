@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KVMess@gerie — Messagerie Officielle de Keyrville</title>
+  <style>
+    :root {
+      --bg-app: #f3f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --bg-active: #eef2ff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --success: #10b981;
+      --success-soft: #ecfdf5;
+      --warning: #f59e0b;
+      --warning-soft: #fffbeb;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.12);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 22px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* ================= TOAST NOTIFICATIONS ================= */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 360px;
+      width: calc(100% - 40px);
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border-left: 4px solid var(--primary);
+      animation: slideUp 0.22s ease-out;
+    }
+
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); background: #7f1d1d; }
+    .toast.warning { border-left-color: var(--warning); }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= BOUTONS & FORMULAIRES ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.3);
+    }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .btn-soft:hover { background: #e0e7ff; }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .btn-danger-soft:hover { background: #fee2e2; }
+
+    .btn-dark {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .btn-dark:hover { background: #1e293b; }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+    .badge-success { background: var(--success-soft); color: #059669; }
+    .badge-warning { background: var(--warning-soft); color: #d97706; }
+    .badge-danger { background: var(--danger-soft); color: #dc2626; }
+    .badge-neutral { background: var(--bg-hover); color: var(--text-secondary); }
+
+    /* ================= ÉCRAN DE CONNEXION ================= */
+    #auth-screen {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      background: var(--bg-surface);
+    }
+
+    .auth-hero {
+      background: linear-gradient(145deg, #0f172a 0%, #1e1b4b 55%, #172554 100%);
+      color: #ffffff;
+      padding: 48px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(129, 140, 248, 0.18) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+    }
+
+    .auth-hero-content {
+      position: relative;
+      z-index: 1;
+      max-width: 520px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 8px 14px;
+      border-radius: 14px;
+      margin-bottom: 32px;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 13px;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-hero h1 {
+      font-size: 36px;
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 18px;
+    }
+
+    .auth-hero h1 span {
+      color: #818cf8;
+    }
+
+    .auth-hero p {
+      color: #cbd5e1;
+      font-size: 15px;
+      margin-bottom: 32px;
+    }
+
+    .auth-feature-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .auth-feature-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .auth-feature-card h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e0e7ff;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .auth-feature-card p {
+      font-size: 12px;
+      color: #94a3b8;
+      margin: 0;
+    }
+
+    .auth-footer {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .auth-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 55%);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 36px 32px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .auth-card-header {
+      margin-bottom: 24px;
+    }
+
+    .auth-card-header h2 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 10px;
+      margin-bottom: 6px;
+    }
+
+    .auth-card-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .error-alert {
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ================= SHELL APPLICATION CONNECTÉE ================= */
+    #app-shell {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 268px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      height: 64px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sidebar-brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      display: block;
+      line-height: 1.1;
+    }
+
+    .sidebar-brand-sub {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 12px 12px 6px;
+    }
+
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.14s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .nav-item.active {
+      background: var(--bg-active);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-badge {
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .nav-badge.warning {
+      background: var(--warning);
+    }
+
+    .create-account-cta {
+      margin: 8px 0 4px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
+      transition: opacity 0.15s;
+    }
+    .create-account-cta:hover { opacity: 0.93; }
+
+    .sidebar-footer {
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .user-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .avatar-indigo { background: #4f46e5; }
+    .avatar-emerald { background: #059669; }
+    .avatar-sky { background: #0284c7; }
+    .avatar-amber { background: #d97706; }
+    .avatar-rose { background: #e11d48; }
+    .avatar-slate { background: #334155; }
+
+    .user-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-sub {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-ids-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .user-id-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .user-id-row span:last-child {
+      color: var(--text-main);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================= ZONE PRINCIPALE & HEADER ================= */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 64px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      padding: 6px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+    }
+
+    .page-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .global-search {
+      position: relative;
+      width: 240px;
+    }
+
+    .global-search input {
+      width: 100%;
+      padding: 7px 12px 7px 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 12px;
+    }
+
+    .global-search input:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .global-search svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+    }
+
+    .api-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+
+    .notif-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+      border: 2px solid #ffffff;
+    }
+
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* ================= CARTES & GRILLES ================= */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hero-banner {
+      background: linear-gradient(125deg, #4338ca 0%, #312e81 100%);
+      color: #ffffff;
+      border-radius: var(--radius-xl);
+      padding: 28px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+      box-shadow: 0 10px 25px rgba(67, 56, 202, 0.2);
+    }
+
+    .hero-banner h2 {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 8px 0;
+    }
+
+    .hero-banner p {
+      color: #e0e7ff;
+      font-size: 13px;
+      max-width: 560px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .stat-card:hover { transform: translateY(-2px); border-color: #a5b4fc; }
+
+    .stat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+    }
+
+    .preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preview-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .preview-item:hover { background: var(--bg-hover); }
+
+    .quick-action-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      text-align: left;
+      transition: all 0.14s;
+      margin-bottom: 10px;
+    }
+    .quick-action-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+
+    /* ================= VUE KV SMS (2 COLONNES) ================= */
+    .sms-layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      height: calc(100vh - 122px);
+      min-height: 500px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sms-sidebar {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-subtle);
+    }
+
+    .sms-sidebar-top {
+      padding: 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sms-conv-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .sms-conv-item {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+    .sms-conv-item:hover { background: #ffffff; }
+    .sms-conv-item.active {
+      background: var(--bg-active);
+      border-left: 4px solid var(--primary);
+    }
+
+    .sms-thread {
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      min-width: 0;
+    }
+
+    .sms-thread-header {
+      height: 64px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sms-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 74%;
+    }
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.them { align-self: flex-start; align-items: flex-start; }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .msg-row.me .msg-bubble {
+      background: var(--primary);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.them .msg-bubble {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    .sms-composer {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      background: #ffffff;
+    }
+
+    /* ================= VUE KV MAIL (3 COLONNES) ================= */
+    .mail-layout {
+      display: grid;
+      grid-template-columns: 210px 330px 1fr;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      height: calc(100vh - 122px);
+      min-height: 520px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mail-folders {
+      background: var(--bg-subtle);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .folder-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .folder-btn:hover { background: var(--bg-hover); }
+    .folder-btn.active { background: var(--bg-active); color: var(--primary); font-weight: 700; }
+
+    .mail-list-col {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .mail-list-scroll {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .mail-item {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+    .mail-item:hover { background: var(--bg-subtle); }
+    .mail-item.active { background: var(--bg-active); border-left: 4px solid var(--primary); }
+    .mail-item.unread .mail-sender { font-weight: 800; color: var(--text-main); }
+    .mail-item.unread .mail-subject { font-weight: 700; color: var(--primary); }
+
+    .mail-reader {
+      padding: 24px 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mail-reader-header {
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .mail-body-text {
+      white-space: pre-line;
+      font-size: 14px;
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+
+    /* ================= VUE CONTACTS ================= */
+    .contacts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .contact-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .contact-ids {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+
+    .copyable-tag {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .copyable-tag:hover { background: var(--bg-hover); }
+
+    /* ================= TABLEAU ADMIN & API ================= */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:hover td { background: var(--bg-subtle); }
+
+    pre.code-block {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+
+    /* ================= MODALES ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      width: 100%;
+      max-width: 500px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      animation: slideUp 0.18s ease-out;
+    }
+
+    .modal-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 1024px) {
+      #auth-screen { grid-template-columns: 1fr; }
+      .auth-hero { padding: 36px 28px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .mail-layout { grid-template-columns: 1fr; height: auto; }
+      .mail-folders { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .mail-list-col { border-right: none; border-bottom: 1px solid var(--border); max-height: 280px; }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu-btn { display: inline-flex; }
+      .global-search { display: none; }
+      .api-pill span:last-child { display: none; }
+      .sms-layout { grid-template-columns: 1fr; height: calc(100vh - 110px); }
+      .sms-layout.thread-open .sms-sidebar { display: none; }
+      .sms-layout:not(.thread-open) .sms-thread { display: none; }
+      .hero-banner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Conteneur des notifications Toast -->
+  <div id="toast-container"></div>
+
+  <!-- ======================================================================= -->
+  <!-- 1. ÉCRAN DE CONNEXION (CHAMPS VIERGES, SANS INSCRIPTION PUBLIQUE)       -->
+  <!-- ======================================================================= -->
+  <div id="auth-screen">
+    <div class="auth-hero">
+      <div class="auth-hero-content">
+        <div class="brand-pill">
+          <div class="brand-logo">KV</div>
+          <strong>KVMess@gerie</strong>
+          <span class="badge badge-success">Portail v1.0</span>
+        </div>
+
+        <h1>La messagerie officielle du réseau <span>Keyrville</span>.</h1>
+        <p>
+          Échangez des <strong>KV SMS</strong> instantanés, administrez vos courriels internes sur <strong>@keyrville.kv</strong> et connectez vos scripts Windows ou Python à l'API du réseau.
+        </p>
+
+        <div class="auth-feature-grid">
+          <div class="auth-feature-card">
+            <h3>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              KV SMS &amp; KV Mail
+            </h3>
+            <p>Identifiants dédiés <span class="mono">KV-SMS-XXXX</span> et boîtes mail internes sécurisées.</p>
+          </div>
+          <div class="auth-feature-card">
+            <h3>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              Passerelle API REST
+            </h3>
+            <p>Réception et envoi automatisés depuis vos scripts externes Windows.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-footer">
+        <span>Infrastructure Numérique de Keyrville</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;color:#6ee7b7;">
+          <span class="status-dot"></span> Bridge API prêt
+        </span>
+      </div>
+    </div>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-card-header">
+          <span class="badge badge-primary">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Accès Authentifié
+          </span>
+          <h2>Connexion KVMess@gerie</h2>
+          <p>Saisissez vos identifiants personnels délivrés par l'administration de Keyrville.</p>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" autocomplete="off">
+          <div class="form-group">
+            <label class="form-label" for="login-user">Identifiant de connexion</label>
+            <input class="form-input" type="text" id="login-user" required placeholder="Votre identifiant" autocomplete="off" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-pass">Mot de passe</label>
+            <input class="form-input" type="password" id="login-pass" required placeholder="••••••••" autocomplete="new-password" />
+          </div>
+
+          <div id="login-error" class="error-alert hidden">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="login-error-msg">Identifiant ou mot de passe incorrect.</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;padding:11px 16px;font-size:14px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Se connecter
+          </button>
+        </form>
+
+        <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
+          <span>Aucun compte actif ?</span>
+          <strong style="color:var(--text-secondary);">Contactez l'administrateur KV</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 2. APPLICATION PRINCIPALE (ESPACE CONNECTÉ)                             -->
+  <!-- ======================================================================= -->
+  <div id="app-shell" class="hidden">
+    <!-- Barre latérale gauche -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <div class="brand-logo">KV</div>
+          <div>
+            <span class="sidebar-brand-title">KVMess@gerie</span>
+            <span class="sidebar-brand-sub">KEYRVILLE NETWORK</span>
+          </div>
+        </div>
+        <button class="mobile-menu-btn" onclick="toggleSidebar()" title="Fermer">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Communication</div>
+
+        <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Tableau de bord
+          </span>
+        </button>
+
+        <button class="nav-item" data-view="sms" onclick="switchView('sms')">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            KV SMS
+          </span>
+          <span id="badge-sms" class="nav-badge hidden">0</span>
+        </button>
+
+        <button class="nav-item" data-view="mail" onclick="switchView('mail')">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            KV Mail
+          </span>
+          <span id="badge-mail" class="nav-badge hidden">0</span>
+        </button>
+
+        <button class="nav-item" data-view="contacts" onclick="switchView('contacts')">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Contacts
+          </span>
+        </button>
+
+        <button class="nav-item" data-view="notifications" onclick="switchView('notifications')">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            Notifications
+          </span>
+          <span id="badge-notif" class="nav-badge warning hidden">0</span>
+        </button>
+
+        <button class="nav-item" data-view="settings" onclick="switchView('settings')">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Paramètres
+          </span>
+        </button>
+
+        <div class="nav-section-label">Système &amp; Gouvernance</div>
+
+        <button class="nav-item" data-view="api" onclick="switchView('api')">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            API &amp; Bridge
+          </span>
+          <span class="badge badge-success mono" style="font-size:10px;">REST</span>
+        </button>
+
+        <div id="admin-sidebar-section">
+          <button class="nav-item" data-view="admin" onclick="switchView('admin')">
+            <span class="nav-item-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Comptes &amp; Admin
+            </span>
+            <span class="badge badge-primary" style="font-size:10px;">ADMIN</span>
+          </button>
+
+          <button class="create-account-cta" onclick="openCreateAccountModal()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Créer un compte KV
+          </button>
+        </div>
+      </nav>
+
+      <!-- Bloc Profil & Déconnexion en bas de la barre latérale -->
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div id="sb-avatar" class="avatar avatar-indigo">K7</div>
+          <div class="user-meta">
+            <div id="sb-name" class="user-name">Keke73</div>
+            <div id="sb-kvid" class="user-sub">KV-0001 • Admin</div>
+          </div>
+        </div>
+
+        <div class="user-ids-box">
+          <div class="user-id-row"><span>SMS :</span><span id="sb-kvsms">KV-SMS-0001</span></div>
+          <div class="user-id-row"><span>Mail :</span><span id="sb-kvmail">keke73@keyrville.kv</span></div>
+        </div>
+
+        <button class="btn btn-danger-soft btn-sm" style="width:100%;" onclick="handleLogout()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Déconnexion
+        </button>
+      </div>
+    </aside>
+
+    <!-- Zone principale droite -->
+    <div class="main-area">
+      <!-- En-tête supérieur -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()" title="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 id="topbar-title" class="page-title">Tableau de bord</h1>
+        </div>
+
+        <div class="topbar-right">
+          <div class="global-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="global-search-input" placeholder="Rechercher un contact, message..." oninput="handleGlobalSearch(this.value)" />
+          </div>
+
+          <div class="api-pill" title="Passerelle prête pour le raccordement API">
+            <span class="status-dot"></span>
+            <span>API Connectée</span>
+          </div>
+
+          <button class="icon-btn" onclick="switchView('notifications')" title="Notifications">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="topbar-notif-dot" class="notif-dot hidden"></span>
+          </button>
+
+          <button class="btn btn-primary btn-sm" onclick="openComposeMailModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nouveau Mail
+          </button>
+        </div>
+      </header>
+
+      <!-- Contenu dynamique des vues -->
+      <main class="content-scroll">
+        <div class="container">
+
+          <!-- ==================== VUE : TABLEAU DE BORD ==================== -->
+          <section id="view-dashboard" class="view-pane">
+            <div class="hero-banner">
+              <div>
+                <span class="badge" style="background:rgba(255,255,255,0.16);color:#fff;">Session active : <span id="dash-kvid" class="mono">KV-0001</span></span>
+                <h2>Bienvenue, <span id="dash-name">Keke73</span></h2>
+                <p>Votre portail KVMess@gerie est connecté au réseau Keyrville. Gérez vos conversations instantanées, vos courriels internes et les accès des utilisateurs.</p>
+              </div>
+              <div class="hero-actions">
+                <button class="btn" style="background:#fff;color:#312e81;" onclick="switchView('sms')">Ouvrir KV SMS</button>
+                <button id="dash-btn-create-acc" class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.28);" onclick="openCreateAccountModal()">+ Créer un compte KV</button>
+              </div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-card" onclick="switchView('sms')">
+                <div class="stat-top">
+                  <span class="stat-label">KV SMS non lus</span>
+                  <div class="stat-icon" style="background:#eef2ff;color:#4f46e5;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </div>
+                </div>
+                <div id="stat-sms" class="stat-value">0</div>
+                <div class="stat-sub">conversation(s) en attente</div>
+              </div>
+
+              <div class="stat-card" onclick="switchView('mail')">
+                <div class="stat-top">
+                  <span class="stat-label">KV Mail reçus</span>
+                  <div class="stat-icon" style="background:#e0f2fe;color:#0284c7;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  </div>
+                </div>
+                <div id="stat-mail" class="stat-value">0</div>
+                <div id="stat-mail-sub" class="stat-sub">0 non lu(s)</div>
+              </div>
+
+              <div class="stat-card" onclick="switchView('contacts')">
+                <div class="stat-top">
+                  <span class="stat-label">Contacts KV</span>
+                  <div class="stat-icon" style="background:#ecfdf5;color:#059669;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                  </div>
+                </div>
+                <div id="stat-contacts" class="stat-value">0</div>
+                <div class="stat-sub">citoyens &amp; services</div>
+              </div>
+
+              <div class="stat-card" onclick="switchView('admin')">
+                <div class="stat-top">
+                  <span class="stat-label">Comptes enregistrés</span>
+                  <div class="stat-icon" style="background:#fffbeb;color:#d97706;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </div>
+                </div>
+                <div id="stat-accounts" class="stat-value">1</div>
+                <div class="stat-sub">sur le réseau Keyrville</div>
+              </div>
+            </div>
+
+            <div class="dashboard-grid">
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Derniers messages &amp; activité</h3>
+                  <button class="btn btn-secondary btn-sm" onclick="switchView('notifications')">Tout voir</button>
+                </div>
+                <div id="dash-recent-list" class="preview-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Actions rapides</h3>
+                </div>
+                <button class="quick-action-btn" onclick="openNewSmsModal()">
+                  <div class="stat-icon" style="background:#eef2ff;color:#4f46e5;">💬</div>
+                  <div>
+                    <strong style="display:block;font-size:13px;">Nouveau KV SMS</strong>
+                    <span style="font-size:12px;color:var(--text-muted);">Message instantané vers KV-SMS-XXXX</span>
+                  </div>
+                </button>
+                <button class="quick-action-btn" onclick="openComposeMailModal()">
+                  <div class="stat-icon" style="background:#e0f2fe;color:#0284c7;">✉️</div>
+                  <div>
+                    <strong style="display:block;font-size:13px;">Rédiger un KV Mail</strong>
+                    <span style="font-size:12px;color:var(--text-muted);">Courrier interne @keyrville.kv</span>
+                  </div>
+                </button>
+                <button id="dash-quick-create-acc" class="quick-action-btn" onclick="openCreateAccountModal()">
+                  <div class="stat-icon" style="background:#ecfdf5;color:#059669;">👤</div>
+                  <div>
+                    <strong style="display:block;font-size:13px;">Créer un nouveau compte</strong>
+                    <span style="font-size:12px;color:var(--text-muted);">Attribuer un accès et un identifiant KV</span>
+                  </div>
+                </button>
+                <button class="btn btn-dark" style="width:100%;margin-top:6px;" onclick="simulateIncomingScriptEvent()">
+                  ⚡ Simuler un envoi Script Windows
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== VUE : KV SMS ==================== -->
+          <section id="view-sms" class="view-pane hidden">
+            <div id="sms-layout" class="sms-layout">
+              <div class="sms-sidebar">
+                <div class="sms-sidebar-top">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <strong style="font-size:15px;">Discussions KV SMS</strong>
+                    <button class="btn btn-primary btn-sm" onclick="openNewSmsModal()">+ Nouveau</button>
+                  </div>
+                  <input type="text" id="sms-filter-input" class="form-input" style="padding:8px 10px;font-size:12px;" placeholder="Rechercher un contact ou KV-SMS..." oninput="renderSmsList()" />
+                </div>
+                <div id="sms-conv-list" class="sms-conv-list"></div>
+              </div>
+
+              <div class="sms-thread">
+                <div class="sms-thread-header">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <button class="mobile-menu-btn" onclick="document.getElementById('sms-layout').classList.remove('thread-open')">←</button>
+                    <div id="sms-active-avatar" class="avatar avatar-indigo">K7</div>
+                    <div>
+                      <div id="sms-active-name" style="font-weight:700;font-size:14px;">Keke73</div>
+                      <div id="sms-active-num" class="mono" style="font-size:11px;color:var(--text-muted);">KV-SMS-0001</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-success">● En ligne</span>
+                </div>
+
+                <div id="sms-messages-box" class="sms-messages"></div>
+
+                <form class="sms-composer" onsubmit="handleSendSms(event)">
+                  <input type="text" id="sms-compose-input" class="form-input" placeholder="Écrivez votre KV SMS..." required />
+                  <button type="submit" class="btn btn-primary">Envoyer</button>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== VUE : KV MAIL ==================== -->
+          <section id="view-mail" class="view-pane hidden">
+            <div class="mail-layout">
+              <div class="mail-folders">
+                <button class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="openComposeMailModal()">+ Nouveau Mail</button>
+                <button class="folder-btn active" data-folder="inbox" onclick="selectMailFolder('inbox')">
+                  <span>📥 Boîte de réception</span>
+                  <span id="count-inbox" class="badge badge-primary">0</span>
+                </button>
+                <button class="folder-btn" data-folder="sent" onclick="selectMailFolder('sent')">
+                  <span>📤 Envoyés</span>
+                  <span id="count-sent" class="badge badge-neutral">0</span>
+                </button>
+                <button class="folder-btn" data-folder="drafts" onclick="selectMailFolder('drafts')">
+                  <span>📝 Brouillons</span>
+                  <span id="count-drafts" class="badge badge-neutral">0</span>
+                </button>
+                <button class="folder-btn" data-folder="trash" onclick="selectMailFolder('trash')">
+                  <span>🗑️ Corbeille</span>
+                  <span id="count-trash" class="badge badge-neutral">0</span>
+                </button>
+              </div>
+
+              <div class="mail-list-col">
+                <div style="padding:12px;border-bottom:1px solid var(--border);">
+                  <input type="text" id="mail-filter-input" class="form-input" style="padding:8px 10px;font-size:12px;" placeholder="Filtrer les courriels..." oninput="renderMailList()" />
+                </div>
+                <div id="mail-list-scroll" class="mail-list-scroll"></div>
+              </div>
+
+              <div id="mail-reader-pane" class="mail-reader"></div>
+            </div>
+          </section>
+
+          <!-- ==================== VUE : CONTACTS ==================== -->
+          <section id="view-contacts" class="view-pane hidden">
+            <div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+              <input type="text" id="contact-filter-input" class="form-input" style="max-width:340px;" placeholder="Rechercher par nom, KV-XXXX ou @keyrville.kv..." oninput="renderContacts()" />
+              <button class="btn btn-primary" onclick="openContactModal()">+ Nouveau contact</button>
+            </div>
+            <div id="contacts-grid" class="contacts-grid"></div>
+          </section>
+
+          <!-- ==================== VUE : NOTIFICATIONS ==================== -->
+          <section id="view-notifications" class="view-pane hidden">
+            <div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <h3 class="card-title">Centre d'alertes &amp; Synchronisation</h3>
+                <p style="font-size:12px;color:var(--text-muted);">Historique des réceptions KV SMS, KV Mail et événements de passerelle API.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-dark btn-sm" onclick="simulateIncomingScriptEvent()">⚡ Simuler réception API</button>
+                <button class="btn btn-secondary btn-sm" onclick="markAllNotifsRead()">Tout marquer comme lu</button>
+              </div>
+            </div>
+            <div id="notifications-list" class="preview-list"></div>
+          </section>
+
+          <!-- ==================== VUE : PARAMÈTRES ==================== -->
+          <section id="view-settings" class="view-pane hidden">
+            <div class="dashboard-grid">
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Profil &amp; Identifiants KV</h3>
+                  <span class="badge badge-primary mono" id="set-kvid-badge">KV-0001</span>
+                </div>
+                <form onsubmit="handleSaveSettings(event)">
+                  <div class="form-group">
+                    <label class="form-label" for="set-display-name">Nom affiché</label>
+                    <input type="text" id="set-display-name" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="set-avatar-color">Couleur d'avatar</label>
+                    <select id="set-avatar-color" class="form-select">
+                      <option value="avatar-indigo">Indigo Keyrville</option>
+                      <option value="avatar-emerald">Émeraude</option>
+                      <option value="avatar-sky">Ciel</option>
+                      <option value="avatar-amber">Ambre</option>
+                      <option value="avatar-rose">Rose</option>
+                      <option value="avatar-slate">Ardoise</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Identifiants associés</label>
+                    <div class="user-ids-box" style="margin-bottom:0;">
+                      <div class="user-id-row"><span>Identifiant KV :</span><span id="set-read-kvid">KV-0001</span></div>
+                      <div class="user-id-row"><span>Numéro KV SMS :</span><span id="set-read-kvsms">KV-SMS-0001</span></div>
+                      <div class="user-id-row"><span>Adresse KV Mail :</span><span id="set-read-kvmail">keke73@keyrville.kv</span></div>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Enregistrer les paramètres</button>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Session &amp; Sécurité</h3>
+                </div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+                  Vos messages, contacts et clés API sont enregistrés sur le serveur KVMess@gerie et suivent votre compte sur tous vos appareils.
+                </p>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <button class="btn btn-secondary" onclick="handleLogout()">Fermer la session active</button>
+                  <button class="btn btn-secondary" onclick="changePassword()">Changer mon mot de passe</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== VUE : API & BRIDGE ==================== -->
+          <section id="view-api" class="view-pane hidden">
+            <div class="hero-banner" style="background:linear-gradient(135deg,#0f172a,#1e293b);">
+              <div>
+                <span class="badge badge-success mono">PASSERELLE EXTERNE KVMESS API</span>
+                <h2>Raccordement Scripts Windows &amp; Python</h2>
+                <p>Testez l'arrivée de messages externes sur votre session et gérez vos clés d'authentification pour vos programmes autorisés.</p>
+              </div>
+              <button class="btn btn-primary" onclick="generateApiKey()">+ Générer une clé API</button>
+            </div>
+
+            <div class="dashboard-grid">
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Test d'envoi vers mon compte</h3>
+                  <span class="badge badge-neutral mono">POST /api/kvmess/messages/send</span>
+                </div>
+                <form onsubmit="handleSimulateWebhook(event)">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div class="form-group">
+                      <label class="form-label">Canal</label>
+                      <select id="sim-channel" class="form-select">
+                        <option value="sms">KV SMS (Instantané)</option>
+                        <option value="mail">KV Mail (Courrier)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Programme émetteur</label>
+                      <input type="text" id="sim-source" class="form-input mono" value="Script-Windows.py" required />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Message à transmettre</label>
+                    <textarea id="sim-text" class="form-textarea" rows="3" required>Alerte système Windows : Synchronisation terminée avec succès sur Keyrville.</textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Exécuter la requête simulée</button>
+                </form>
+
+                <div style="margin-top:16px;">
+                  <div class="form-label" style="margin-bottom:6px;">Réponse JSON du serveur :</div>
+                  <pre id="sim-response" class="code-block">{ "status": "ready", "bridge": "KVMess API" }</pre>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Clés API &amp; Exemple Python</h3>
+                </div>
+                <div id="api-keys-container" class="preview-list" style="margin-bottom:16px;"></div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span class="form-label">Exemple d'intégration Python (Windows)</span>
+                  <button class="btn btn-secondary btn-sm" onclick="copyText(document.getElementById('py-snippet').textContent)">Copier</button>
+                </div>
+                <pre id="py-snippet" class="code-block">import requests
+
+API = "https://VOTRE-SITE.netlify.app/api/kvmess/messages/send"
+res = requests.post(
+    API,
+    headers={"Authorization": "Bearer VOTRE_CLE_API"},
+    json={
+        "recipient": "KV-0001",
+        "type": "sms",
+        "message": "Bonjour depuis Windows !"
+    }
+)
+print(res.json())</pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== VUE : COMPTES & ADMIN ==================== -->
+          <section id="view-admin" class="view-pane hidden">
+            <div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;border-left:4px solid var(--primary);">
+              <div>
+                <h3 class="card-title">Administration des comptes KVMess@gerie</h3>
+                <p style="font-size:12px;color:var(--text-muted);">Créez de nouveaux accès citoyens ou administrateurs, suspendez un compte ou basculez de session pour tester.</p>
+              </div>
+              <button class="btn btn-primary" onclick="openCreateAccountModal()">+ Créer un nouveau compte KV</button>
+            </div>
+
+            <div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Identifiant KV</th>
+                      <th>Login &amp; Mot de passe</th>
+                      <th>Nom affiché</th>
+                      <th>KV SMS / KV Mail</th>
+                      <th>Rôle &amp; Statut</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-accounts-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Journal technique des événements</h3>
+              </div>
+              <div id="admin-logs-list" class="preview-list mono" style="font-size:12px;"></div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODALES (CRÉATION COMPTE, NOUVEAU MAIL, NOUVEAU SMS, NOUVEAU CONTACT)   -->
+  <!-- ======================================================================= -->
+
+  <!-- Modale Création de compte KV (Admin) -->
+  <div id="modal-create-account" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>Créer un nouveau compte KVMess@gerie</span>
+        <button onclick="closeModal('modal-create-account')">✕</button>
+      </div>
+      <form onsubmit="handleCreateAccount(event)">
+        <div class="modal-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Identifiant de connexion *</label>
+              <input type="text" id="acc-login" class="form-input" required placeholder="ex: Citoyen02" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mot de passe *</label>
+              <input type="text" id="acc-pass" class="form-input mono" required placeholder="ex: motdepasse" />
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Nom affiché *</label>
+              <input type="text" id="acc-name" class="form-input" required placeholder="ex: Lucas Bernard" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Rôle</label>
+              <select id="acc-role" class="form-select">
+                <option value="user">Utilisateur standard</option>
+                <option value="admin">Administrateur</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Numéro KV</label>
+              <input type="text" id="acc-kvid" class="form-input mono" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Numéro KV SMS</label>
+              <input type="text" id="acc-kvsms" class="form-input mono" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Identifiant KV Mail</label>
+            <input type="text" id="acc-mail-user" class="form-input mono" required placeholder="nom.utilisateur" />
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);">
+            L'adresse complète sera <strong class="mono">@keyrville.kv</strong> et le compte pourra se connecter immédiatement ainsi qu'être joint en KV SMS ou KV Mail.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-create-account')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Créer le compte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Nouveau KV Mail -->
+  <div id="modal-compose-mail" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>Nouveau KV Mail</span>
+        <button onclick="closeModal('modal-compose-mail')">✕</button>
+      </div>
+      <form onsubmit="handleSendMail(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Destinataire (@keyrville.kv)</label>
+            <input type="text" id="mail-to" class="form-input" list="mail-datalist" required placeholder="mairie@keyrville.kv" />
+            <datalist id="mail-datalist"></datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Objet</label>
+            <input type="text" id="mail-subject" class="form-input" required placeholder="Objet du courriel..." />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Message</label>
+            <textarea id="mail-body" class="form-textarea" rows="5" required placeholder="Rédigez votre message..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content:space-between;">
+          <button type="button" class="btn btn-secondary" onclick="saveDraftMail()">Enregistrer brouillon</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('modal-compose-mail')">Annuler</button>
+            <button type="submit" class="btn btn-primary">Envoyer</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Nouveau KV SMS -->
+  <div id="modal-new-sms" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:400px;">
+      <div class="modal-header">
+        <span>Nouvelle discussion KV SMS</span>
+        <button onclick="closeModal('modal-new-sms')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Destinataire du carnet</label>
+          <select id="new-sms-recipient" class="form-select"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-new-sms')">Annuler</button>
+        <button class="btn btn-primary" onclick="startSmsConversation()">Démarrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Nouveau Contact -->
+  <div id="modal-contact" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <span>Ajouter un contact Keyrville</span>
+        <button onclick="closeModal('modal-contact')">✕</button>
+      </div>
+      <form onsubmit="handleAddContact(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Nom affiché</label>
+            <input type="text" id="ct-name" class="form-input" required placeholder="ex: Préfecture de Keyrville" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Identifiant KV</label>
+              <input type="text" id="ct-kvid" class="form-input mono" required placeholder="KV-0025" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Numéro KV SMS</label>
+              <input type="text" id="ct-kvsms" class="form-input mono" required placeholder="KV-SMS-0025" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Adresse KV Mail</label>
+            <input type="email" id="ct-kvmail" class="form-input mono" required placeholder="prefecture@keyrville.kv" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-contact')">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CLIENT API KVMESS@GERIE (comptes indépendants, cookie de session HttpOnly)
+    // =========================================================================
+    const API_BASE = "/api/kvmess";
+    async function api(path, body) {
+      const opt = body === undefined
+        ? { credentials: "same-origin", cache: "no-store" }
+        : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+      let r;
+      try { r = await fetch(`${API_BASE}/${path}`, opt); }
+      catch (e) { const err = new Error("Serveur injoignable. Vérifie ta connexion."); err.status = 0; throw err; }
+      let d = {}; try { d = await r.json(); } catch (e) {}
+      if (!r.ok) { const err = new Error(d.error || `Erreur serveur (${r.status})`); err.status = r.status; throw err; }
+      return d;
+    }
+    const fmtTime = ts => new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const fmtDate = ts => new Date(ts).toDateString() === new Date().toDateString()
+      ? `Aujourd'hui, ${fmtTime(ts)}` : `${new Date(ts).toLocaleDateString("fr-FR")}, ${fmtTime(ts)}`;
+
+    const emptyState = () => ({
+      currentUser: null, activeView: "dashboard", activeSmsPartner: null, activeMailFolder: "inbox",
+      selectedMailId: null, accounts: [], contacts: [], smsThreads: {}, mails: [], notifications: [],
+      apiKeys: [], logs: [], newToken: null
+    });
+    let state = emptyState();
+    let pollTimer = null, knownNotifs = null, lastUnread = null, syncFailures = 0;
+
+    function saveState() { refreshBadges(); }
+
+    function applySnapshot(s) {
+      state.currentUser = s.me;
+      state.accounts = s.accounts.map(a => ({ ...a, status: a.status || "Actif", role: a.role || "user" }));
+      state.contacts = s.contacts;
+      const dir = {};
+      state.accounts.forEach(a => { dir[a.kvSms] = a; });
+      s.contacts.forEach(c => { if (c.kvSms && !dir[c.kvSms]) dir[c.kvSms] = c; });
+      dir[s.me.kvSms] = s.me;
+      const th = {};
+      for (const [num, t] of Object.entries(s.sms)) {
+        const p = dir[num] || {};
+        th[num] = {
+          name: num === s.me.kvSms ? `${s.me.name} (Pense-bête)` : (p.name || num),
+          number: num, color: p.color || "avatar-indigo", unread: t.unread || 0,
+          messages: t.messages.map(m => ({ sender: m.sender, text: m.text, time: fmtTime(m.ts), status: m.status }))
+        };
+      }
+      for (const [num, t] of Object.entries(state.smsThreads)) if (!th[num] && !t.messages.length) th[num] = t;
+      state.smsThreads = th;
+      if (!state.activeSmsPartner || !th[state.activeSmsPartner]) state.activeSmsPartner = Object.keys(th)[0] || s.me.kvSms;
+      state.mails = s.mails.map(m => ({ ...m, date: m.folder === "drafts" ? "Brouillon" : fmtDate(m.ts) }));
+      state.notifications = s.notifications.map(n => ({ ...n, time: fmtDate(n.ts) }));
+      state.apiKeys = s.apiKeys;
+      state.logs = s.logs;
+    }
+
+    function rerender() {
+      const v = state.activeView;
+      syncUserUI();
+      if (v === "dashboard") renderDashboard();
+      if (v === "sms") { renderSmsList(); renderSmsThread(); }
+      if (v === "mail") { renderMailList(); renderMailReader(); }
+      if (v === "contacts") renderContacts();
+      if (v === "notifications") renderNotifications();
+      if (v === "api") renderApiKeys();
+      if (v === "admin") renderAdmin();
+      refreshBadges();
+    }
+
+    async function refreshData(opts = {}) {
+      const s = await api("sync");
+      applySnapshot(s);
+      // Notifications : toast pour tout ce qui est nouveau depuis la dernière synchronisation
+      const ids = new Set(state.notifications.map(n => n.id));
+      if (knownNotifs) {
+        const fresh = state.notifications.filter(n => !knownNotifs.has(n.id));
+        if (fresh.length) showToast(fresh[0].title + (fresh.length > 1 ? ` (+${fresh.length - 1})` : ""), "success");
+      }
+      knownNotifs = ids;
+      // Le fil SMS ouvert est considéré comme lu
+      const cur = state.smsThreads[state.activeSmsPartner];
+      if (state.activeView === "sms" && cur && cur.unread > 0) { cur.unread = 0; api("sms/read", { partner: state.activeSmsPartner }).catch(() => {}); }
+      if (!opts.silent) rerender(); else rerender();
+    }
+
+    function startPolling() {
+      stopPolling();
+      pollTimer = setInterval(async () => {
+        if (document.hidden || !state.currentUser) return;
+        try { await refreshData(); if (syncFailures) { syncFailures = 0; showToast("Synchronisation rétablie.", "success"); } }
+        catch (e) {
+          if (e.status === 401 || e.status === 403) { sessionExpired(); return; }
+          if (++syncFailures === 3) showToast("Erreur de synchronisation : nouvelle tentative en cours…", "error");
+        }
+      }, 5000);
+    }
+    function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+    function sessionExpired() {
+      stopPolling(); state = emptyState(); knownNotifs = null;
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("auth-screen").classList.remove("hidden");
+      showToast("Session expirée ou compte suspendu. Reconnecte-toi.", "error");
+    }
+    const run = async (fn) => { try { await fn(); } catch (e) { if (e.status === 401) sessionExpired(); else showToast(e.message, "error"); } };
+
+    // =========================================================================
+    // AUTHENTIFICATION & SESSION
+    // =========================================================================
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("login-error"), errMsg = document.getElementById("login-error-msg");
+      try {
+        await api("auth/login", { identifier: document.getElementById("login-user").value, password: document.getElementById("login-pass").value });
+        errBox.classList.add("hidden");
+        state = emptyState(); knownNotifs = null;
+        await refreshData({ silent: true });
+        document.getElementById("login-pass").value = "";
+        openApp(); startPolling();
+        showToast(`Bienvenue ${state.currentUser.name} (${state.currentUser.kvId})`, "success");
+      } catch (err) {
+        errMsg.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    async function handleLogout() {
+      try { await api("auth/logout", {}); } catch (e) {}
+      stopPolling(); state = emptyState(); knownNotifs = null;
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("auth-screen").classList.remove("hidden");
+      document.getElementById("login-user").value = "";
+      document.getElementById("login-pass").value = "";
+      document.getElementById("login-error").classList.add("hidden");
+      showToast("Session fermée.", "info");
+    }
+
+    function openApp() {
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      syncUserUI();
+      const initialView = (state.activeView === "admin" && state.currentUser.role !== "admin") ? "dashboard" : state.activeView;
+      switchView(initialView || "dashboard");
+      refreshBadges();
+    }
+
+    function syncUserUI() {
+      const u = state.currentUser;
+      if (!u) return;
+      const initials = u.name.substring(0, 2).toUpperCase();
+      const isAdmin = u.role === "admin";
+
+      document.getElementById("sb-avatar").textContent = initials;
+      document.getElementById("sb-avatar").className = `avatar ${u.color || "avatar-indigo"}`;
+      document.getElementById("sb-name").textContent = u.name;
+      document.getElementById("sb-kvid").textContent = `${u.kvId} • ${isAdmin ? "Admin" : "Citoyen"}`;
+      document.getElementById("sb-kvsms").textContent = u.kvSms;
+      document.getElementById("sb-kvmail").textContent = u.kvMail;
+
+      document.getElementById("dash-kvid").textContent = u.kvId;
+      document.getElementById("dash-name").textContent = u.name;
+
+      document.getElementById("admin-sidebar-section").classList.toggle("hidden", !isAdmin);
+      document.getElementById("dash-btn-create-acc").classList.toggle("hidden", !isAdmin);
+      document.getElementById("dash-quick-create-acc").classList.toggle("hidden", !isAdmin);
+    }
+
+    function switchView(view) {
+      if (view === "admin" && state.currentUser?.role !== "admin") {
+        showToast("Accès réservé aux administrateurs.", "error");
+        return;
+      }
+      state.activeView = view;
+      saveState();
+
+      document.querySelectorAll(".view-pane").forEach(el => el.classList.add("hidden"));
+      const target = document.getElementById(`view-${view}`);
+      if (target) target.classList.remove("hidden");
+
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+
+      const titles = {
+        dashboard: "Tableau de bord",
+        sms: "KV SMS — Messagerie instantanée",
+        mail: "KV Mail — Courrier interne",
+        contacts: "Carnet de contacts",
+        notifications: "Notifications & Alertes",
+        settings: "Paramètres du compte",
+        api: "API & Passerelle externe",
+        admin: "Comptes & Administration"
+      };
+      document.getElementById("topbar-title").textContent = titles[view] || "KVMess@gerie";
+      document.getElementById("sidebar").classList.remove("open");
+
+      if (view === "dashboard") renderDashboard();
+      if (view === "sms") { renderSmsList(); renderSmsThread(); }
+      if (view === "mail") { renderMailList(); renderMailReader(); }
+      if (view === "contacts") renderContacts();
+      if (view === "notifications") renderNotifications();
+      if (view === "settings") renderSettings();
+      if (view === "api") renderApiKeys();
+      if (view === "admin") renderAdmin();
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("open");
+    }
+
+    function refreshBadges() {
+      const smsUnread = Object.values(state.smsThreads).reduce((sum, t) => sum + (t.unread || 0), 0);
+      const mailUnread = state.mails.filter(m => m.folder === "inbox" && m.unread).length;
+      const notifUnread = state.notifications.filter(n => n.unread).length;
+
+      setBadge("badge-sms", smsUnread);
+      setBadge("badge-mail", mailUnread);
+      setBadge("badge-notif", notifUnread);
+      document.getElementById("topbar-notif-dot").classList.toggle("hidden", notifUnread === 0);
+    }
+
+    function setBadge(id, count) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = count;
+      el.classList.toggle("hidden", count <= 0);
+    }
+
+    // =========================================================================
+    // TABLEAU DE BORD
+    // =========================================================================
+    function renderDashboard() {
+      const smsUnread = Object.values(state.smsThreads).reduce((sum, t) => sum + (t.unread || 0), 0);
+      const inbox = state.mails.filter(m => m.folder === "inbox");
+      const mailUnread = inbox.filter(m => m.unread).length;
+
+      document.getElementById("stat-sms").textContent = smsUnread;
+      document.getElementById("stat-mail").textContent = inbox.length;
+      document.getElementById("stat-mail-sub").textContent = `${mailUnread} non lu(s)`;
+      document.getElementById("stat-contacts").textContent = state.contacts.length;
+      document.getElementById("stat-accounts").textContent = state.accounts.length;
+
+      const list = document.getElementById("dash-recent-list");
+      list.innerHTML = state.notifications.slice(0, 4).map(n => `
+        <div class="preview-item" onclick="switchView('${n.type === 'mail' ? 'mail' : 'sms'}')">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:13px;">${esc(n.title)}</div>
+            <div style="font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(n.desc)}</div>
+          </div>
+          <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;">${esc(n.time)}</span>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // KV SMS
+    // =========================================================================
+    function renderSmsList() {
+      const q = (document.getElementById("sms-filter-input")?.value || "").toLowerCase();
+      const box = document.getElementById("sms-conv-list");
+      const threads = Object.values(state.smsThreads).filter(t =>
+        t.name.toLowerCase().includes(q) || t.number.toLowerCase().includes(q)
+      );
+
+      box.innerHTML = threads.map(t => {
+        const last = t.messages[t.messages.length - 1];
+        const active = state.activeSmsPartner === t.number;
+        return `
+          <div class="sms-conv-item ${active ? "active" : ""}" onclick="selectSmsThread('${t.number}')">
+            <div class="avatar ${t.color || "avatar-indigo"}">${t.name.substring(0, 2).toUpperCase()}</div>
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.name)}</strong>
+                <span style="font-size:11px;color:var(--text-muted);">${last ? last.time : ""}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;">
+                <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${last ? esc(last.text) : "Nouvelle discussion"}</span>
+                ${t.unread > 0 ? `<span class="nav-badge">${t.unread}</span>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectSmsThread(number) {
+      state.activeSmsPartner = number;
+      const t = state.smsThreads[number];
+      if (t && t.unread > 0) { t.unread = 0; api("sms/read", { partner: number }).catch(() => {}); }
+      saveState();
+      renderSmsList();
+      renderSmsThread();
+      document.getElementById("sms-layout").classList.add("thread-open");
+    }
+
+    function renderSmsThread() {
+      const t = state.smsThreads[state.activeSmsPartner];
+      if (!t) return;
+      document.getElementById("sms-active-avatar").textContent = t.name.substring(0, 2).toUpperCase();
+      document.getElementById("sms-active-avatar").className = `avatar ${t.color || "avatar-indigo"}`;
+      document.getElementById("sms-active-name").textContent = t.name;
+      document.getElementById("sms-active-num").textContent = t.number;
+
+      const box = document.getElementById("sms-messages-box");
+      box.innerHTML = t.messages.map(m => `
+        <div class="msg-row ${m.sender === "me" ? "me" : "them"}">
+          <div class="msg-bubble">${esc(m.text)}</div>
+          <div class="msg-meta">${m.time} ${m.sender === "me" ? "• " + m.status : ""}</div>
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleSendSms(e) {
+      e.preventDefault();
+      const input = document.getElementById("sms-compose-input");
+      const text = input.value.trim();
+      if (!text) return;
+      await run(async () => {
+        await api("sms/send", { to: state.activeSmsPartner, text });
+        input.value = "";
+        await refreshData();
+      });
+    }
+
+    function openNewSmsModal() {
+      const sel = document.getElementById("new-sms-recipient");
+      sel.innerHTML = state.contacts.map(c => `<option value="${c.kvSms}">${esc(c.name)} (${c.kvSms})</option>`).join("");
+      openModal("modal-new-sms");
+    }
+
+    function startSmsConversation() {
+      const num = document.getElementById("new-sms-recipient").value;
+      const ct = state.contacts.find(c => c.kvSms === num);
+      if (!state.smsThreads[num] && ct) {
+        state.smsThreads[num] = { name: ct.name, number: ct.kvSms, color: ct.color, unread: 0, messages: [] };
+      }
+      closeModal("modal-new-sms");
+      switchView("sms");
+      selectSmsThread(num);
+    }
+
+    // =========================================================================
+    // KV MAIL
+    // =========================================================================
+    function selectMailFolder(folder) {
+      state.activeMailFolder = folder;
+      document.querySelectorAll(".folder-btn").forEach(b => b.classList.toggle("active", b.dataset.folder === folder));
+      renderMailList();
+      renderMailReader();
+    }
+
+    function renderMailList() {
+      const q = (document.getElementById("mail-filter-input")?.value || "").toLowerCase();
+      ["inbox", "sent", "drafts", "trash"].forEach(f => {
+        document.getElementById(`count-${f}`).textContent = state.mails.filter(m => m.folder === f).length;
+      });
+
+      const items = state.mails.filter(m =>
+        m.folder === state.activeMailFolder &&
+        (m.subject.toLowerCase().includes(q) || m.from.toLowerCase().includes(q) || m.body.toLowerCase().includes(q))
+      );
+
+      const container = document.getElementById("mail-list-scroll");
+      if (!items.length) {
+        container.innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-muted);font-size:13px;">Aucun message dans ce dossier.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(m => `
+        <div class="mail-item ${state.selectedMailId === m.id ? "active" : ""} ${m.unread ? "unread" : ""}" onclick="selectMail('${m.id}')">
+          <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:3px;">
+            <span class="mail-sender" style="font-size:12.5px;">${esc(m.fromName || m.from)}</span>
+            <span style="font-size:11px;color:var(--text-muted);">${esc(m.date)}</span>
+          </div>
+          <div class="mail-subject" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.subject)}</div>
+          <div style="font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.body)}</div>
+        </div>
+      `).join("");
+    }
+
+    function selectMail(id) {
+      state.selectedMailId = id;
+      const mail = state.mails.find(m => m.id === id);
+      if (mail && mail.unread) { mail.unread = false; api("mail/read", { id }).catch(() => {}); }
+      saveState();
+      renderMailList();
+      renderMailReader();
+    }
+
+    function renderMailReader() {
+      const pane = document.getElementById("mail-reader-pane");
+      const mail = state.mails.find(m => m.id === state.selectedMailId && m.folder === state.activeMailFolder)
+                || state.mails.find(m => m.folder === state.activeMailFolder);
+
+      if (!mail) {
+        pane.innerHTML = `<div style="margin:auto;text-align:center;color:var(--text-muted);">Sélectionnez un KV Mail pour l'afficher.</div>`;
+        return;
+      }
+
+      pane.innerHTML = `
+        <div class="mail-reader-header">
+          <div>
+            <h2 style="font-size:19px;font-weight:800;margin-bottom:8px;">${esc(mail.subject)}</h2>
+            <div style="font-size:12.5px;color:var(--text-secondary);">
+              <strong>${esc(mail.fromName || mail.from)}</strong>
+              <span class="mono badge badge-primary" style="margin:0 4px;">${esc(mail.from)}</span>
+              → <span class="mono">${esc(mail.to)}</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:12px;color:var(--text-muted);margin-right:6px;">${esc(mail.date)}</span>
+            <button class="btn btn-secondary btn-sm" onclick="openComposeMailModal('${esc(mail.from)}', 'Re: ${esc(mail.subject)}')">Répondre</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="deleteMail('${mail.id}')">Supprimer</button>
+          </div>
+        </div>
+        <div class="mail-body-text">${esc(mail.body)}</div>
+      `;
+    }
+
+    function openComposeMailModal(to = "", subject = "") {
+      document.getElementById("mail-datalist").innerHTML = state.contacts.map(c => `<option value="${c.kvMail}">${esc(c.name)}</option>`).join("");
+      document.getElementById("mail-to").value = to;
+      document.getElementById("mail-subject").value = subject;
+      document.getElementById("mail-body").value = "";
+      openModal("modal-compose-mail");
+    }
+
+    async function handleSendMail(e) {
+      e.preventDefault();
+      const to = document.getElementById("mail-to").value.trim();
+      const subject = document.getElementById("mail-subject").value.trim();
+      const body = document.getElementById("mail-body").value.trim();
+      await run(async () => {
+        await api("mail/send", { to, subject, body });
+        closeModal("modal-compose-mail");
+        await refreshData();
+        showToast(`KV Mail envoyé à ${to}`, "success");
+      });
+    }
+
+    async function saveDraftMail() {
+      await run(async () => {
+        await api("mail/draft", { to: document.getElementById("mail-to").value, subject: document.getElementById("mail-subject").value, body: document.getElementById("mail-body").value });
+        closeModal("modal-compose-mail");
+        await refreshData();
+        showToast("Brouillon sauvegardé.", "info");
+      });
+    }
+
+    async function deleteMail(id) {
+      const m = state.mails.find(x => x.id === id);
+      if (!m) return;
+      const def = m.folder === "trash";
+      await run(async () => {
+        await api("mail/delete", { id });
+        await refreshData();
+        showToast(def ? "Courriel supprimé définitivement." : "Courriel déplacé dans la corbeille.", "info");
+      });
+    }
+
+    // =========================================================================
+    // CONTACTS
+    // =========================================================================
+    function renderContacts() {
+      const q = (document.getElementById("contact-filter-input")?.value || "").toLowerCase();
+      const list = state.contacts.filter(c =>
+        c.name.toLowerCase().includes(q) || c.kvId.toLowerCase().includes(q) || c.kvMail.toLowerCase().includes(q)
+      );
+
+      document.getElementById("contacts-grid").innerHTML = list.map(c => `
+        <div class="contact-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar ${c.color || "avatar-indigo"}">${c.name.substring(0, 2).toUpperCase()}</div>
+              <div>
+                <div style="font-weight:700;font-size:14px;">${esc(c.name)}</div>
+                <span class="badge badge-primary mono">${esc(c.kvId)}</span>
+              </div>
+            </div>
+            <button class="btn btn-danger-soft btn-sm" onclick="removeContact('${c.id}')" title="Supprimer">✕</button>
+          </div>
+
+          <div class="contact-ids">
+            <div class="copyable-tag" onclick="copyText('${esc(c.kvSms)}')" title="Cliquer pour copier">
+              <span style="color:var(--text-muted);">KV SMS :</span>
+              <strong>${esc(c.kvSms)}</strong>
+            </div>
+            <div class="copyable-tag" onclick="copyText('${esc(c.kvMail)}')" title="Cliquer pour copier">
+              <span style="color:var(--text-muted);">KV Mail :</span>
+              <strong>${esc(c.kvMail)}</strong>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn btn-soft btn-sm" onclick="quickSms('${esc(c.kvSms)}')">💬 KV SMS</button>
+            <button class="btn btn-secondary btn-sm" onclick="openComposeMailModal('${esc(c.kvMail)}')">✉️ KV Mail</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openContactModal() {
+      document.getElementById("ct-name").value = "";
+      document.getElementById("ct-kvid").value = "";
+      document.getElementById("ct-kvsms").value = "";
+      document.getElementById("ct-kvmail").value = "";
+      openModal("modal-contact");
+    }
+
+    async function handleAddContact(e) {
+      e.preventDefault();
+      await run(async () => {
+        await api("contacts/add", {
+          name: document.getElementById("ct-name").value, kvId: document.getElementById("ct-kvid").value,
+          kvSms: document.getElementById("ct-kvsms").value, kvMail: document.getElementById("ct-kvmail").value
+        });
+        closeModal("modal-contact");
+        await refreshData();
+        showToast("Contact ajouté.", "success");
+      });
+    }
+
+    async function removeContact(id) {
+      await run(async () => { await api("contacts/delete", { id }); await refreshData(); showToast("Contact supprimé.", "info"); });
+    }
+
+    function quickSms(kvSms) {
+      const ct = state.contacts.find(c => c.kvSms === kvSms);
+      if (!state.smsThreads[kvSms] && ct) {
+        state.smsThreads[kvSms] = { name: ct.name, number: ct.kvSms, color: ct.color, unread: 0, messages: [] };
+      }
+      switchView("sms");
+      selectSmsThread(kvSms);
+    }
+
+    // =========================================================================
+    // NOTIFICATIONS & SIMULATEUR API
+    // =========================================================================
+    function renderNotifications() {
+      document.getElementById("notifications-list").innerHTML = state.notifications.map(n => `
+        <div class="preview-item" style="${n.unread ? "border-left:4px solid var(--primary);background:#fff;" : ""}">
+          <div>
+            <div style="font-weight:700;font-size:13px;">${esc(n.title)}</div>
+            <div style="font-size:12px;color:var(--text-secondary);">${esc(n.desc)}</div>
+          </div>
+          <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;">${esc(n.time)}</span>
+        </div>
+      `).join("");
+    }
+
+    async function markAllNotifsRead() {
+      await run(async () => { await api("notifications/readall", {}); await refreshData(); showToast("Toutes les notifications ont été lues.", "info"); });
+    }
+
+    function renderSettings() {
+      const u = state.currentUser;
+      if (!u) return;
+      document.getElementById("set-kvid-badge").textContent = u.kvId;
+      document.getElementById("set-display-name").value = u.name;
+      document.getElementById("set-avatar-color").value = u.color || "avatar-indigo";
+      document.getElementById("set-read-kvid").textContent = u.kvId;
+      document.getElementById("set-read-kvsms").textContent = u.kvSms;
+      document.getElementById("set-read-kvmail").textContent = u.kvMail;
+    }
+
+    async function handleSaveSettings(e) {
+      e.preventDefault();
+      const name = document.getElementById("set-display-name").value.trim();
+      if (!name) return;
+      await run(async () => {
+        await api("settings", { name, color: document.getElementById("set-avatar-color").value });
+        await refreshData();
+        renderSettings();
+        showToast("Paramètres mis à jour.", "success");
+      });
+    }
+
+    async function changePassword() {
+      const current = prompt("Mot de passe actuel :"); if (current === null) return;
+      const next = prompt("Nouveau mot de passe (8 caractères minimum) :"); if (next === null) return;
+      await run(async () => { await api("password", { current, next }); showToast("Mot de passe modifié.", "success"); });
+    }
+
+
+
+    async function simulateIncomingScriptEvent() {
+      await run(async () => {
+        await api("messages/send", { recipient: state.currentUser.kvId, type: "sms", source: "Script-Windows.py", message: "Notification de test envoyée via l'API KVMess@gerie." });
+        await refreshData();
+      });
+    }
+
+    async function handleSimulateWebhook(e) {
+      e.preventDefault();
+      const out = document.getElementById("sim-response");
+      try {
+        const r = await api("messages/send", {
+          recipient: state.currentUser.kvId, type: document.getElementById("sim-channel").value,
+          source: document.getElementById("sim-source").value.trim(), message: document.getElementById("sim-text").value.trim()
+        });
+        out.textContent = JSON.stringify({ status: 200, ...r }, null, 2);
+        await refreshData();
+      } catch (err) { out.textContent = JSON.stringify({ status: err.status, error: err.message }, null, 2); }
+    }
+
+    function renderApiKeys() {
+      const fresh = state.newToken ? `
+        <div class="preview-item" style="border-left:4px solid var(--primary);flex-direction:column;align-items:stretch;gap:6px;">
+          <strong style="font-size:13px;">Nouvelle clé : copie-la maintenant, elle ne sera plus jamais affichée.</strong>
+          <span class="mono" style="font-size:12px;word-break:break-all;color:var(--primary);">${esc(state.newToken)}</span>
+          <button class="btn btn-secondary btn-sm" onclick="copyText(state.newToken)">Copier la clé</button>
+        </div>` : "";
+      document.getElementById("api-keys-container").innerHTML = fresh + state.apiKeys.map(k => `
+        <div class="preview-item">
+          <div style="min-width:0;">
+            <strong style="font-size:13px;display:block;">${esc(k.label)}</strong>
+            <span class="mono" style="font-size:12px;color:var(--primary);">${esc(k.preview)}</span>
+          </div>
+          <button class="btn btn-danger-soft btn-sm" onclick="revokeApiKey('${esc(k.id)}')">Révoquer</button>
+        </div>
+      `).join("");
+    }
+
+    async function generateApiKey() {
+      await run(async () => { const r = await api("keys/create", {}); state.newToken = r.token; await refreshData(); showToast("Nouvelle clé API générée.", "success"); });
+    }
+
+    async function revokeApiKey(id) {
+      await run(async () => { await api("keys/revoke", { id }); state.newToken = null; await refreshData(); showToast("Clé API révoquée.", "info"); });
+    }
+
+    // =========================================================================
+    // CRÉATION & GESTION DE COMPTES (ADMINISTRATION)
+    // =========================================================================
+    function openCreateAccountModal() {
+      if (state.currentUser?.role !== "admin") { showToast("Action réservée aux administrateurs.", "error"); return; }
+      const max = state.accounts.reduce((m, a) => Math.max(m, parseInt(String(a.kvId).replace(/\D/g, ""), 10) || 0), 0);
+      const nextIdx = String(max + 1).padStart(4, "0");
+      ["acc-login", "acc-pass", "acc-name", "acc-mail-user"].forEach(i => { document.getElementById(i).value = ""; });
+      document.getElementById("acc-role").value = "user";
+      document.getElementById("acc-kvid").value = `KV-${nextIdx}`;
+      document.getElementById("acc-kvsms").value = `KV-SMS-${nextIdx}`;
+      openModal("modal-create-account");
+    }
+
+    async function handleCreateAccount(e) {
+      e.preventDefault();
+      const g = id => document.getElementById(id).value.trim();
+      await run(async () => {
+        await api("admin/create", { login: g("acc-login"), password: g("acc-pass"), name: g("acc-name"), role: g("acc-role"), kvId: g("acc-kvid"), kvSms: g("acc-kvsms"), mailHandle: g("acc-mail-user") });
+        closeModal("modal-create-account");
+        await refreshData();
+        showToast(`Compte ${g("acc-login") || "KV"} créé !`, "success");
+      });
+    }
+
+    function renderAdmin() {
+      const tbody = document.getElementById("admin-accounts-tbody");
+      tbody.innerHTML = state.accounts.map((a, idx) => `
+        <tr>
+          <td class="mono" style="font-weight:700;color:var(--primary);">${esc(a.kvId)}</td>
+          <td>
+            <strong>${esc(a.login)}</strong>
+          </td>
+          <td>${esc(a.name)}</td>
+          <td class="mono" style="font-size:12px;">${esc(a.kvSms)}<br/><span style="color:var(--text-muted);">${esc(a.kvMail)}</span></td>
+          <td>
+            <span class="badge ${a.role === "admin" ? "badge-primary" : "badge-neutral"}">${a.role === "admin" ? "Admin" : "Utilisateur"}</span>
+            <span class="badge ${a.status === "Actif" ? "badge-success" : "badge-danger"}">${a.status}</span>
+          </td>
+          <td style="text-align:right;">
+            ${a.isMaster ? `<span class="badge badge-neutral mono">Compte Maître</span>` : `
+              <button class="btn btn-secondary btn-sm" onclick="toggleAccountStatus('${esc(a.kvId)}')">${a.status === "Actif" ? "Suspendre" : "Réactiver"}</button>
+              <button class="btn btn-danger-soft btn-sm" onclick="deleteAccount('${esc(a.kvId)}')">Supprimer</button>
+            `}
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("admin-logs-list").innerHTML = state.logs.map(l => `
+        <div class="preview-item" style="padding:8px 12px;">${esc(l)}</div>
+      `).join("");
+    }
+
+    async function toggleAccountStatus(kvId) {
+      await run(async () => { await api("admin/toggle", { kvId }); await refreshData(); showToast("Statut du compte modifié.", "info"); });
+    }
+
+    async function deleteAccount(kvId) {
+      if (!confirm(`Supprimer définitivement le compte ${kvId} ?`)) return;
+      await run(async () => { await api("admin/delete", { kvId }); await refreshData(); showToast("Compte supprimé.", "info"); });
+    }
+
+    function handleGlobalSearch(q) {
+      if (!q.trim()) return;
+      if (state.activeView !== "contacts") switchView("contacts");
+      const input = document.getElementById("contact-filter-input");
+      if (input) {
+        input.value = q;
+        renderContacts();
+      }
+    }
+
+    // =========================================================================
+    // UTILITAIRES MODALES, TOASTS & COPIE
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function showToast(msg, type = "info") {
+      const box = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.2s";
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(`Copié : ${text}`, "success");
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      const py = document.getElementById("py-snippet");
+      if (py) py.textContent = py.textContent.replace(/https:\/\/[^"]*\/messages\/send/, `${location.origin}/api/kvmess/messages/send`);
+      try { await refreshData({ silent: true }); openApp(); startPolling(); } catch (e) { /* non connecté : écran de connexion */ }
+    });
+  </script>
+</body>
+</html>
