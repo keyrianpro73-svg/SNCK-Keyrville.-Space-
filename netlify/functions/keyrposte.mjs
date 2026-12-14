@@ -1,15 +1,21 @@
-// Keyrposte : suivi de colis.
+// Keyrposte : suivi de colis. Un seul compte administrateur, aucune création de compte possible.
 //  GET  /api/keyrposte?track=<N° de suivi>   PUBLIC : état d'un colis en circulation (sans code secret, téléphone ni e-mail)
-//  GET  /api/keyrposte?id=<_session_|code>    Gestion : {active, history} complets
-//  POST /api/keyrposte?id=<_session_|code>    Gestion : {action:"create"|"save"|"archive", ...}
-// Appel externe : voir le bloc CORS en bas de fichier.
-// Gestion = session connectée Admin / Gestion, OU code de synchronisation valide (comme /api/db).
-import { json, S, currentUser, can, authorizeData, throttle, safeEq, SESSION_ID } from "./_lib/core.mjs";
-import { update, Err } from "./_lib/kr.mjs";
+//  GET  /api/keyrposte?action=me             {me} : compte connecté (ou null)
+//  POST /api/keyrposte {action:"login"|"logout"}                                 connexion (cookie)
+//  GET  /api/keyrposte?key=<clé API>          {active, history} complets (compte connecté ou clé API)
+//  POST /api/keyrposte {action:"create"|"save"|"archive", ...}                   gestion des colis (compte, ou clé si API_KEY_WRITE)
+import { json, S, throttle, safeEq, configOk, notConfigured } from "./_lib/core.mjs";
+import { update, Err, signTok, readTok, getCookie, setCookie } from "./_lib/kr.mjs";
 
-// true = API totalement ouverte (lecture complète + écriture sans aucune autorisation, y compris codes secrets et coordonnées).
-// false = gestion réservée à la session Admin/Gestion ou au code de synchronisation.
-const OPEN_ACCESS = true;
+// Compte administrateur unique (modifiable via les variables Netlify KEYRPOSTE_ADMIN_USER / KEYRPOSTE_ADMIN_PASSWORD).
+const ADMIN_USER = process.env.KEYRPOSTE_ADMIN_USER || "Keke73";
+const ADMIN_PASSWORD = process.env.KEYRPOSTE_ADMIN_PASSWORD || "241161";
+// Accès des scripts / services externes : clé API (variable Netlify KEYRPOSTE_API_KEY, sinon la valeur ci-dessous).
+// Envoi de la clé : ?key=...  ou en-tête X-API-Key: ...  ou Authorization: Bearer ...
+// Sans clé valide ni compte connecté, la lecture complète et l'écriture sont refusées (401).
+const API_KEY = process.env.KEYRPOSTE_API_KEY || "6456782";
+const API_KEY_WRITE = false; // false = la clé API est en lecture seule ; true = elle peut aussi créer / modifier / archiver des colis
+const COOKIE = "kp_auth", TTL = 12 * 3600;
 const store = () => S("keyrposte");
 const KEY = "data", NSTEPS = 6, MAX_ACTIVE = 3000, MAX_HISTORY = 8000;
 const ID_RE = /^[A-Z0-9]{10}$/, SECRET_RE = /^\d{6}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,17 +23,21 @@ const str = (v, max) => String(v == null ? "" : v).trim().slice(0, max);
 const init = () => ({ active: [], history: [] });
 const fresh = (d) => ({ active: Array.isArray(d && d.active) ? d.active : [], history: Array.isArray(d && d.history) ? d.history : [] });
 
-async function staff(req, id) {
-  if (OPEN_ACCESS) return { ok: true };
-  if (id === SESSION_ID) {
-    const u = await currentUser(req);
-    if (!u) return { ok: false, status: 401, error: "Connexion requise." };
-    if (!can(u, "gestion")) return { ok: false, status: 403, error: "Droits insuffisants : rôle Admin ou Gestion requis." };
-    return { ok: true };
-  }
-  return authorizeData(req, id);
+const ADMIN = { id: "admin", username: ADMIN_USER, role: "admin" };
+async function meOf(req) {
+  const t = readTok(getCookie(req, COOKIE));
+  return t && t.u === ADMIN.id ? ADMIN : null;
 }
-
+async function staff(req, url, write) {
+  if (await meOf(req)) return { ok: true }; // compte Keyrposte connecté
+  const h = req.headers.get("authorization") || "", k = (req.headers.get("x-api-key") || url.searchParams.get("key") || h.replace(/^Bearer\s+/i, "")).trim();
+  if (!k) return { ok: false, status: 401, error: "Connexion ou clé API requise (?key=… ou en-tête X-API-Key)." };
+  const th = await throttle(req, "kp-key", 10);
+  if (th.blocked) return { ok: false, status: 429, error: "Trop de tentatives. Réessaie dans 15 minutes." };
+  if (!safeEq(k, API_KEY)) { await th.fail(); return { ok: false, status: 401, error: "Clé API invalide." }; }
+  if (write && !API_KEY_WRITE) return { ok: false, status: 403, error: "Clé API en lecture seule." };
+  return { ok: true };
+}
 // Champs modifiables d'un colis (jamais id / code secret / date de création).
 function fields(p) {
   const steps = Array.isArray(p.steps) ? p.steps : [];
@@ -58,13 +68,26 @@ const handler = async (req) => {
       return json(publicView(p));
     }
 
-    // ---- Gestion ----
-    const a = await staff(req, url.searchParams.get("id") || "");
+    // ---- Connexion (compte unique) ----
+    const act = url.searchParams.get("action");
+    if (req.method === "GET" && act === "me") { const me = await meOf(req); return json({ me, setup: false, ...(me ? { apiKey: API_KEY, apiWrite: API_KEY_WRITE } : {}) }); } // la clé API n'est montrée qu'au compte connecté
+    let b = {}; if (req.method === "POST") { try { b = await req.json(); } catch { /* invalide */ } }
+    if (req.method === "POST" && b.action === "logout") return json({ ok: true }, 200, { "Set-Cookie": setCookie(COOKIE, "", 0) });
+    if (req.method === "POST" && b.action === "login") {
+      if (!configOk()) return notConfigured();
+      const th = await throttle(req, "kp-login", 8);
+      if (th.blocked) return json({ error: "Trop de tentatives. Réessaie dans 15 minutes." }, 429);
+      const okU = safeEq(String(b.username || "").trim().toLowerCase(), ADMIN_USER.toLowerCase()), okP = safeEq(String(b.password || ""), ADMIN_PASSWORD);
+      if (!okU || !okP) { await th.fail(); return json({ error: "Identifiant ou mot de passe incorrect." }, 401); }
+      return json({ ok: true, me: ADMIN }, 200, { "Set-Cookie": setCookie(COOKIE, signTok({ u: ADMIN.id }, TTL), TTL) });
+    }
+
+    // ---- Gestion des colis ----
+    const a = await staff(req, url, req.method === "POST");
     if (!a.ok) return json({ error: a.error }, a.status);
 
     if (req.method === "GET") return json(fresh(await store().get(KEY, { type: "json" })));
     if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
-    let b = {}; try { b = await req.json(); } catch { /* invalide */ }
     const p = b.parcel && typeof b.parcel === "object" ? b.parcel : {};
 
     const out = await update(store(), KEY, init, (doc) => {
@@ -109,7 +132,7 @@ const handler = async (req) => {
 
 // CORS ouvert : un site externe peut appeler l'API en une ligne (sans cookie ni clé) :
 //   fetch("https://VOTRE-SITE.netlify.app/api/keyrposte?track=ABCDE12345").then(r => r.json())
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-API-Key" };
 export default async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const r = await handler(req);
