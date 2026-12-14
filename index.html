@@ -174,7 +174,7 @@ function loadSirius(){var g=$('sirius-gate'),f=$('f-sirius');
 function loadConnect(){var f=$('f-connect');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/connect'}
 function loadBanque(){var f=$('f-banque');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/banque'}
 function loadKeyrvilimo(){var f=$('f-keyrvilimo');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/keyrvilimo'}
-function loadKeyrposte(){var f=$('f-keyrposte');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/app/keyrposte'}
+function loadKeyrposte(){var f=$('f-keyrposte');f.classList.remove('hidden');if(!f.getAttribute('src'))f.src='/apps/keyrposte.html'}
 function route(){var v=currentView();
   VIEWS.forEach(function(n){$('v-'+n).classList.toggle('hidden',n!==v)});
   document.querySelectorAll('#nav a').forEach(function(a){a.classList.toggle('on',a.dataset.v===v||((v==='sirius'||v==='banque'||v==='connect'||v==='keyrvilimo'||v==='keyrposte')&&a.dataset.v==='liens'))});
