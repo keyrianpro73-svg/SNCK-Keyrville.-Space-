@@ -1,0 +1,119 @@
+// Keyrposte : suivi de colis.
+//  GET  /api/keyrposte?track=<N° de suivi>   PUBLIC : état d'un colis en circulation (sans code secret, téléphone ni e-mail)
+//  GET  /api/keyrposte?id=<_session_|code>    Gestion : {active, history} complets
+//  POST /api/keyrposte?id=<_session_|code>    Gestion : {action:"create"|"save"|"archive", ...}
+// Appel externe : voir le bloc CORS en bas de fichier.
+// Gestion = session connectée Admin / Gestion, OU code de synchronisation valide (comme /api/db).
+import { json, S, currentUser, can, authorizeData, throttle, safeEq, SESSION_ID } from "./_lib/core.mjs";
+import { update, Err } from "./_lib/kr.mjs";
+
+// true = API totalement ouverte (lecture complète + écriture sans aucune autorisation, y compris codes secrets et coordonnées).
+// false = gestion réservée à la session Admin/Gestion ou au code de synchronisation.
+const OPEN_ACCESS = true;
+const store = () => S("keyrposte");
+const KEY = "data", NSTEPS = 6, MAX_ACTIVE = 3000, MAX_HISTORY = 8000;
+const ID_RE = /^[A-Z0-9]{10}$/, SECRET_RE = /^\d{6}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const str = (v, max) => String(v == null ? "" : v).trim().slice(0, max);
+const init = () => ({ active: [], history: [] });
+const fresh = (d) => ({ active: Array.isArray(d && d.active) ? d.active : [], history: Array.isArray(d && d.history) ? d.history : [] });
+
+async function staff(req, id) {
+  if (OPEN_ACCESS) return { ok: true };
+  if (id === SESSION_ID) {
+    const u = await currentUser(req);
+    if (!u) return { ok: false, status: 401, error: "Connexion requise." };
+    if (!can(u, "gestion")) return { ok: false, status: 403, error: "Droits insuffisants : rôle Admin ou Gestion requis." };
+    return { ok: true };
+  }
+  return authorizeData(req, id);
+}
+
+// Champs modifiables d'un colis (jamais id / code secret / date de création).
+function fields(p) {
+  const steps = Array.isArray(p.steps) ? p.steps : [];
+  return {
+    lastName: str(p.lastName, 80), firstName: str(p.firstName, 80), phone: str(p.phone, 40), email: str(p.email, 120),
+    content: str(p.content, 1000), disruption: str(p.disruption, 300),
+    estimatedDate: DATE_RE.test(p.estimatedDate || "") ? p.estimatedDate : "", estimatedSlot: str(p.estimatedSlot, 40),
+    steps: Array.from({ length: NSTEPS }, (_, i) => { const s = steps[i] || {}; return { completed: s.completed === true, timestamp: s.completed === true ? str(s.timestamp, 40) : "" }; }),
+  };
+}
+const complete = (f) => f.lastName && f.firstName && f.phone && f.email && f.content;
+
+// Vue publique : uniquement ce qui est affiché à l'invité.
+const publicView = (p) => ({ id: p.id, firstName: p.firstName, lastName: p.lastName, content: p.content, disruption: p.disruption || "", estimatedDate: p.estimatedDate || "", estimatedSlot: p.estimatedSlot || "", steps: p.steps });
+
+const handler = async (req) => {
+  const url = new URL(req.url);
+  try {
+    // ---- Suivi public ----
+    const track = url.searchParams.get("track");
+    if (track !== null) {
+      if (req.method !== "GET") return json({ error: "Méthode non autorisée." }, 405);
+      const th = await throttle(req, "kp-track", 40);
+      if (th.blocked) return json({ error: "Trop de recherches. Réessaie dans 15 minutes." }, 429);
+      const code = track.trim().toUpperCase();
+      const p = ID_RE.test(code) ? fresh(await store().get(KEY, { type: "json" })).active.find((x) => x.id === code) : null;
+      if (!p) { await th.fail(); return json({ error: "Colis introuvable." }, 404); }
+      return json(publicView(p));
+    }
+
+    // ---- Gestion ----
+    const a = await staff(req, url.searchParams.get("id") || "");
+    if (!a.ok) return json({ error: a.error }, a.status);
+
+    if (req.method === "GET") return json(fresh(await store().get(KEY, { type: "json" })));
+    if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+    let b = {}; try { b = await req.json(); } catch { /* invalide */ }
+    const p = b.parcel && typeof b.parcel === "object" ? b.parcel : {};
+
+    const out = await update(store(), KEY, init, (doc) => {
+      doc.active = Array.isArray(doc.active) ? doc.active : []; doc.history = Array.isArray(doc.history) ? doc.history : [];
+      if (b.action === "create") {
+        const id = str(p.id, 10).toUpperCase(), secretCode = str(p.secretCode, 6), f = fields(p);
+        if (!ID_RE.test(id) || !SECRET_RE.test(secretCode)) throw new Err("N° de suivi ou code secret invalide.");
+        if (!complete(f)) throw new Err("Tous les champs du destinataire et le contenu sont obligatoires.");
+        if (doc.active.some((x) => x.id === id) || doc.history.some((x) => x.id === id)) throw new Err("Ce n° de suivi existe déjà : régénère-le.", 409);
+        if (doc.active.length >= MAX_ACTIVE) throw new Err("Trop de colis en circulation : archive des colis livrés.");
+        doc.active.unshift({ id, secretCode, ...f, createdAt: str(p.createdAt, 40) });
+        return { ok: true };
+      }
+      if (b.action === "save") {
+        const cur = doc.active.find((x) => x.id === str(p.id, 10).toUpperCase());
+        if (!cur) throw new Err("Colis introuvable (peut-être déjà archivé).", 404);
+        const f = fields(p);
+        if (!complete(f)) throw new Err("Tous les champs du destinataire et le contenu sont obligatoires.");
+        Object.assign(cur, f);
+        return { ok: true };
+      }
+      if (b.action === "archive") {
+        const i = doc.active.findIndex((x) => x.id === str(b.id, 10).toUpperCase());
+        if (i < 0) throw new Err("Colis introuvable (peut-être déjà archivé).", 404);
+        const cur = doc.active[i];
+        if (!safeEq(str(b.secret, 40).toUpperCase(), String(cur.secretCode).toUpperCase())) throw new Err("Code secret incorrect.", 403);
+        const now = str(b.now, 40);
+        if (!cur.steps[NSTEPS - 1].completed) cur.steps[NSTEPS - 1] = { completed: true, timestamp: now };
+        cur.archivedAt = now;
+        doc.active.splice(i, 1); doc.history.unshift(cur);
+        doc.history = doc.history.slice(0, MAX_HISTORY);
+        return { ok: true };
+      }
+      throw new Err("Action inconnue.");
+    }).then(async () => fresh(await store().get(KEY, { type: "json" })));
+    return json(out);
+  } catch (e) {
+    if (e instanceof Err) return json({ error: e.message }, e.status);
+    return json({ error: "Erreur serveur." }, 500);
+  }
+};
+
+// CORS ouvert : un site externe peut appeler l'API en une ligne (sans cookie ni clé) :
+//   fetch("https://VOTRE-SITE.netlify.app/api/keyrposte?track=ABCDE12345").then(r => r.json())
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+export default async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const r = await handler(req);
+  for (const [k, v] of Object.entries(CORS)) r.headers.set(k, v);
+  return r;
+};
+export const config = { path: "/api/keyrposte" };
