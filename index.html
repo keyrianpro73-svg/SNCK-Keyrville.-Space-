@@ -85,7 +85,7 @@
 
                 <!-- Badge Session Active -->
                 <div class="mb-5 px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
-                    <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Session active</span>
+                    <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Synchronisation</span>
                     <code id="sidebar-session-id" class="text-[11px] font-mono font-bold text-cyan-700 dark:text-cyan-300">SES-...</code>
                 </div>
 
@@ -144,6 +144,7 @@
                         <i data-lucide="log-out" class="w-4 h-4"></i>
                     </button>
                 </div>
+                <p class="text-center text-[11px] text-slate-400 dark:text-slate-500">V 1.0 (1/12/2026)</p>
             </div>
         </aside>
 
@@ -195,10 +196,6 @@
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Communications officielles SNCK et Keyrville</p>
                             </div>
                         </div>
-                        <button onclick="switchTab('parametres'); switchSettingsSubtab('annonces')" class="self-start sm:self-auto text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1">
-                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                            <span>Publier une annonce</span>
-                        </button>
                     </div>
 
                     <div id="home-announcements-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -283,12 +280,12 @@
                                 <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">Connecté</span>
                             </div>
                             <p id="logged-in-role" class="text-sm text-cyan-600 dark:text-cyan-400 font-medium mt-1">Rôles : Admin</p>
-                            <p id="logged-in-email" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">agent@snck-keyrville.hub</p>
+                            <p id="logged-in-email" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
                         </div>
                     </div>
 
                     <div class="pt-5 flex flex-wrap gap-3">
-                        <button onclick="switchTab('sites')" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium transition-colors flex items-center gap-2">
+                        <button onclick="switchTab('sirius')" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium transition-colors flex items-center gap-2">
                             <i data-lucide="radio" class="w-4 h-4"></i>
                             <span>Accéder à Sirius (Déverrouillé)</span>
                         </button>
@@ -313,10 +310,10 @@
                     <!-- MODE 1 : CONNEXION -->
                     <form id="login-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
                         <div>
-                            <label class="block text-sm font-medium mb-1.5" for="auth-email">Identifiant ou Adresse e-mail</label>
+                            <label class="block text-sm font-medium mb-1.5" for="auth-email">Identifiant</label>
                             <div class="relative">
                                 <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
-                                <input type="text" id="auth-email" required placeholder="agent@snck-keyrville.hub" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm">
+                                <input type="text" id="auth-email" required placeholder="Ton identifiant" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm">
                             </div>
                         </div>
 
@@ -349,13 +346,12 @@
                             </div>
 
                             <div class="flex flex-col sm:flex-row gap-2.5">
-                                <input type="text" id="auth-gate-code-input" placeholder="Ex: SNCK-AUTH-2026" class="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono uppercase text-sm font-bold tracking-wider focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <input type="password" id="auth-gate-code-input" autocomplete="off" placeholder="Code d'autorisation" class="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm font-bold tracking-wider focus:outline-none focus:ring-2 focus:ring-amber-500">
                                 <button type="button" onclick="verifyAuthCreationCode()" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 shrink-0">
                                     <i data-lucide="unlock" class="w-4 h-4"></i>
                                     <span>Valider le code</span>
                                 </button>
                             </div>
-                            <p class="text-[11px] text-slate-400">Code de démonstration : <code class="font-mono font-bold text-slate-600 dark:text-slate-300">SNCK-AUTH-2026</code></p>
                         </div>
 
                         <!-- Étape B : Menu de création de compte (débloqué après validation) -->
@@ -368,48 +364,13 @@
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium mb-1.5" for="reg-name">Nom d'utilisateur / Matricule</label>
-                                <input type="text" id="reg-name" required placeholder="Ex: Camille Laurent" class="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm">
+                                <label class="block text-sm font-medium mb-1.5" for="reg-name">Identifiant</label>
+                                <input type="text" id="reg-name" required autocomplete="username" placeholder="Ex: Camille Laurent" class="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm">
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium mb-1.5" for="reg-email">Adresse e-mail</label>
-                                <input type="email" id="reg-email" required placeholder="camille@snck-keyrville.hub" class="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm">
-                            </div>
-
-                            <div>
-                                <label class="block text-sm font-medium mb-1.5" for="reg-password">Mot de passe</label>
-                                <input type="password" id="reg-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm">
-                            </div>
-
-                            <div>
-                                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Rôles attribués au compte</span>
-                                <div class="flex flex-wrap gap-3 p-3 rounded-xl bg-slate-900 text-slate-100 border border-slate-700">
-                                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium select-none">
-                                        <input type="checkbox" name="reg-roles" value="Horairiste" class="w-4 h-4 rounded accent-cyan-500">
-                                        <span>Horairiste</span>
-                                    </label>
-                                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium select-none">
-                                        <input type="checkbox" name="reg-roles" value="ADC" class="w-4 h-4 rounded accent-cyan-500">
-                                        <span>ADC</span>
-                                    </label>
-                                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium select-none">
-                                        <input type="checkbox" name="reg-roles" value="GPSK" class="w-4 h-4 rounded accent-cyan-500">
-                                        <span>GPSK</span>
-                                    </label>
-                                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium select-none">
-                                        <input type="checkbox" name="reg-roles" value="RR" class="w-4 h-4 rounded accent-cyan-500">
-                                        <span>RR</span>
-                                    </label>
-                                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium select-none">
-                                        <input type="checkbox" name="reg-roles" value="Gestion" class="w-4 h-4 rounded accent-cyan-500">
-                                        <span>Gestion</span>
-                                    </label>
-                                    <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium select-none">
-                                        <input type="checkbox" name="reg-roles" value="Admin" class="w-4 h-4 rounded accent-cyan-500">
-                                        <span>Admin</span>
-                                    </label>
-                                </div>
+                                <label class="block text-sm font-medium mb-1.5" for="reg-password">Mot de passe (6 caractères minimum)</label>
+                                <input type="password" id="reg-password" required autocomplete="new-password" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm">
                             </div>
 
                             <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2">
@@ -457,7 +418,12 @@
                         <span>Modifier la description</span>
                         <span id="lock-badge-description" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">Compte</span>
                     </button>
-                </div>
+                    <button onclick="switchSettingsSubtab('contacts')" id="subtab-btn-contacts" class="settings-sub-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
+                        <i data-lucide="at-sign" class="w-4 h-4"></i>
+                        <span>E-mails de contact</span>
+                        <span id="lock-badge-contacts" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">Gestion</span>
+                    </button>
+                    </div>
 
                 <!-- Bloc d'avertissement si non connecté pour les fonctions réservées aux comptes -->
                 <div id="settings-auth-notice" class="hidden p-5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -467,12 +433,12 @@
                         </div>
                         <div>
                             <h3 id="settings-auth-notice-title" class="font-bold text-sm text-amber-900 dark:text-amber-200">Connexion à un compte requise</h3>
-                            <p class="text-xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                            <p id="settings-auth-notice-text" class="text-xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">
                                 La saisie du code de synchronisation est ouverte à tous, mais la gestion des comptes, la création de code sync, les annonces et la description nécessitent un compte connecté.
                             </p>
                         </div>
                     </div>
-                    <button onclick="switchTab('connexion')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0">
+                    <button id="settings-auth-notice-btn" onclick="switchTab('connexion')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0">
                         <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
                         <span>Se connecter</span>
                     </button>
@@ -488,7 +454,7 @@
                             <div>
                                 <h3 class="font-bold text-lg">Saisie du code de synchronisation</h3>
                                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                                    Accessible à tous : liez votre session unique (<code id="sync-input-session-label" class="font-mono font-bold text-cyan-600 dark:text-cyan-400">SES-...</code>) avec un code de synchronisation.
+                                    Accessible à tous : saisis le code pour synchroniser le portail, Sirius, Connect et Keyrposte avec l'instance centrale.
                                 </p>
                             </div>
                         </div>
@@ -496,12 +462,13 @@
                         <form onsubmit="handleApplySyncCode(event)" class="space-y-4">
                             <div>
                                 <label class="block text-sm font-medium mb-1.5" for="sync-code-input">Code de synchronisation unique</label>
-                                <input type="text" id="sync-code-input" required placeholder="Ex: SNCK-8492-KEYR" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase tracking-widest text-base font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                <input type="text" id="sync-code-input" required placeholder="Code de synchronisation" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono tracking-widest text-base font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
                             </div>
                             <button type="submit" class="px-6 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center gap-2">
                                 <i data-lucide="link" class="w-4 h-4"></i>
                                 <span>Synchroniser cette session</span>
                             </button>
+                            <button type="button" id="sync-off-btn" onclick="disableSyncCode()" class="hidden px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-colors">Désactiver ce code</button>
                         </form>
 
                         <div id="sync-status-box" class="p-4 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2">
@@ -513,24 +480,42 @@
 
                 <!-- MODULE 2 : GESTION DES COMPTES & RÔLES (COMPTE REQUIS) -->
                 <div id="settings-panel-comptes" class="settings-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Colonne gauche : Création d'un compte -->
-                    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 h-fit">
-                        <h3 class="font-bold text-base flex items-center gap-2">
-                            <i data-lucide="user-plus" class="w-4 h-4 text-cyan-600"></i>
-                            <span>Ajouter un compte</span>
-                        </h3>
-                        <form onsubmit="handleCreateAccount(event)" class="space-y-3.5">
-                            <div>
-                                <label class="block text-xs font-medium mb-1" for="acc-name">Nom d'utilisateur</label>
-                                <input type="text" id="acc-name" required placeholder="Ex: Alex Martin" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium mb-1" for="acc-email">Adresse e-mail</label>
-                                <input type="email" id="acc-email" required placeholder="alex@snck-keyrville.hub" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
-                            </div>
-                            <div>
-                                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Rôles initiaux</span>
-                                <div class="flex flex-wrap gap-2.5 p-3 rounded-xl bg-slate-900 text-slate-100 border border-slate-700">
+                    <div class="space-y-6 h-fit">
+                        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                            <h3 class="font-bold text-base flex items-center gap-2">
+                                <i data-lucide="key-round" class="w-4 h-4 text-cyan-600"></i>
+                                <span>Changer mon mot de passe</span>
+                            </h3>
+                            <form onsubmit="handleChangePassword(event)" class="space-y-3.5">
+                                <div>
+                                    <label class="block text-xs font-medium mb-1" for="pw-current">Mot de passe actuel</label>
+                                    <input type="password" id="pw-current" required autocomplete="current-password" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium mb-1" for="pw-new">Nouveau mot de passe</label>
+                                    <input type="password" id="pw-new" required autocomplete="new-password" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                </div>
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm transition-colors">Enregistrer</button>
+                            </form>
+                        </div>
+
+                        <div id="acc-create-card" class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 hidden">
+                            <h3 class="font-bold text-base flex items-center gap-2">
+                                <i data-lucide="user-plus" class="w-4 h-4 text-cyan-600"></i>
+                                <span>Ajouter un compte</span>
+                            </h3>
+                            <form onsubmit="handleCreateAccount(event)" class="space-y-3.5">
+                                <div>
+                                    <label class="block text-xs font-medium mb-1" for="acc-name">Identifiant</label>
+                                    <input type="text" id="acc-name" required placeholder="Ex: Alex Martin" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium mb-1" for="acc-password">Mot de passe</label>
+                                    <input type="password" id="acc-password" required autocomplete="new-password" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                </div>
+                                <div>
+                                    <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Rôles initiaux</span>
+                                    <div class="flex flex-wrap gap-2.5 p-3 rounded-xl bg-slate-900 text-slate-100 border border-slate-700">
                                     <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium select-none">
                                         <input type="checkbox" name="new-acc-roles" value="Horairiste" class="w-4 h-4 rounded accent-cyan-500">
                                         <span>Horairiste</span>
@@ -555,16 +540,16 @@
                                         <input type="checkbox" name="new-acc-roles" value="Admin" class="w-4 h-4 rounded accent-cyan-500">
                                         <span>Admin</span>
                                     </label>
+                                    </div>
                                 </div>
-                            </div>
-                            <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm transition-colors">
-                                Créer le compte
-                            </button>
-                        </form>
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm transition-colors">
+                                    Créer le compte
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
-                    <!-- Colonne droite : Liste des comptes avec cases à cocher de rôles en direct -->
-                    <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                    <div id="acc-list-card" class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 hidden">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
                                 <h3 class="font-bold text-base">Comptes enregistrés & Attribution des rôles</h3>
@@ -572,9 +557,7 @@
                             </div>
                             <span id="accounts-count-badge" class="self-start sm:self-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">0 comptes</span>
                         </div>
-                        <div id="accounts-list-container" class="space-y-3">
-                            <!-- Injecté via JS -->
-                        </div>
+                        <div id="accounts-list-container" class="space-y-3"></div>
                     </div>
                 </div>
 
@@ -588,7 +571,7 @@
                             <div>
                                 <h3 class="font-bold text-lg">Création de code de synchronisation</h3>
                                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                                    Le code de synchronisation est <strong>unique par session</strong> (<code id="sync-create-session-label" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">SES-...</code>). Un seul code actif est attribué à votre session en cours.
+                                    Ce code donne accès à la synchronisation commune (portail, Sirius, Connect, Keyrposte). Le renouveler invalide l'ancien code.
                                 </p>
                             </div>
                         </div>
@@ -596,14 +579,14 @@
                         <div class="flex flex-wrap gap-3">
                             <button id="generate-sync-btn" onclick="generateSyncCode()" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 transition-all flex items-center gap-2">
                                 <i data-lucide="sparkles" class="w-4 h-4"></i>
-                                <span>Générer le code unique de cette session</span>
+                                <span>Créer / renouveler le code</span>
                             </button>
                         </div>
 
                         <div id="generated-code-box" class="hidden p-5 rounded-2xl bg-slate-900 text-white border border-cyan-500/40 space-y-3">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">Code unique actif pour cette session</span>
-                                <span class="text-xs text-emerald-400 flex items-center gap-1.5 font-semibold"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Session liée</span>
+                                <span class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">Code actif de l'instance</span>
+                                <span class="text-xs text-emerald-400 flex items-center gap-1.5 font-semibold"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Instance centrale</span>
                             </div>
                             <div class="flex items-center justify-between gap-3 bg-slate-950/80 p-3.5 rounded-xl border border-white/10">
                                 <code id="current-generated-code" class="text-lg sm:text-xl font-mono font-extrabold tracking-widest text-cyan-300 select-all">SNCK-0000-KEYR</code>
@@ -634,7 +617,6 @@
                                 <select id="ann-tag" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
                                     <option value="SNCK">SNCK — Réseau Ferroviaire</option>
                                     <option value="Keyrville">Keyrville — Services Citoyens</option>
-                                    <option value="Hub">SNCK & Keyrville Hub — Général</option>
                                 </select>
                             </div>
                             <div>
@@ -653,6 +635,35 @@
                         <div id="settings-announcements-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1">
                             <!-- Injecté via JS -->
                         </div>
+                    </div>
+                </div>
+
+                <!-- MODULE 7 : E-MAILS DE CONTACT (GESTION) -->
+                <div id="settings-panel-contacts" class="settings-panel hidden max-w-2xl">
+                    <div class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="at-sign" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg">E-mails de contact</h3>
+                                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Ces adresses s'affichent sur la page <strong>Nous contacter</strong> et reçoivent les messages du formulaire.</p>
+                            </div>
+                        </div>
+                        <form onsubmit="handleSaveContacts(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1.5" for="set-mail-snck">E-mail SNCK</label>
+                                <input type="email" id="set-mail-snck" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1.5" for="set-mail-keyrville">E-mail Keyrville</label>
+                                <input type="email" id="set-mail-keyrville" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            </div>
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span>Enregistrer</span>
+                            </button>
+                        </form>
                     </div>
                 </div>
 
@@ -703,35 +714,21 @@
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="space-y-4">
                         <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-start gap-4">
-                            <div class="w-11 h-11 rounded-xl bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                                <i data-lucide="mail" class="w-5 h-5"></i>
+                            <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="landmark" class="w-5 h-5"></i>
                             </div>
                             <div>
-                                <h3 class="font-semibold text-sm">Support Central Hub</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Réponse sous 24h ouvrées</p>
-                                <p class="text-sm font-medium text-cyan-600 dark:text-cyan-400 mt-1.5">support@snck-keyrville.hub</p>
+                                <h3 class="font-semibold text-sm">Keyrville</h3>
+                                <a id="contact-email-keyrville" href="mailto:keyrville.help@outlook.com" class="text-sm font-medium text-cyan-600 dark:text-cyan-400 mt-1.5 inline-block">keyrville.help@outlook.com</a>
                             </div>
                         </div>
-
                         <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-start gap-4">
                             <div class="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                                 <i data-lucide="train" class="w-5 h-5"></i>
                             </div>
                             <div>
-                                <h3 class="font-semibold text-sm">Centre Régulation SNCK</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Assistance Sirius & Connect</p>
-                                <p class="text-sm font-medium mt-1.5">Poste Central — Voie 1</p>
-                            </div>
-                        </div>
-
-                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-start gap-4">
-                            <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                <i data-lucide="landmark" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <h3 class="font-semibold text-sm">Mairie de Keyrville</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Guichet citoyen & Banque KR</p>
-                                <p class="text-sm font-medium mt-1.5">Place Centrale, Keyrville</p>
+                                <h3 class="font-semibold text-sm">SNCK</h3>
+                                <a id="contact-email-snck" href="mailto:snck.ferroviaire@outlook.com" class="text-sm font-medium text-cyan-600 dark:text-cyan-400 mt-1.5 inline-block">snck.ferroviaire@outlook.com</a>
                             </div>
                         </div>
                     </div>
@@ -775,6 +772,79 @@
                 </div>
             </section>
 
+
+            <section id="section-sirius" class="tab-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">Sirius</h2>
+                </div>
+                    <div id="sirius-gate" class="hidden bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm max-w-md mx-auto text-center space-y-4">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i data-lucide="lock" class="w-6 h-6"></i></div>
+                        <h3 class="font-bold text-lg">Connectez-vous pour continuer</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Sirius est réservé aux utilisateurs connectés.</p>
+                        <button onclick="switchTab('connexion')" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm transition-colors">Aller à la connexion</button>
+                    </div>
+                <iframe id="f-sirius" title="Sirius" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
+            <section id="section-connect" class="tab-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">Connect</h2>
+                </div>
+                <iframe id="f-connect" title="Connect" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
+            <section id="section-banque" class="tab-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">Banque KR</h2>
+                </div>
+                <iframe id="f-banque" title="Banque KR" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
+            <section id="section-keyrvilimo" class="tab-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">Keyrvillimo</h2>
+                </div>
+                <iframe id="f-keyrvilimo" title="Keyrvillimo" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
+            <section id="section-keyrposte" class="tab-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">Keyrposte</h2>
+                </div>
+                <iframe id="f-keyrposte" title="Keyrposte" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
+            <section id="section-kvmess" class="tab-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">KVMess@gerie</h2>
+                </div>
+                <iframe id="f-kvmess" title="KVMess@gerie" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
         </main>
     </div>
 
@@ -794,10 +864,6 @@
                 </button>
             </div>
             <p id="modal-site-desc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
-            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700 flex items-center justify-between text-xs">
-                <span class="text-slate-500 dark:text-slate-400">Adresse du service :</span>
-                <code id="modal-site-url" class="font-mono font-semibold text-cyan-600 dark:text-cyan-400">https://...</code>
-            </div>
             <div id="modal-auth-warning" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
                 <i data-lucide="lock" class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400"></i>
                 <span>Connexion requise pour accéder à ce service réglementé.</span>
@@ -819,187 +885,93 @@
 
     <!-- Logique Applicative -->
     <script>
-        // --- CONSTANTES & ÉTAT INITIAL ---
+        // =====================================================================
+        // Portail SNCK & Keyrville : style Gemini + chemins (/app/...) et API (/api/...) d'origine
+        // =====================================================================
+        const $ = (id) => document.getElementById(id);
         const DEFAULT_DESCRIPTION = "Bienvenue sur le portail unifié SNCK & Keyrville Hub. Accédez en un clic à l'ensemble des outils ferroviaires de la SNCK (gestion des sillons Sirius, billetterie Connect) ainsi qu'aux services essentiels de Keyrville (immobilier, poste, messagerie et banque).";
-        const ALL_ROLES = ['Horairiste', 'ADC', 'GPSK', 'RR', 'Gestion', 'Admin'];
-        const VALID_AUTH_CODE = 'SNCK-AUTH-2026';
+        const ROLES = [['horairiste', 'Horairiste'], ['adc', 'ADC'], ['gpsk', 'GPSK'], ['rr', 'RR'], ['gestion', 'Gestion'], ['admin', 'Admin']];
+        const roleLabel = (id) => (ROLES.find(r => r[0] === id) || [id, id])[1];
+        const SESSION_ID = '_session_';
+        const AUTH_NOTICE_TEXT = "La saisie du code de synchronisation est ouverte à tous, mais la gestion des comptes, la création de code sync, les annonces et la description nécessitent un compte connecté.";
 
-        // Identifiant unique généré strictement pour cette session navigateur
-        const CURRENT_SESSION_ID = (() => {
-            let sid = sessionStorage.getItem('snck_hub_session_id');
-            if (!sid) {
-                sid = 'SES-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.floor(1000 + Math.random() * 9000);
-                sessionStorage.setItem('snck_hub_session_id', sid);
-            }
-            return sid;
-        })();
+        // Routage par hash (mêmes adresses que l'ancien portail)
+        const TAB_TO_HASH = { accueil: 'presentation', sites: 'liens', connexion: 'compte', parametres: 'parametres', contact: 'contact', sirius: 'sirius', connect: 'connect', banque: 'banque', keyrvilimo: 'keyrvilimo', keyrposte: 'keyrposte', kvmess: 'kvmess' };
+        const HASH_TO_TAB = { presentation: 'accueil', annonces: 'accueil', liens: 'sites', compte: 'connexion', parametres: 'parametres', contact: 'contact', sirius: 'sirius', connect: 'connect', banque: 'banque', keyrvilimo: 'keyrvilimo', keyrposte: 'keyrposte', kvmess: 'kvmess' };
+        const APP_TABS = ['sirius', 'connect', 'banque', 'keyrvilimo', 'keyrposte', 'kvmess'];
+        const APP_SRC = { sirius: '/app/sirius', connect: '/app/connect', banque: '/app/banque', keyrvilimo: '/app/keyrvilimo', keyrposte: '/apps/keyrposte.html', kvmess: '/app/kvmess' };
+        const DEFAULT_CONTACTS = { snck: 'snck.ferroviaire@outlook.com', keyrville: 'keyrville.help@outlook.com' };
 
-        // Les 6 sites officiels répartis en 2 catégories (SNCK & Keyrville)
+        // view = onglet qui charge /app/<view> dans une iframe ; null = pas encore disponible
         const OFFICIAL_SITES = [
-            // Catégorie SNCK (2 fiches)
-            {
-                id: 'sirius',
-                category: 'SNCK',
-                title: 'Sirius',
-                desc: 'Gère les sillons et les perturbations du réseau SNCK',
-                url: 'https://sirius.snck.hub',
-                icon: 'radio',
-                badgeBg: 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400',
-                requiresAuth: true
-            },
-            {
-                id: 'connect',
-                category: 'SNCK',
-                title: 'Connect',
-                desc: 'Consulte et paye des trajets en train',
-                url: 'https://connect.snck.hub',
-                icon: 'ticket',
-                badgeBg: 'bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-                requiresAuth: false
-            },
-            // Catégorie Keyrville (4 fiches)
-            {
-                id: 'keyrvillimo',
-                category: 'Keyrville',
-                title: 'Keyrvillimo',
-                desc: 'Achète/Loue un emplacement',
-                url: 'https://immo.keyrville.hub',
-                icon: 'home',
-                badgeBg: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-                requiresAuth: false
-            },
-            {
-                id: 'keyrposte',
-                category: 'Keyrville',
-                title: 'Keyrposte',
-                desc: 'Suit tes colis',
-                url: 'https://poste.keyrville.hub',
-                icon: 'package',
-                badgeBg: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400',
-                requiresAuth: false
-            },
-            {
-                id: 'kvmessagerie',
-                category: 'Keyrville',
-                title: 'KVMess@gerie',
-                desc: 'Envoie des messages à tes amis',
-                url: 'https://messagerie.keyrville.hub',
-                icon: 'mail',
-                badgeBg: 'bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400',
-                requiresAuth: false
-            },
-            {
-                id: 'banquekr',
-                category: 'Keyrville',
-                title: 'Banque KR',
-                desc: 'Gère tes finances',
-                url: 'https://banque.keyrville.hub',
-                icon: 'landmark',
-                badgeBg: 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400',
-                requiresAuth: false
-            }
+            { id: 'sirius', category: 'SNCK', title: 'Sirius', desc: 'Gère les sillons et les perturbations du réseau SNCK', view: 'sirius', icon: 'radio', badgeBg: 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400', requiresAuth: true },
+            { id: 'connect', category: 'SNCK', title: 'Connect', desc: 'Consulte et paye des trajets en train', view: 'connect', icon: 'ticket', badgeBg: 'bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400', requiresAuth: false },
+            { id: 'keyrvillimo', category: 'Keyrville', title: 'Keyrvillimo', desc: 'Achète/Loue un emplacement', view: 'keyrvilimo', icon: 'home', badgeBg: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', requiresAuth: false },
+            { id: 'keyrposte', category: 'Keyrville', title: 'Keyrposte', desc: 'Suit tes colis', view: 'keyrposte', icon: 'package', badgeBg: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400', requiresAuth: false },
+            { id: 'kvmessagerie', category: 'Keyrville', title: 'KVMess@gerie', desc: 'Envoie des messages à tes amis', view: 'kvmess', icon: 'mail', badgeBg: 'bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400', requiresAuth: false },
+            { id: 'banquekr', category: 'Keyrville', title: 'Banque KR', desc: 'Gère tes finances', view: 'banque', icon: 'landmark', badgeBg: 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400', requiresAuth: false }
         ];
 
-        const DEFAULT_ANNOUNCEMENTS = [
-            {
-                id: 101,
-                title: 'Ouverture du portail SNCK & Keyrville Hub',
-                tag: 'Hub',
-                date: "Aujourd'hui",
-                content: 'Toutes les plateformes SNCK (Sirius, Connect) et Keyrville (Keyrvillimo, Keyrposte, KVMess@gerie, Banque KR) sont désormais réunies au même endroit.'
-            },
-            {
-                id: 102,
-                title: 'Mise à jour des sillons horaires sur Sirius',
-                tag: 'SNCK',
-                date: 'Hier',
-                content: 'Les régulateurs peuvent désormais publier en temps réel les adaptations de circulation et alertes perturbations sur le réseau SNCK.'
-            }
-        ];
-
-        const DEFAULT_ACCOUNTS = [
-            { id: 1, name: 'Admin Central', email: 'admin@snck-keyrville.hub', roles: ['Horairiste', 'ADC', 'GPSK', 'RR', 'Gestion', 'Admin'] },
-            { id: 2, name: 'Régulateur Sirius', email: 'sirius@snck.hub', roles: ['Horairiste', 'ADC'] },
-            { id: 3, name: 'Agent Keyrville', email: 'citoyen@keyrville.hub', roles: ['Gestion'] }
-        ];
-
-        let appState = {
-            currentUser: null,
-            siteDescription: DEFAULT_DESCRIPTION,
-            announcements: [...DEFAULT_ANNOUNCEMENTS],
-            accounts: JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
-            appliedSyncCode: null,
-            authGateUnlocked: false,
-            activeSettingsSubtab: 'saisie-sync'
-        };
-
+        let me = null;
+        let content = { description: DEFAULT_DESCRIPTION, announcements: [] };
+        let signupCode = '';
+        let accountsCache = [];
         let selectedModalSite = null;
+        let appState = { activeSettingsSubtab: 'saisie-sync' };
+
+        const isAdmin = () => !!(me && me.admin);
+        const canPortal = () => !!(me && (me.admin || me.roles.indexOf('gestion') > -1));
+
+        // --- API ---
+        function api(p, o) {
+            o = o || {};
+            return fetch(p, { credentials: 'same-origin', cache: 'no-store', method: o.method || 'GET', headers: { 'Content-Type': 'application/json' }, body: o.body })
+                .then(r => r.json().catch(() => ({})).then(d => {
+                    if (!r.ok) { const e = new Error(d.error || ('Erreur ' + r.status)); e.status = r.status; throw e; }
+                    return d;
+                }));
+        }
+        const post = (p, b) => api(p, { method: 'POST', body: JSON.stringify(b) });
+        const put = (p, b) => api(p, { method: 'PUT', body: JSON.stringify(b) });
+        const del = (p, b) => api(p, { method: 'DELETE', body: JSON.stringify(b) });
+        function fdate(t) {
+            const d = new Date(t);
+            return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+        function el(t, a) {
+            const e = document.createElement(t);
+            for (const k in (a || {})) {
+                const v = a[k];
+                if (v === false || v == null) continue;
+                if (k === 'class') e.className = v;
+                else if (k.indexOf('on') === 0) e[k] = v;
+                else e.setAttribute(k, v === true ? '' : v);
+            }
+            for (let i = 2; i < arguments.length; i++) {
+                [].concat(arguments[i]).forEach(c => { if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c))); });
+            }
+            return e;
+        }
 
         // --- INITIALISATION ---
         document.addEventListener('DOMContentLoaded', () => {
             if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                 document.documentElement.classList.add('dark');
             }
-
-            // Affichage de l'ID de session unique
-            document.getElementById('sidebar-session-id').textContent = CURRENT_SESSION_ID;
-            document.getElementById('sync-input-session-label').textContent = CURRENT_SESSION_ID;
-            document.getElementById('sync-create-session-label').textContent = CURRENT_SESSION_ID;
-
-            // Chargement sauvegarde locale
-            try {
-                const saved = localStorage.getItem('snck_keyrville_hub_state_v2');
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    appState.currentUser = parsed.currentUser || null;
-                    appState.siteDescription = parsed.siteDescription || DEFAULT_DESCRIPTION;
-                    appState.announcements = Array.isArray(parsed.announcements) ? parsed.announcements : [...DEFAULT_ANNOUNCEMENTS];
-                    appState.accounts = Array.isArray(parsed.accounts) ? parsed.accounts : JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
-                }
-            } catch (e) {
-                console.warn('Erreur de lecture du stockage local :', e);
-            }
-
-            // Vérification si un code de synchronisation a déjà été généré pour CETTE session
-            const existingSessionCode = sessionStorage.getItem('snck_session_generated_code');
-            if (existingSessionCode) {
-                showSessionSyncBox(existingSessionCode);
-            }
-
-            syncUIWithState();
+            renderAnnouncements();
+            renderOfficialSites();
+            updateAuthUI();
+            syncState();
+            loadContent();
+            refreshMe(false);
             lucide.createIcons();
         });
 
-        function saveState() {
-            try {
-                localStorage.setItem('snck_keyrville_hub_state_v2', JSON.stringify({
-                    currentUser: appState.currentUser,
-                    siteDescription: appState.siteDescription,
-                    announcements: appState.announcements,
-                    accounts: appState.accounts
-                }));
-            } catch (e) {
-                console.warn('Erreur de sauvegarde :', e);
-            }
-        }
-
-        function syncUIWithState() {
-            document.getElementById('home-site-description').textContent = appState.siteDescription;
-            document.getElementById('site-desc-textarea').value = appState.siteDescription;
-
-            renderAnnouncements();
-            renderOfficialSites();
-            renderAccountsList();
-            updateAuthUI();
-            refreshSettingsAccessUI();
-        }
-
         // --- NAVIGATION & THÈME ---
         function toggleMobileSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const backdrop = document.getElementById('mobile-backdrop');
+            const sidebar = $('sidebar');
+            const backdrop = $('mobile-backdrop');
             const isClosed = sidebar.classList.contains('-translate-x-full');
-
             if (isClosed) {
                 sidebar.classList.remove('-translate-x-full');
                 backdrop.classList.remove('hidden');
@@ -1016,34 +988,143 @@
             lucide.createIcons();
         }
 
+        function currentTab() {
+            const h = (location.hash || '#presentation').slice(1);
+            return HASH_TO_TAB[h] || 'accueil';
+        }
+
         function switchTab(tabId) {
+            const h = '#' + TAB_TO_HASH[tabId];
+            if (location.hash === h) showTab(tabId); else location.hash = h;
+        }
+        window.addEventListener('hashchange', () => showTab(currentTab()));
+
+        function showTab(tabId) {
             document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
-            const target = document.getElementById(`section-${tabId}`);
+            const target = $(`section-${tabId}`);
             if (target) target.classList.remove('hidden');
 
+            const navId = APP_TABS.includes(tabId) ? 'sites' : tabId;
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 btn.classList.remove('bg-cyan-50', 'dark:bg-cyan-500/10', 'text-cyan-700', 'dark:text-cyan-300', 'shadow-xs');
                 btn.classList.add('text-slate-600', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800/70');
             });
-
-            const activeBtn = document.getElementById(`nav-${tabId}`);
+            const activeBtn = $(`nav-${navId}`);
             if (activeBtn) {
                 activeBtn.classList.remove('text-slate-600', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800/70');
                 activeBtn.classList.add('bg-cyan-50', 'dark:bg-cyan-500/10', 'text-cyan-700', 'dark:text-cyan-300', 'shadow-xs');
             }
 
-            // Fermer le menu mobile si ouvert
-            const sidebar = document.getElementById('sidebar');
-            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
-                toggleMobileSidebar();
-            }
+            const sidebar = $('sidebar');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleMobileSidebar();
+
+            if (tabId === 'sirius') loadSirius();
+            else if (APP_SRC[tabId]) loadFrame('f-' + tabId, APP_SRC[tabId]);
+            if (tabId === 'parametres') refreshSettingsAccessUI();
+
+            window.scrollTo(0, 0);
             lucide.createIcons();
         }
 
-        // --- SECTION 1 : ANNONCES ---
+        // --- APPLICATIONS (iframes /app/...) ---
+        function loadFrame(id, path) {
+            const f = $(id);
+            f.classList.remove('hidden');
+            if (!f.getAttribute('src')) f.src = path;
+        }
+        function loadSirius() {
+            const g = $('sirius-gate'), f = $('f-sirius');
+            if (!me) { g.classList.remove('hidden'); f.classList.add('hidden'); f.removeAttribute('src'); return; }
+            g.classList.add('hidden');
+            loadFrame('f-sirius', APP_SRC.sirius);
+        }
+        function reloadApps() {
+            ['sirius', 'connect', 'keyrposte'].forEach(n => $('f-' + n).removeAttribute('src'));
+            const t = currentTab();
+            if (t === 'sirius') loadSirius();
+            if (t === 'connect' || t === 'keyrposte') loadFrame('f-' + t, APP_SRC[t]);
+        }
+        window.addEventListener('message', (ev) => {
+            const frames = ['f-sirius', 'f-banque', 'f-connect', 'f-keyrvilimo', 'f-keyrposte', 'f-kvmess'].map(i => $(i).contentWindow);
+            if (!ev.data || frames.indexOf(ev.source) === -1) return;
+            if (ev.data.type === 'hub-login') switchTab('connexion');
+            else if (ev.data.type === 'hub-open-sync') { appState.activeSettingsSubtab = 'saisie-sync'; switchTab('parametres'); switchSettingsSubtab('saisie-sync'); }
+            else if (ev.data.type === 'hub-home') switchTab('sites');
+            else if (ev.data.type === 'hub-auth-changed') refreshMe(true);
+        });
+
+        // --- SYNCHRONISATION COMMUNE (portail + Sirius + Connect) ---
+        function applySync(reload) {
+            const code = me ? SESSION_ID : (localStorage.getItem('snck_hub_code') || '');
+            ['snck_db_id', 'snck_api_endpoint'].forEach(k => { code ? localStorage.setItem(k, code) : localStorage.removeItem(k); });
+            if (reload) reloadApps();
+            syncState();
+        }
+        function syncState() {
+            const c = localStorage.getItem('snck_hub_code');
+            const mode = me ? 'Session' : (c ? 'Code actif' : 'Local');
+            $('sidebar-session-id').textContent = mode;
+            const box = $('sync-status-box');
+            const txt = me ? 'Synchronisation active via ta session connectée.' : (c ? 'Synchronisation active avec le code saisi.' : "Aucune synchronisation active (mode local).");
+            const badge = (me || c) ? ['Synchronisé', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold'] : ['Non lié', 'bg-slate-200 dark:bg-slate-700 font-semibold'];
+            box.innerHTML = `<span>${escapeHTML(txt)}</span><span class="px-2 py-0.5 rounded shrink-0 ${badge[1]}">${badge[0]}</span>`;
+            $('sync-off-btn').classList.toggle('hidden', !c);
+        }
+        function handleApplySyncCode(e) {
+            e.preventDefault();
+            const v = $('sync-code-input').value.trim();
+            if (!v) return;
+            post('/api/sync', { action: 'check', code: v }).then(d => {
+                localStorage.setItem('snck_hub_code', d.code);
+                $('sync-code-input').value = '';
+                applySync(true);
+                showToast("Code valide : synchronisation avec l'instance centrale activée.", 'success');
+            }).catch(er => showToast(er.message, 'error'));
+        }
+        function disableSyncCode() {
+            localStorage.removeItem('snck_hub_code');
+            applySync(true);
+            showToast('Synchronisation par code désactivée.', 'info');
+        }
+
+        // --- CONTENU PUBLIC (description + annonces) ---
+        function loadContent() {
+            return api('/api/content').then(d => { content = d; renderAnnouncements(); renderContacts(); }).catch(() => {});
+        }
+
+        // Adresses e-mail de contact (modifiables dans Paramètres)
+        function contactEmails() {
+            const c = content.contacts || {};
+            return { snck: c.snck || DEFAULT_CONTACTS.snck, keyrville: c.keyrville || DEFAULT_CONTACTS.keyrville };
+        }
+        function renderContacts() {
+            const c = contactEmails();
+            [['snck', 'contact-email-snck'], ['keyrville', 'contact-email-keyrville']].forEach(p => {
+                const a = $(p[1]);
+                if (a) { a.textContent = c[p[0]]; a.href = 'mailto:' + c[p[0]]; }
+            });
+        }
+        function fillContactsForm() {
+            const c = contactEmails();
+            $('set-mail-snck').value = c.snck;
+            $('set-mail-keyrville').value = c.keyrville;
+        }
+        function handleSaveContacts(e) {
+            e.preventDefault();
+            const snck = $('set-mail-snck').value.trim(), keyrville = $('set-mail-keyrville').value.trim();
+            const ok = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+            if (!ok(snck) || !ok(keyrville)) { showToast('Adresse e-mail invalide.', 'error'); return; }
+            post('/api/content', { action: 'contacts', snck: snck, keyrville: keyrville })
+                .then(() => { showToast('Adresses de contact enregistrées.', 'success'); return loadContent(); })
+                .catch(er => showToast(er.message, 'error'));
+        }
+
         function renderAnnouncements() {
-            const homeContainer = document.getElementById('home-announcements-list');
-            const settingsContainer = document.getElementById('settings-announcements-list');
+            const homeContainer = $('home-announcements-list');
+            const settingsContainer = $('settings-announcements-list');
+            const list = content.announcements || [];
+            $('home-site-description').textContent = content.description || DEFAULT_DESCRIPTION;
+            $('site-desc-textarea').value = content.description || '';
 
             const tagStyles = {
                 'SNCK': 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
@@ -1051,52 +1132,55 @@
                 'Hub': 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300'
             };
 
-            if (appState.announcements.length === 0) {
+            if (list.length === 0) {
                 homeContainer.innerHTML = `<div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-sm text-slate-500 text-center">Aucune annonce publiée pour le moment.</div>`;
                 settingsContainer.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Aucune annonce en ligne.</p>`;
                 return;
             }
 
-            homeContainer.innerHTML = appState.announcements.map(ann => `
+            homeContainer.innerHTML = list.map(ann => `
                 <article class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
                     <div class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${tagStyles[ann.tag] || tagStyles['Hub']}">${escapeHTML(ann.tag)}</span>
-                            <span class="text-xs text-slate-400">${escapeHTML(ann.date)}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${tagStyles[ann.category] || tagStyles['Hub']}">${escapeHTML(ann.category)}</span>
+                            <span class="text-xs text-slate-400">${escapeHTML(fdate(ann.date))}</span>
                         </div>
                         <h4 class="font-bold text-base leading-snug">${escapeHTML(ann.title)}</h4>
-                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHTML(ann.content)}</p>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">${escapeHTML(ann.content)}</p>
                     </div>
                 </article>
             `).join('');
 
-            settingsContainer.innerHTML = appState.announcements.map(ann => `
+            settingsContainer.innerHTML = list.slice(0, 15).map((ann, i) => `
                 <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 mb-1">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${tagStyles[ann.tag] || tagStyles['Hub']}">${escapeHTML(ann.tag)}</span>
-                            <span class="text-[11px] text-slate-400">${escapeHTML(ann.date)}</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${tagStyles[ann.category] || tagStyles['Hub']}">${escapeHTML(ann.category)}</span>
+                            <span class="text-[11px] text-slate-400">${escapeHTML(fdate(ann.date))}</span>
                         </div>
                         <p class="font-semibold text-sm truncate">${escapeHTML(ann.title)}</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">${escapeHTML(ann.content)}</p>
                     </div>
-                    <button onclick="deleteAnnouncement(${ann.id})" class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors shrink-0" title="Supprimer">
+                    <button onclick="deleteAnnouncement(${i})" class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors shrink-0" title="Supprimer">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
                 </div>
             `).join('');
-
             lucide.createIcons();
         }
 
-        // --- SECTION 2 : LIENS DES SITES ---
+        // --- LIENS DES SITES ---
         function renderOfficialSites() {
-            const snckGrid = document.getElementById('sites-grid-SNCK');
-            const keyrvilleGrid = document.getElementById('sites-grid-Keyrville');
-            const isLoggedIn = Boolean(appState.currentUser);
+            const snckGrid = $('sites-grid-SNCK');
+            const keyrvilleGrid = $('sites-grid-Keyrville');
 
             const createCard = (site) => {
-                const isLocked = site.requiresAuth && !isLoggedIn;
+                const isLocked = site.requiresAuth && !me;
+                const pill = !site.view
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-300 shrink-0">Bientôt</span>`
+                    : (isLocked
+                        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 shrink-0"><i data-lucide="lock" class="w-3 h-3"></i> Connexion</span>`
+                        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 shrink-0">Ouvert</span>`);
                 return `
                     <div onclick="openSiteModal('${site.id}')" class="group cursor-pointer bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-cyan-500/60 dark:hover:border-cyan-500/60 shadow-sm hover:shadow-md transition-all flex items-start gap-4">
                         <div class="w-12 h-12 rounded-2xl ${site.badgeBg} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
@@ -1105,13 +1189,9 @@
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-2">
                                 <h4 class="font-bold text-base group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors truncate">${escapeHTML(site.title)}</h4>
-                                ${isLocked
-                                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 shrink-0"><i data-lucide="lock" class="w-3 h-3"></i> Connexion</span>`
-                                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 shrink-0">Ouvert</span>`
-                                }
+                                ${pill}
                             </div>
                             <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">${escapeHTML(site.desc)}</p>
-                            <p class="text-xs font-mono text-slate-400 mt-2 truncate">${escapeHTML(site.url)}</p>
                         </div>
                     </div>
                 `;
@@ -1127,98 +1207,81 @@
                 btn.classList.remove('bg-cyan-600', 'text-white', 'shadow-sm');
                 btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-600', 'dark:text-slate-300', 'border', 'border-slate-200', 'dark:border-slate-800');
             });
-
-            const activeBtn = document.getElementById(`filter-${cat}`);
+            const activeBtn = $(`filter-${cat}`);
             if (activeBtn) {
                 activeBtn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-600', 'dark:text-slate-300', 'border', 'border-slate-200', 'dark:border-slate-800');
                 activeBtn.classList.add('bg-cyan-600', 'text-white', 'shadow-sm');
             }
-
-            const blockSNCK = document.getElementById('category-block-SNCK');
-            const blockKeyrville = document.getElementById('category-block-Keyrville');
-
-            if (cat === 'all') {
-                blockSNCK.classList.remove('hidden');
-                blockKeyrville.classList.remove('hidden');
-            } else if (cat === 'SNCK') {
-                blockSNCK.classList.remove('hidden');
-                blockKeyrville.classList.add('hidden');
-            } else {
-                blockSNCK.classList.add('hidden');
-                blockKeyrville.classList.remove('hidden');
-            }
+            const blockSNCK = $('category-block-SNCK');
+            const blockKeyrville = $('category-block-Keyrville');
+            if (cat === 'all') { blockSNCK.classList.remove('hidden'); blockKeyrville.classList.remove('hidden'); }
+            else if (cat === 'SNCK') { blockSNCK.classList.remove('hidden'); blockKeyrville.classList.add('hidden'); }
+            else { blockSNCK.classList.add('hidden'); blockKeyrville.classList.remove('hidden'); }
         }
 
         function openSiteModal(siteId) {
             const site = OFFICIAL_SITES.find(s => s.id === siteId);
             if (!site) return;
-
             selectedModalSite = site;
-            const isLocked = site.requiresAuth && !appState.currentUser;
+            const isLocked = site.requiresAuth && !me;
 
-            const iconBox = document.getElementById('modal-site-icon');
+            const iconBox = $('modal-site-icon');
             iconBox.className = `w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${site.badgeBg}`;
             iconBox.innerHTML = `<i data-lucide="${site.icon}" class="w-6 h-6"></i>`;
 
-            const catBadge = document.getElementById('modal-site-cat');
+            const catBadge = $('modal-site-cat');
             catBadge.textContent = site.category;
             catBadge.className = `text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${site.category === 'SNCK' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}`;
 
-            document.getElementById('modal-site-title').textContent = site.title;
-            document.getElementById('modal-site-desc').textContent = site.desc;
-            document.getElementById('modal-site-url').textContent = site.url;
+            $('modal-site-title').textContent = site.title;
+            $('modal-site-desc').textContent = site.desc;
 
-            const warningBox = document.getElementById('modal-auth-warning');
-            const launchBtn = document.getElementById('modal-launch-btn');
+            const warningBox = $('modal-auth-warning');
+            const launchBtn = $('modal-launch-btn');
+            warningBox.classList.toggle('hidden', !isLocked);
 
-            if (isLocked) {
-                warningBox.classList.remove('hidden');
+            if (!site.view) {
+                launchBtn.innerHTML = `<i data-lucide="clock" class="w-4 h-4"></i><span>Bientôt disponible</span>`;
+            } else if (isLocked) {
                 launchBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Se connecter pour déverrouiller</span>`;
                 launchBtn.classList.remove('bg-cyan-600', 'hover:bg-cyan-500');
                 launchBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
             } else {
-                warningBox.classList.add('hidden');
                 launchBtn.innerHTML = `<i data-lucide="external-link" class="w-4 h-4"></i><span>Ouvrir la plateforme</span>`;
+            }
+            if (!isLocked) {
                 launchBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
                 launchBtn.classList.add('bg-cyan-600', 'hover:bg-cyan-500');
             }
 
-            const modal = document.getElementById('site-preview-modal');
+            const modal = $('site-preview-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             lucide.createIcons();
         }
 
         function closeSiteModal() {
-            const modal = document.getElementById('site-preview-modal');
+            const modal = $('site-preview-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             selectedModalSite = null;
         }
 
         function launchSelectedSite() {
-            if (!selectedModalSite) return;
-
-            if (selectedModalSite.requiresAuth && !appState.currentUser) {
-                closeSiteModal();
-                switchTab('connexion');
-                showToast('Veuillez vous connecter pour accéder à Sirius.', 'info');
-                return;
-            }
-
-            const siteTitle = selectedModalSite.title;
-            const siteUrl = selectedModalSite.url;
+            const site = selectedModalSite;
+            if (!site) return;
             closeSiteModal();
-            showToast(`Ouverture de ${siteTitle} (${siteUrl})...`, 'success');
+            if (!site.view) { showToast(`${site.title} est en cours de création.`, 'info'); return; }
+            if (site.requiresAuth && !me) { switchTab('connexion'); showToast('Veuillez vous connecter pour accéder à Sirius.', 'info'); return; }
+            switchTab(site.view);
         }
 
-        // --- SECTION 3 : CONNEXION & INSCRIPTION ---
+        // --- CONNEXION & INSCRIPTION ---
         function setAuthMode(mode) {
-            const loginTab = document.getElementById('auth-tab-login');
-            const regTab = document.getElementById('auth-tab-register');
-            const loginForm = document.getElementById('login-form');
-            const regContainer = document.getElementById('register-flow-container');
-
+            const loginTab = $('auth-tab-login');
+            const regTab = $('auth-tab-register');
+            const loginForm = $('login-form');
+            const regContainer = $('register-flow-container');
             if (mode === 'login') {
                 loginTab.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs transition-all';
                 regTab.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-all';
@@ -1233,93 +1296,74 @@
         }
 
         function verifyAuthCreationCode() {
-            const input = document.getElementById('auth-gate-code-input');
-            const code = input.value.trim().toUpperCase();
-
-            if (code === VALID_AUTH_CODE) {
-                appState.authGateUnlocked = true;
-                document.getElementById('auth-code-gate').classList.add('hidden');
-                document.getElementById('register-unlocked-form').classList.remove('hidden');
-                showToast('Code d\'authentification validé !', 'success');
-            } else {
-                showToast('Code d\'authentification invalide.', 'error');
-            }
+            const code = $('auth-gate-code-input').value;
+            post('/api/signup', { code: code, check: true }).then(() => {
+                signupCode = code;
+                $('auth-code-gate').classList.add('hidden');
+                $('register-unlocked-form').classList.remove('hidden');
+                showToast("Code d'authentification validé !", 'success');
+            }).catch(er => showToast(er.message, 'error'));
         }
 
         function handleAuthSubmit(e) {
             e.preventDefault();
-            const identifier = document.getElementById('auth-email').value.trim();
-            if (!identifier) return;
-
-            const existing = appState.accounts.find(
-                acc => acc.email.toLowerCase() === identifier.toLowerCase() || acc.name.toLowerCase() === identifier.toLowerCase()
-            );
-
-            if (existing) {
-                appState.currentUser = { ...existing };
-            } else {
-                const nameFromEmail = identifier.includes('@') ? identifier.split('@')[0] : identifier;
-                const formattedName = nameFromEmail.charAt(0).toUpperCase() + nameFromEmail.slice(1);
-                appState.currentUser = {
-                    id: Date.now(),
-                    name: formattedName,
-                    email: identifier.includes('@') ? identifier : `${identifier.toLowerCase().replace(/\s+/g, '.')}@snck-keyrville.hub`,
-                    roles: ['Horairiste']
-                };
-            }
-
-            saveState();
-            syncUIWithState();
-            e.target.reset();
-            showToast(`Bienvenue ${appState.currentUser.name} !`, 'success');
+            const name = $('auth-email').value.trim();
+            const password = $('auth-password').value;
+            if (!name) return;
+            post('/api/auth', { name: name, password: password })
+                .then(() => { e.target.reset(); return refreshMe(true); })
+                .then(() => showToast(`Bienvenue ${me ? me.name : name} !`, 'success'))
+                .catch(er => showToast(er.message, 'error'));
         }
 
         function handleRegisterSubmit(e) {
             e.preventDefault();
-            const name = document.getElementById('reg-name').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
-            const selectedRoles = Array.from(document.querySelectorAll('input[name="reg-roles"]:checked')).map(cb => cb.value);
-
-            if (!name || !email) return;
-
-            const newAccount = {
-                id: Date.now(),
-                name,
-                email,
-                roles: selectedRoles.length > 0 ? selectedRoles : ['Horairiste']
-            };
-
-            appState.accounts.unshift(newAccount);
-            appState.currentUser = { ...newAccount };
-
-            saveState();
-            syncUIWithState();
-            e.target.reset();
-            showToast(`Compte créé et connecté pour ${name} !`, 'success');
+            const name = $('reg-name').value.trim();
+            const password = $('reg-password').value;
+            if (!name) return;
+            post('/api/signup', { code: signupCode, name: name, password: password })
+                .then(() => {
+                    e.target.reset();
+                    signupCode = '';
+                    $('auth-gate-code-input').value = '';
+                    $('auth-code-gate').classList.remove('hidden');
+                    $('register-unlocked-form').classList.add('hidden');
+                    setAuthMode('login');
+                    return refreshMe(true);
+                })
+                .then(() => showToast(`Compte créé et connecté pour ${name} !`, 'success'))
+                .catch(er => showToast(er.message, 'error'));
         }
 
         function handleLogout() {
-            appState.currentUser = null;
-            saveState();
-            syncUIWithState();
-            showToast('Vous avez été déconnecté.', 'info');
+            api('/api/auth', { method: 'DELETE' })
+                .catch(() => {})
+                .then(() => { me = null; $('f-sirius').removeAttribute('src'); return refreshMe(true); })
+                .then(() => { showToast('Vous avez été déconnecté.', 'info'); switchTab('connexion'); });
+        }
+
+        function refreshMe(reload) {
+            return api('/api/auth').then(u => { me = u; }).catch(() => { me = null; }).then(() => {
+                updateAuthUI();
+                applySync(reload);
+                renderOfficialSites();
+                showTab(currentTab());
+            });
         }
 
         function updateAuthUI() {
-            const user = appState.currentUser;
-            const sidebarName = document.getElementById('sidebar-user-name');
-            const sidebarStatus = document.getElementById('sidebar-user-status');
-            const sidebarDot = document.getElementById('sidebar-status-dot');
-            const sidebarAvatar = document.getElementById('user-avatar');
-            const logoutBtn = document.getElementById('logout-btn');
-
-            const loggedInCard = document.getElementById('auth-logged-in-card');
-            const authFormCard = document.getElementById('auth-form-card');
+            const user = me;
+            const sidebarName = $('sidebar-user-name');
+            const sidebarStatus = $('sidebar-user-status');
+            const sidebarDot = $('sidebar-status-dot');
+            const sidebarAvatar = $('user-avatar');
+            const logoutBtn = $('logout-btn');
+            const loggedInCard = $('auth-logged-in-card');
+            const authFormCard = $('auth-form-card');
 
             if (user) {
                 const initials = user.name.slice(0, 2).toUpperCase();
-                const rolesText = (user.roles && user.roles.length > 0) ? user.roles.join(', ') : 'Aucun rôle';
-
+                const rolesText = (user.roles && user.roles.length > 0) ? user.roles.map(roleLabel).join(', ') : 'Aucun rôle';
                 sidebarName.textContent = user.name;
                 sidebarStatus.textContent = rolesText;
                 sidebarDot.classList.remove('bg-amber-500');
@@ -1331,10 +1375,10 @@
 
                 loggedInCard.classList.remove('hidden');
                 authFormCard.classList.add('hidden');
-                document.getElementById('logged-in-avatar').textContent = initials;
-                document.getElementById('logged-in-name').textContent = user.name;
-                document.getElementById('logged-in-role').textContent = `Rôles : ${rolesText}`;
-                document.getElementById('logged-in-email').textContent = user.email;
+                $('logged-in-avatar').textContent = initials;
+                $('logged-in-name').textContent = user.name;
+                $('logged-in-role').textContent = `Rôles : ${user.roles && user.roles.length ? rolesText : 'aucun (un administrateur doit t’en attribuer)'}`;
+                $('logged-in-email').textContent = '';
             } else {
                 sidebarName.textContent = 'Visiteur Invité';
                 sidebarStatus.textContent = 'Non connecté';
@@ -1344,95 +1388,127 @@
                 sidebarAvatar.classList.remove('bg-cyan-600', 'text-white');
                 sidebarAvatar.classList.add('bg-slate-300', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200');
                 logoutBtn.classList.add('hidden');
-
                 loggedInCard.classList.add('hidden');
                 authFormCard.classList.remove('hidden');
             }
             lucide.createIcons();
         }
 
-        // --- SECTION 4 : PARAMÈTRES (SOUS-ONGLETS & CONTRÔLE D'ACCÈS) ---
+        // --- PARAMÈTRES (SOUS-ONGLETS & CONTRÔLE D'ACCÈS) ---
+        const SETTINGS_ACCESS = {
+            'saisie-sync': () => true,
+            'comptes': () => !!me,
+            'creation-sync': () => canPortal(),
+            'annonces': () => canPortal(),
+            'description': () => canPortal(),
+            'contacts': () => canPortal()
+        };
+        const SETTINGS_BADGE = { 'comptes': 'Compte', 'creation-sync': 'Gestion', 'annonces': 'Gestion', 'description': 'Gestion', 'contacts': 'Gestion' };
+
         function switchSettingsSubtab(subtabId) {
             appState.activeSettingsSubtab = subtabId;
-
             document.querySelectorAll('.settings-sub-btn').forEach(btn => {
                 btn.classList.remove('bg-cyan-600', 'text-white', 'shadow-sm', 'font-semibold');
                 btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800', 'font-medium');
             });
-
-            const activeBtn = document.getElementById(`subtab-btn-${subtabId}`);
+            const activeBtn = $(`subtab-btn-${subtabId}`);
             if (activeBtn) {
                 activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800', 'font-medium');
                 activeBtn.classList.add('bg-cyan-600', 'text-white', 'shadow-sm', 'font-semibold');
             }
-
             refreshSettingsAccessUI();
         }
 
         function refreshSettingsAccessUI() {
-            const isLoggedIn = Boolean(appState.currentUser);
-            const restrictedTabs = ['comptes', 'creation-sync', 'annonces', 'description'];
-
-            restrictedTabs.forEach(tab => {
-                const badge = document.getElementById(`lock-badge-${tab}`);
-                if (badge) {
-                    if (isLoggedIn) badge.classList.add('hidden');
-                    else badge.classList.remove('hidden');
-                }
+            const sub = appState.activeSettingsSubtab;
+            Object.keys(SETTINGS_BADGE).forEach(k => {
+                const badge = $(`lock-badge-${k}`);
+                if (badge) { badge.textContent = SETTINGS_BADGE[k]; badge.classList.toggle('hidden', SETTINGS_ACCESS[k]()); }
             });
-
             document.querySelectorAll('.settings-panel').forEach(panel => panel.classList.add('hidden'));
 
-            const notice = document.getElementById('settings-auth-notice');
-            const currentSubtab = appState.activeSettingsSubtab;
-
-            if (!isLoggedIn && restrictedTabs.includes(currentSubtab)) {
+            const notice = $('settings-auth-notice');
+            if (!SETTINGS_ACCESS[sub]()) {
                 notice.classList.remove('hidden');
-            } else {
-                notice.classList.add('hidden');
-                const targetPanel = document.getElementById(`settings-panel-${currentSubtab}`);
-                if (targetPanel) targetPanel.classList.remove('hidden');
+                if (!me) {
+                    $('settings-auth-notice-title').textContent = 'Connexion à un compte requise';
+                    $('settings-auth-notice-text').textContent = AUTH_NOTICE_TEXT;
+                    $('settings-auth-notice-btn').classList.remove('hidden');
+                } else {
+                    $('settings-auth-notice-title').textContent = 'Accès réservé';
+                    $('settings-auth-notice-text').textContent = 'Cette section est réservée aux administrateurs et au rôle Gestion.';
+                    $('settings-auth-notice-btn').classList.add('hidden');
+                }
+                return;
             }
+            notice.classList.add('hidden');
+            const panel = $(`settings-panel-${sub}`);
+            if (panel) panel.classList.remove('hidden');
+
+            if (sub === 'saisie-sync') syncState();
+            if (sub === 'comptes') renderAccountsPanel();
+            if (sub === 'creation-sync') renderSyncCreate();
+            if (sub === 'annonces') renderAnnouncements();
+            if (sub === 'description') $('site-desc-textarea').value = content.description || '';
+            if (sub === 'contacts') fillContactsForm();
+            lucide.createIcons();
         }
 
-        // 4.1 Gestion des comptes & Rôles (Horairiste, ADC, GPSK, RR, Gestion, Admin)
-        function renderAccountsList() {
-            const container = document.getElementById('accounts-list-container');
-            const badge = document.getElementById('accounts-count-badge');
-            badge.textContent = `${appState.accounts.length} compte${appState.accounts.length > 1 ? 's' : ''}`;
+        // Comptes & rôles
+        function renderAccountsPanel() {
+            $('acc-create-card').classList.toggle('hidden', !isAdmin());
+            $('acc-list-card').classList.toggle('hidden', !isAdmin());
+            if (isAdmin()) loadAccounts();
+        }
 
-            container.innerHTML = appState.accounts.map(acc => {
+        function loadAccounts() {
+            return api('/api/accounts').then(all => { accountsCache = all; renderAccountsList(); })
+                .catch(er => { $('accounts-list-container').innerHTML = `<p class="text-sm text-rose-500">${escapeHTML(er.message)}</p>`; });
+        }
+
+        function renderAccountsList() {
+            const container = $('accounts-list-container');
+            const badge = $('accounts-count-badge');
+            badge.textContent = `${accountsCache.length} compte${accountsCache.length > 1 ? 's' : ''}`;
+
+            container.innerHTML = accountsCache.map((acc, idx) => {
                 const userRoles = acc.roles || [];
-                const roleCheckboxesHTML = ALL_ROLES.map(role => {
-                    const isChecked = userRoles.includes(role);
+                const self = me && acc.id === me.name;
+                const roleCheckboxesHTML = ROLES.map(r => {
+                    const isChecked = userRoles.includes(r[0]);
                     return `
-                        <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium select-none px-2 py-1 rounded-lg transition-colors ${isChecked ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-slate-300 hover:bg-slate-800'}">
-                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAccountRole(${acc.id}, '${role}')" class="w-3.5 h-3.5 rounded accent-cyan-500 cursor-pointer">
-                            <span>${role}</span>
+                        <label class="inline-flex items-center gap-1.5 ${acc.principal ? 'opacity-60' : 'cursor-pointer'} text-xs font-medium select-none px-2 py-1 rounded-lg transition-colors ${isChecked ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-slate-300 hover:bg-slate-800'}">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} ${acc.principal ? 'disabled' : ''} onchange="toggleAccountRole(${idx}, '${r[0]}')" class="w-3.5 h-3.5 rounded accent-cyan-500 cursor-pointer">
+                            <span>${r[1]}</span>
                         </label>
                     `;
                 }).join('');
 
+                const btn = 'px-3 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
                 return `
                     <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 space-y-3">
                         <div class="flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0">
                                 <div class="w-10 h-10 rounded-xl bg-cyan-600/15 text-cyan-700 dark:text-cyan-300 font-bold text-xs flex items-center justify-center shrink-0">
-                                    ${escapeHTML(acc.name.slice(0, 2).toUpperCase())}
+                                    ${escapeHTML(acc.id.slice(0, 2).toUpperCase())}
                                 </div>
                                 <div class="min-w-0">
-                                    <p class="font-bold text-sm truncate">${escapeHTML(acc.name)}</p>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHTML(acc.email)}</p>
+                                    <p class="font-bold text-sm truncate">${escapeHTML(acc.id)} ${acc.principal ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-semibold">Principal</span>' : ''} ${acc.active ? '' : '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300 font-semibold">Désactivé</span>'}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${acc.lastLogin ? 'Dernière connexion : ' + escapeHTML(fdate(acc.lastLogin)) : 'Jamais connecté'}</p>
                                 </div>
                             </div>
-                            <button onclick="deleteAccount(${acc.id})" class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors shrink-0" title="Supprimer le compte">
+                            <button onclick="deleteAccount(${idx})" ${(acc.principal || self) ? 'disabled' : ''} class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors shrink-0 disabled:opacity-30 disabled:cursor-not-allowed" title="Supprimer le compte">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </div>
 
-                        <!-- Barre de rôles façon console -->
                         <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 flex flex-wrap items-center gap-2">
                             ${roleCheckboxesHTML}
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="toggleAccountActive(${idx})" ${(acc.principal || self) ? 'disabled' : ''} class="${btn}">${acc.active ? 'Désactiver' : 'Réactiver'}</button>
+                            <button onclick="resetAccountPassword(${idx})" class="${btn}">Réinitialiser le MDP</button>
                         </div>
                     </div>
                 `;
@@ -1440,97 +1516,85 @@
             lucide.createIcons();
         }
 
-        function toggleAccountRole(accountId, roleName) {
-            const acc = appState.accounts.find(a => a.id === accountId);
+        function toggleAccountRole(idx, roleId) {
+            const acc = accountsCache[idx];
+            if (!acc || acc.principal) return;
+            const roles = (acc.roles || []).slice();
+            const pos = roles.indexOf(roleId);
+            if (pos > -1) roles.splice(pos, 1); else roles.push(roleId);
+            put('/api/accounts', { name: acc.id, roles: roles })
+                .then(() => { showToast(`Rôle "${roleLabel(roleId)}" mis à jour pour ${acc.id}.`, 'info'); return loadAccounts(); })
+                .then(() => { if (me && acc.id === me.name) return refreshMe(false); })
+                .catch(er => { showToast(er.message, 'error'); loadAccounts(); });
+        }
+
+        function toggleAccountActive(idx) {
+            const acc = accountsCache[idx];
             if (!acc) return;
+            put('/api/accounts', { name: acc.id, active: !acc.active })
+                .then(() => { showToast(`Compte ${acc.active ? 'désactivé' : 'réactivé'} : ${acc.id}.`, 'info'); return loadAccounts(); })
+                .catch(er => showToast(er.message, 'error'));
+        }
 
-            if (!Array.isArray(acc.roles)) acc.roles = [];
+        function resetAccountPassword(idx) {
+            const acc = accountsCache[idx];
+            if (!acc || !confirm('Réinitialiser le mot de passe de ' + acc.id + ' ?')) return;
+            post('/api/accounts?action=reset', { name: acc.id })
+                .then(r => { prompt('Mot de passe temporaire de ' + acc.id + ' (affiché une seule fois, à lui transmettre) :', r.password); })
+                .catch(er => showToast(er.message, 'error'));
+        }
 
-            if (acc.roles.includes(roleName)) {
-                acc.roles = acc.roles.filter(r => r !== roleName);
-            } else {
-                acc.roles.push(roleName);
-            }
-
-            if (appState.currentUser && appState.currentUser.email.toLowerCase() === acc.email.toLowerCase()) {
-                appState.currentUser.roles = [...acc.roles];
-            }
-
-            saveState();
-            syncUIWithState();
-            showToast(`Rôle "${roleName}" mis à jour pour ${acc.name}.`, 'info');
+        function deleteAccount(idx) {
+            const acc = accountsCache[idx];
+            if (!acc || !confirm('Supprimer définitivement le compte ' + acc.id + ' ?')) return;
+            del('/api/accounts', { name: acc.id })
+                .then(() => { showToast('Compte supprimé.', 'info'); return loadAccounts(); })
+                .catch(er => showToast(er.message, 'error'));
         }
 
         function handleCreateAccount(e) {
             e.preventDefault();
-            const name = document.getElementById('acc-name').value.trim();
-            const email = document.getElementById('acc-email').value.trim();
-            const selectedRoles = Array.from(document.querySelectorAll('input[name="new-acc-roles"]:checked')).map(cb => cb.value);
-
-            if (!name || !email) return;
-
-            appState.accounts.unshift({
-                id: Date.now(),
-                name,
-                email,
-                roles: selectedRoles
-            });
-
-            saveState();
-            renderAccountsList();
-            e.target.reset();
-            showToast(`Compte créé pour ${name} (${selectedRoles.length} rôle(s)).`, 'success');
+            const name = $('acc-name').value.trim();
+            const password = $('acc-password').value;
+            const roles = Array.from(document.querySelectorAll('input[name="new-acc-roles"]:checked')).map(cb => cb.value.toLowerCase());
+            if (!name) return;
+            post('/api/accounts', { name: name, password: password, roles: roles })
+                .then(() => { e.target.reset(); showToast(`Compte créé pour ${name} (${roles.length} rôle(s)).`, 'success'); return loadAccounts(); })
+                .catch(er => showToast(er.message, 'error'));
         }
 
-        function deleteAccount(id) {
-            if (appState.accounts.length <= 1) {
-                showToast('Impossible de supprimer le dernier compte actif.', 'error');
-                return;
-            }
-            appState.accounts = appState.accounts.filter(a => a.id !== id);
-            saveState();
-            renderAccountsList();
-            showToast('Compte supprimé.', 'info');
+        function handleChangePassword(e) {
+            e.preventDefault();
+            post('/api/accounts?action=password', { current: $('pw-current').value, next: $('pw-new').value })
+                .then(() => { e.target.reset(); showToast('Mot de passe modifié.', 'success'); })
+                .catch(er => showToast(er.message, 'error'));
         }
 
-        // 4.2 & 4.3 Synchronisation unique par session
+        // Code de synchronisation de l'instance (création / renouvellement)
+        function renderSyncCreate() {
+            api('/api/sync').then(d => {
+                if (d.code) showSessionSyncBox(d.code, d.createdAt);
+                else $('generated-code-box').classList.add('hidden');
+            }).catch(er => showToast(er.message, 'error'));
+        }
+
+        function showSessionSyncBox(code, createdAt) {
+            $('current-generated-code').textContent = code;
+            $('generated-code-box').classList.remove('hidden');
+            $('session-sync-meta').textContent = createdAt ? `Créé le ${fdate(createdAt)}. Communique-le aux utilisateurs.` : 'Code actif de l’instance centrale.';
+        }
+
         function generateSyncCode() {
-            const existingCode = sessionStorage.getItem('snck_session_generated_code');
-            if (existingCode) {
-                showSessionSyncBox(existingCode);
-                showToast(`Un code unique est déjà attribué à cette session (${existingCode}).`, 'info');
-                return;
-            }
-
-            const randNum = Math.floor(1000 + Math.random() * 9000);
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let suffix = '';
-            for (let i = 0; i < 4; i++) suffix += chars.charAt(Math.floor(Math.random() * chars.length));
-            const uniqueCode = `SNCK-${randNum}-${suffix}`;
-
-            sessionStorage.setItem('snck_session_generated_code', uniqueCode);
-            showSessionSyncBox(uniqueCode);
-            showToast(`Code de synchronisation unique généré pour cette session : ${uniqueCode}`, 'success');
-        }
-
-        function showSessionSyncBox(code) {
-            document.getElementById('current-generated-code').textContent = code;
-            document.getElementById('generated-code-box').classList.remove('hidden');
-            document.getElementById('session-sync-meta').textContent = `Associé de manière unique à la session ${CURRENT_SESSION_ID}.`;
-
-            const genBtn = document.getElementById('generate-sync-btn');
-            genBtn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Code unique de session déjà généré</span>`;
-            genBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
-            genBtn.classList.add('bg-slate-700', 'cursor-default');
-            lucide.createIcons();
+            if (!confirm('Créer un nouveau code ? L’ancien cessera de fonctionner : les visiteurs devront saisir le nouveau.')) return;
+            post('/api/sync', { action: 'renew' })
+                .then(d => { showSessionSyncBox(d.code, d.createdAt); showToast('Nouveau code de synchronisation créé.', 'success'); })
+                .catch(er => showToast(er.message, 'error'));
         }
 
         function copyGeneratedCode() {
-            const codeText = document.getElementById('current-generated-code').textContent;
+            const codeText = $('current-generated-code').textContent;
             if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(codeText).then(() => {
-                    showToast(`Code ${codeText} copié dans le presse-papiers !`, 'success');
-                });
+                navigator.clipboard.writeText(codeText).then(() => showToast(`Code ${codeText} copié dans le presse-papiers !`, 'success'));
             } else {
                 const tempInput = document.createElement('input');
                 tempInput.value = codeText;
@@ -1542,112 +1606,80 @@
             }
         }
 
-        function handleApplySyncCode(e) {
-            e.preventDefault();
-            const code = document.getElementById('sync-code-input').value.trim().toUpperCase();
-            if (!code) return;
-
-            appState.appliedSyncCode = code;
-            const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            document.getElementById('sync-status-box').innerHTML = `
-                <span>Session <strong class="font-mono">${CURRENT_SESSION_ID}</strong> synchronisée avec <strong class="font-mono text-cyan-600 dark:text-cyan-400">${escapeHTML(code)}</strong> à ${now}.</span>
-                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold shrink-0">Synchronisé</span>
-            `;
-            showToast(`Session synchronisée avec le code ${code} !`, 'success');
-        }
-
-        // 4.4 Poster les annonces
+        // Annonces
         function handlePublishAnnouncement(e) {
             e.preventDefault();
-            const title = document.getElementById('ann-title').value.trim();
-            const tag = document.getElementById('ann-tag').value;
-            const content = document.getElementById('ann-content').value.trim();
-
-            if (!title || !content) return;
-
-            const nowStr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-            appState.announcements.unshift({
-                id: Date.now(),
-                title,
-                tag,
-                date: `Publié le ${nowStr}`,
-                content
-            });
-
-            saveState();
-            renderAnnouncements();
-            e.target.reset();
-            showToast('Annonce publiée sur la page d\'Accueil !', 'success');
+            const title = $('ann-title').value.trim();
+            const category = $('ann-tag').value;
+            const body = $('ann-content').value.trim();
+            if (!title || !body) return;
+            post('/api/content', { action: 'announce', title: title, content: body, category: category })
+                .then(() => { e.target.reset(); showToast("Annonce publiée sur la page d'Accueil !", 'success'); return loadContent(); })
+                .catch(er => showToast(er.message, 'error'));
         }
 
-        function deleteAnnouncement(id) {
-            appState.announcements = appState.announcements.filter(a => a.id !== id);
-            saveState();
-            renderAnnouncements();
-            showToast('Annonce retirée de l\'Accueil.', 'info');
+        function deleteAnnouncement(idx) {
+            const ann = (content.announcements || [])[idx];
+            if (!ann || !confirm('Supprimer cette annonce ?')) return;
+            post('/api/content', { action: 'delete', id: ann.id })
+                .then(() => { showToast("Annonce retirée de l'Accueil.", 'info'); return loadContent(); })
+                .catch(er => showToast(er.message, 'error'));
         }
 
-        // 4.5 Modifier la description du site
+        // Description
         function handleUpdateDescription(e) {
             e.preventDefault();
-            const newDesc = document.getElementById('site-desc-textarea').value.trim();
-            if (!newDesc) return;
-
-            appState.siteDescription = newDesc;
-            saveState();
-            document.getElementById('home-site-description').textContent = newDesc;
-            showToast('La description du site sur l\'Accueil a été mise à jour.', 'success');
+            const text = $('site-desc-textarea').value.trim();
+            if (!text) return;
+            post('/api/content', { action: 'description', text: text })
+                .then(() => { showToast("La description du site sur l'Accueil a été mise à jour.", 'success'); return loadContent(); })
+                .catch(er => showToast(er.message, 'error'));
         }
 
         function resetDefaultDescription() {
-            appState.siteDescription = DEFAULT_DESCRIPTION;
-            saveState();
-            document.getElementById('site-desc-textarea').value = DEFAULT_DESCRIPTION;
-            document.getElementById('home-site-description').textContent = DEFAULT_DESCRIPTION;
-            showToast('Description par défaut rétablie.', 'info');
+            post('/api/content', { action: 'description', text: DEFAULT_DESCRIPTION })
+                .then(() => { showToast('Description par défaut rétablie.', 'info'); return loadContent(); })
+                .catch(er => showToast(er.message, 'error'));
         }
 
-        // --- SECTION 5 : NOUS CONTACTER ---
+        // --- NOUS CONTACTER (ouvre la messagerie vers l'adresse officielle) ---
         function handleContactSubmit(e) {
             e.preventDefault();
-            const name = document.getElementById('contact-name').value.trim();
-            const subject = document.getElementById('contact-subject').value;
+            const name = $('contact-name').value.trim();
+            const email = $('contact-email').value.trim();
+            const subject = $('contact-subject').value;
+            const message = $('contact-message').value.trim();
+            const emails = contactEmails();
+            const to = subject.indexOf('Keyrville') === 0 ? emails.keyrville : emails.snck;
+            const body = `${message}\n\n— ${name} (${email})`;
+            window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
             e.target.reset();
-            showToast(`Merci ${name} ! Votre demande (${subject}) a été transmise.`, 'success');
+            showToast('Ouverture de ta messagerie…', 'info');
         }
 
         // --- UTILITAIRES ---
         function escapeHTML(str) {
             const div = document.createElement('div');
-            div.textContent = str;
+            div.textContent = str == null ? '' : str;
             return div.innerHTML;
         }
 
         function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
+            const container = $('toast-container');
             const toast = document.createElement('div');
-
             const colors = {
                 success: 'bg-emerald-600 text-white border-emerald-500',
                 error: 'bg-rose-600 text-white border-rose-500',
                 info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
             };
-
-            const icons = {
-                success: 'check-circle',
-                error: 'alert-circle',
-                info: 'info'
-            };
-
+            const icons = { success: 'check-circle', error: 'alert-circle', info: 'info' };
             toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border text-sm font-medium fade-in ${colors[type] || colors.info}`;
             toast.innerHTML = `
                 <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
                 <span class="flex-1">${escapeHTML(message)}</span>
             `;
-
             container.appendChild(toast);
             lucide.createIcons();
-
             setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transform = 'translateY(8px)';
