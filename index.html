@@ -454,6 +454,11 @@
                         <span>E-mails de contact</span>
                         <span id="lock-badge-contacts" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">Gestion</span>
                     </button>
+                    <button onclick="switchSettingsSubtab('restauration')" id="subtab-btn-restauration" class="settings-sub-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
+                        <i data-lucide="archive-restore" class="w-4 h-4"></i>
+                        <span>Restaurer une sauvegarde</span>
+                        <span id="lock-badge-restauration" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">Admin</span>
+                    </button>
                     </div>
 
                 <!-- Bloc d'avertissement si non connecté pour les fonctions réservées aux comptes -->
@@ -695,6 +700,40 @@
                                 <span>Enregistrer</span>
                             </button>
                         </form>
+                    </div>
+                </div>
+
+                <!-- MODULE 7 : RESTAURER UNE SAUVEGARDE (ADMIN) -->
+                <div id="settings-panel-restauration" class="settings-panel hidden max-w-3xl">
+                    <div class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="archive-restore" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg">Restaurer une sauvegarde de l'ancien site</h3>
+                                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                    Choisis le fichier « MAXI BACKUP KEYRVILLE » (.txt). Chaque donnée est rangée automatiquement au bon endroit : sillons, perturbations et rames dans Sirius (menu Conduite, parc), comptes et transactions dans la Banque KR, comptes / SMS / mails dans KVMess@gerie, colis dans Keyrposte.
+                                </p>
+                            </div>
+                        </div>
+                        <input type="file" id="restore-file" accept=".txt,.log,.json,text/plain" class="block w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:px-4 file:py-2.5 file:rounded-xl file:border-0 file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-200 file:font-semibold">
+                        <div class="grid sm:grid-cols-2 gap-3 text-sm">
+                            <label class="flex items-start gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                <input type="radio" name="restore-mode" value="fusion" checked class="mt-1">
+                                <span><b>Fusionner</b> (conseillé)<br><span class="text-xs text-slate-500">Ajoute ce qui manque, ne modifie jamais l'existant.</span></span>
+                            </label>
+                            <label class="flex items-start gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                <input type="radio" name="restore-mode" value="remplacer" class="mt-1">
+                                <span><b>Remplacer</b><br><span class="text-xs text-slate-500">La sauvegarde l'emporte sur un même élément déjà présent. Rien n'est supprimé.</span></span>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap gap-3">
+                            <button id="restore-dry-btn" onclick="runRestore(true)" class="px-5 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm transition-all">Analyser (aucune écriture)</button>
+                            <button id="restore-run-btn" onclick="runRestore(false)" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-all">Importer la sauvegarde</button>
+                        </div>
+                        <p id="restore-msg" class="hidden text-sm"></p>
+                        <div id="restore-report" class="hidden space-y-3"></div>
                     </div>
                 </div>
 
@@ -1435,9 +1474,10 @@
             'creation-sync': () => canPortal(),
             'annonces': () => canPortal(),
             'description': () => canPortal(),
-            'contacts': () => canPortal()
+            'contacts': () => canPortal(),
+            'restauration': () => isAdmin()
         };
-        const SETTINGS_BADGE = { 'comptes': 'Compte', 'creation-sync': 'Gestion', 'annonces': 'Gestion', 'description': 'Gestion', 'contacts': 'Gestion' };
+        const SETTINGS_BADGE = { 'comptes': 'Compte', 'creation-sync': 'Gestion', 'annonces': 'Gestion', 'description': 'Gestion', 'contacts': 'Gestion', 'restauration': 'Admin' };
 
         function switchSettingsSubtab(subtabId) {
             appState.activeSettingsSubtab = subtabId;
@@ -1485,7 +1525,62 @@
             if (sub === 'annonces') renderAnnouncements();
             if (sub === 'description') $('site-desc-textarea').value = content.description || '';
             if (sub === 'contacts') fillContactsForm();
+            if (sub === 'restauration') resetRestore();
             lucide.createIcons();
+        }
+
+        // Restauration d'une sauvegarde (Admin) : POST /api/restore
+        const RESTORE_LABELS = {
+            sirius: { titre: 'Sirius', ou: 'menu Conduite (sillons), perturbations, parc, journal', cles: { sillons: 'Sillons', perturbations: 'Perturbations', parc: 'Rames du parc', travaux: 'Journées travaux', activity: "Entrées du journal d'activité" } },
+            banque: { titre: 'Banque KR', ou: 'comptes et transactions', cles: { comptesAjoutes: 'Comptes ajoutés', comptesMisAJour: 'Comptes mis à jour', comptesIgnores: 'Comptes déjà présents', transactionsAjoutees: 'Transactions ajoutées', transactionsIgnorees: 'Transactions déjà présentes' } },
+            kvmess: { titre: 'KVMess@gerie', ou: 'comptes KV, SMS, mails, notifications', cles: { comptesAjoutes: 'Comptes ajoutés', comptesMisAJour: 'Comptes mis à jour', comptesIgnores: 'Comptes déjà présents', smsAjoutes: 'SMS ajoutés', mailsAjoutes: 'Mails reçus ajoutés', notificationsAjoutees: 'Notifications ajoutées', contactsAjoutes: 'Contacts ajoutés' } },
+            keyrposte: { titre: 'Keyrposte', ou: 'colis en circulation et historique', cles: { actifsAjoutes: 'Colis en circulation ajoutés', historiqueAjoute: "Colis d'historique ajoutés", remplaces: 'Remplacés', ignores: 'Déjà présents', invalides: 'Invalides ignorés' } }
+        };
+        function resetRestore() { $('restore-msg').classList.add('hidden'); $('restore-report').classList.add('hidden'); $('restore-report').innerHTML = ''; }
+        async function lireFichierTexte(file) {
+            const buf = new Uint8Array(await file.arrayBuffer());
+            if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf);
+            if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder('utf-16be').decode(buf);
+            return new TextDecoder('utf-8').decode(buf);
+        }
+        function restoreLigne(cle, v) {
+            if (v && typeof v === 'object') return Object.keys(v).map(k => `${k}: ${v[k]}`).join(' · ');
+            return String(v);
+        }
+        function renderRestore(res) {
+            const box = $('restore-report'); let h = '';
+            Object.keys(RESTORE_LABELS).forEach(app => {
+                if (!res.trouve[app]) { h += `<div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-400"><b>${RESTORE_LABELS[app].titre}</b> : absent de la sauvegarde.</div>`; return; }
+                const r = res.rapport[app]; if (!r) return;
+                if (r.erreur) { h += `<div class="p-4 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-500/10 text-sm text-rose-700 dark:text-rose-300"><b>${RESTORE_LABELS[app].titre}</b> : ${escapeHTML(r.erreur)}</div>`; return; }
+                const L = RESTORE_LABELS[app].cles, rows = Object.keys(r).map(k => {
+                    const nom = L[k] || k;
+                    if (r[k] && typeof r[k] === 'object') { const v = r[k]; return `<li>${escapeHTML(nom)} : <b>${v.ajoutes || 0}</b> ajouté(s)${v.remplaces ? `, ${v.remplaces} remplacé(s)` : ''}${v.ignores ? `, ${v.ignores} déjà présent(s)` : ''}</li>`; }
+                    return `<li>${escapeHTML(nom)} : <b>${escapeHTML(String(r[k]))}</b></li>`;
+                }).join('');
+                h += `<div class="p-4 rounded-xl border border-emerald-300/60 bg-emerald-50/60 dark:bg-emerald-500/5 text-sm"><b>${RESTORE_LABELS[app].titre}</b> <span class="text-xs text-slate-500">→ ${RESTORE_LABELS[app].ou}</span><ul class="mt-1.5 space-y-0.5 list-disc pl-5">${rows}</ul></div>`;
+            });
+            if ((res.avertissements || []).length) h += `<div class="p-4 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300"><b>À noter :</b><ul class="list-disc pl-5 mt-1">${res.avertissements.map(a => `<li>${escapeHTML(a)}</li>`).join('')}</ul></div>`;
+            if ((res.identifiants || []).length) h += `<div class="p-4 rounded-xl border border-indigo-300 bg-indigo-50 dark:bg-indigo-500/10 text-sm"><b>Mots de passe des comptes recréés</b> <span class="text-xs text-slate-500">— la sauvegarde ne contient aucun mot de passe : ils sont générés ici, affichés une seule fois. Notez-les maintenant.</span><div class="overflow-x-auto mt-2"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="pr-3">Application</th><th class="pr-3">Compte</th><th>Mot de passe</th></tr></thead><tbody>${res.identifiants.map(i => `<tr><td class="pr-3 py-0.5">${escapeHTML(i.app)}</td><td class="pr-3">${escapeHTML(i.compte)}</td><td><code class="select-all font-mono">${escapeHTML(i.motDePasse)}</code></td></tr>`).join('')}</tbody></table></div></div>`;
+            box.innerHTML = h; box.classList.remove('hidden');
+        }
+        async function runRestore(dry) {
+            const f = $('restore-file').files[0], msg = $('restore-msg');
+            msg.classList.remove('hidden', 'text-rose-600', 'text-emerald-600', 'text-slate-500');
+            if (!f) { msg.textContent = 'Choisis d\'abord le fichier de sauvegarde.'; msg.classList.add('text-rose-600'); return; }
+            const mode = (document.querySelector('input[name="restore-mode"]:checked') || {}).value || 'fusion';
+            if (!dry && !confirm('Importer cette sauvegarde (' + (mode === 'remplacer' ? 'mode Remplacer' : 'mode Fusion') + ') ?\n\nConseil : lance d\'abord « Analyser ».')) return;
+            ['restore-dry-btn', 'restore-run-btn'].forEach(id => $(id).disabled = true);
+            msg.textContent = dry ? 'Analyse en cours…' : 'Import en cours…'; msg.classList.add('text-slate-500');
+            try {
+                const text = await lireFichierTexte(f);
+                const res = await post('/api/restore', { text, mode, dryRun: dry });
+                msg.classList.remove('text-slate-500');
+                msg.textContent = dry ? 'Analyse terminée : rien n\'a été écrit. Voici ce qui serait importé.' : 'Sauvegarde importée.';
+                msg.classList.add('text-emerald-600'); renderRestore(res);
+            } catch (er) {
+                msg.classList.remove('text-slate-500'); msg.textContent = er.message; msg.classList.add('text-rose-600'); $('restore-report').classList.add('hidden');
+            } finally { ['restore-dry-btn', 'restore-run-btn'].forEach(id => $(id).disabled = false); }
         }
 
         // Comptes & rôles
