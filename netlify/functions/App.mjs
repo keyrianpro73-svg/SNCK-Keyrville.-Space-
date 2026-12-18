@@ -30,6 +30,6 @@ export default async (req) => {
       return new Response("Fichier de l'application introuvable.", { status: 404 });
     }
   }
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff" } });
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ""Content-Security-Policy": "frame-ancestors 'self' https://snckkeyrville-space.netlify.app/",", "X-Content-Type-Options": "nosniff" } });
 };
 export const config = { path: "/app/*" };
