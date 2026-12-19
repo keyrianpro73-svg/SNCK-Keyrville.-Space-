@@ -1113,7 +1113,7 @@ body{color:#0f172a}
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-2">Type de train</label>
                                 <select id="sillon-type" onchange="genererNumeroSillon(false)" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white">
-                                    <option value="FRET">FRET</option><option value="INFRA">INFRA</option><option value="TER">TER</option><option value="TTX">TTX</option><option value="Train spécial">Train spécial</option>
+                                    <option value="FRET">FRET</option><option value="INFRA">INFRA</option><option value="TER">TER</option><option value="TTX">TTX</option><option value="TGV">TGV</option><option value="Train spécial">Train spécial</option>
                                 </select>
                             </div>
                             <div>
@@ -1804,6 +1804,12 @@ function voiesValides(v, nomLigne, gare) {
     });
     return out;
 }
+function lireSuivTgv(g, nomLigne, apres, decimales) {
+    if (g.suivTgv === undefined || g.suivTgv === null) return undefined;
+    const v = Number(g.suivTgv);
+    if (!Number.isFinite(v) || v < 0 || v > 86400) throw apiErr(nomLigne + ' : temps de parcours TGV invalide après ' + apres + '.', 400);
+    return decimales ? Math.round(v * 100) / 100 : Math.round(v);
+}
 function validerReseau(lignes) {
     if (!Array.isArray(lignes) || lignes.length > 60) throw apiErr('Réseau invalide.', 400);
     const ids = new Set();
@@ -1823,7 +1829,8 @@ function validerReseau(lignes) {
                 if (i === l.gares.length - 1) return { nom: g.nom };
                 const suiv = Number(g.suiv);
                 if (!Number.isFinite(suiv) || suiv < 0 || suiv > 86400) throw apiErr(nom + ' : temps de parcours invalide après ' + g.nom + '.', 400);
-                return { nom: g.nom, suiv: Math.round(suiv * 100) / 100 };
+                const tgvB = lireSuivTgv(g, nom, g.nom, true);
+                return Object.assign({ nom: g.nom, suiv: Math.round(suiv * 100) / 100 }, tgvB !== undefined ? { suivTgv: tgvB } : {});
             });
             return { id: l.id, nom, couleur: l.couleur, base: true, gares: garesB };
         }
@@ -1837,7 +1844,8 @@ function validerReseau(lignes) {
             if (i === l.gares.length - 1) return Object.assign({ nom: n }, extra);
             const suiv = Number(g.suiv);
             if (!Number.isFinite(suiv) || suiv < 0 || suiv > 86400) throw apiErr(nom + ' : temps de parcours invalide après ' + n + '.', 400);
-            return Object.assign({ nom: n, suiv: Math.round(suiv) }, extra);
+            const tgvC = lireSuivTgv(g, nom, n, false);
+            return Object.assign({ nom: n, suiv: Math.round(suiv) }, tgvC !== undefined ? { suivTgv: tgvC } : {}, extra);
         });
         return { id: l.id, nom, couleur: l.couleur, gares };
     });
@@ -2502,6 +2510,11 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             'Zoo': ['Voie A', 'Voie B'],
             'Pavillon Noir': ['Voie A', 'Voie B']
         };
+        // Temps de parcours d'une ligne selon le type de train : mesure TGV si elle existe (leg par leg), sinon mesure commune.
+        function tempsLigne(L, typeTrain) {
+            if (typeTrain === 'TGV' && L.tempsTgv && Object.keys(L.tempsTgv).length) return Object.assign({}, L.temps, L.tempsTgv);
+            return L.temps;
+        }
         // Les sillons créés avant l'ajout des lignes n'ont pas de champ "ligne" : ils restent sur Fontaine - Ville.
         function ligneDe(s) { return LIGNES[s && s.ligne] || LIGNES.fontaine; }
 
@@ -2514,7 +2527,12 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
         NOMS_LIGNES_BASE.forEach(k => { if (LIGNES[k]) BASE_ORIG[k] = { nom: LIGNES[k].nom, ordre: [...LIGNES[k].ordre], temps: Object.assign({}, LIGNES[k].temps), couleur: COULEUR_LIGNE[k] }; });
         function baseCommeLigne(id) {
             const o = BASE_ORIG[id], L = LIGNES[id]; if (!o || !L) return null;
-            return { id, nom: L.nom, couleur: COULEUR_LIGNE[id], base: true, gares: L.ordre.map((g, i) => i === L.ordre.length - 1 ? { nom: g } : { nom: g, suiv: L.temps[g + '->' + L.ordre[i + 1]] || 0 }) };
+            return { id, nom: L.nom, couleur: COULEUR_LIGNE[id], base: true, gares: L.ordre.map((g, i) => {
+                if (i === L.ordre.length - 1) return { nom: g };
+                const o = { nom: g, suiv: L.temps[g + '->' + L.ordre[i + 1]] || 0 }, tg = L.tempsTgv && L.tempsTgv[g + '->' + L.ordre[i + 1]];
+                if (tg !== undefined) o.suivTgv = tg;
+                return o;
+            }) };
         }
         let reseauAlias = {};
         try { reseauAlias = JSON.parse(localStorage.getItem('snck_reseau_alias') || '{}') || {}; } catch { reseauAlias = {}; }
@@ -2524,21 +2542,28 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             Object.keys(LIBELLES_GARES).forEach(k => delete LIBELLES_GARES[k]);
             Object.assign(LIBELLES_GARES, LIBELLES_ZC, reseauAlias);
             Object.keys(LIGNES).forEach(k => { if (LIGNES[k].custom) { delete LIGNES[k]; delete COULEUR_LIGNE[k]; } });
-            NOMS_LIGNES_BASE.forEach(k => { const o = BASE_ORIG[k]; if (!o || !LIGNES[k]) return; LIGNES[k].nom = o.nom; LIGNES[k].temps = Object.assign({}, o.temps); COULEUR_LIGNE[k] = o.couleur; });
+            NOMS_LIGNES_BASE.forEach(k => { const o = BASE_ORIG[k]; if (!o || !LIGNES[k]) return; LIGNES[k].nom = o.nom; LIGNES[k].temps = Object.assign({}, o.temps); LIGNES[k].tempsTgv = {}; COULEUR_LIGNE[k] = o.couleur; });
             (lignes || []).forEach(l => {
                 if (!l || !l.base || !LIGNES[l.id] || !Array.isArray(l.gares)) return;
-                const L = LIGNES[l.id], t = {};
+                const L = LIGNES[l.id], t = {}, tg = {};
                 L.nom = l.nom; COULEUR_LIGNE[l.id] = l.couleur;
-                l.gares.slice(0, -1).forEach((g, i) => { const n = l.gares[i + 1].nom, v = Number(g.suiv); if (Number.isFinite(v)) { t[g.nom + '->' + n] = v; t[n + '->' + g.nom] = v; } });
-                Object.assign(L.temps, t);
+                l.gares.slice(0, -1).forEach((g, i) => {
+                    const n = l.gares[i + 1].nom, v = Number(g.suiv);
+                    if (Number.isFinite(v)) { t[g.nom + '->' + n] = v; t[n + '->' + g.nom] = v; }
+                    if (g.suivTgv !== undefined && g.suivTgv !== null && Number.isFinite(Number(g.suivTgv))) { tg[g.nom + '->' + n] = Number(g.suivTgv); tg[n + '->' + g.nom] = Number(g.suivTgv); }
+                });
+                Object.assign(L.temps, t); L.tempsTgv = tg;
             });
             (lignes || []).forEach(l => {
                 if (!l || l.base || !l.id || LIGNES[l.id] || !Array.isArray(l.gares) || l.gares.length < 2) return;
-                const temps = {};
-                l.gares.slice(0, -1).forEach((g, i) => { const n = l.gares[i + 1].nom, t = Number(g.suiv) || 0; temps[g.nom + '->' + n] = t; temps[n + '->' + g.nom] = t; });
+                const temps = {}, tempsTgv = {};
+                l.gares.slice(0, -1).forEach((g, i) => {
+                    const n = l.gares[i + 1].nom, t = Number(g.suiv) || 0; temps[g.nom + '->' + n] = t; temps[n + '->' + g.nom] = t;
+                    if (g.suivTgv !== undefined && g.suivTgv !== null && Number.isFinite(Number(g.suivTgv))) { tempsTgv[g.nom + '->' + n] = Number(g.suivTgv); tempsTgv[n + '->' + g.nom] = Number(g.suivTgv); }
+                });
                 const voiesGares = {};
                 l.gares.forEach(g => { if (Array.isArray(g.voies) && g.voies.length) voiesGares[g.nom] = g.voies; });
-                LIGNES[l.id] = { nom: l.nom, ordre: l.gares.map(g => g.nom), temps, voieUnique: false, custom: true, voiesGares };
+                LIGNES[l.id] = { nom: l.nom, ordre: l.gares.map(g => g.nom), temps, tempsTgv, voieUnique: false, custom: true, voiesGares };
                 COULEUR_LIGNE[l.id] = l.couleur || 'blue';
             });
             majSelectLignes();
@@ -2611,7 +2636,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 id: k, name: L.nom, color: rsHex(COULEUR_LIGNE[k]), custom: !!estAjoutee, base: NOMS_LIGNES_BASE.includes(k), modifiee: reseauState.some(x => x.id === k && x.base),
                 stations: L.ordre.map((g, i) => {
                     const next = L.ordre[i + 1];
-                    return { name: LIBELLES_GARES[g] || g, tracks: rsVoiesGare(k, g), sec: next ? (L.temps[g + '->' + next] || 0) : 0 };
+                    return { name: LIBELLES_GARES[g] || g, tracks: rsVoiesGare(k, g), sec: next ? (L.temps[g + '->' + next] || 0) : 0, secTgv: next && L.tempsTgv ? L.tempsTgv[g + '->' + next] : undefined };
                 })
             };
         }
@@ -2627,7 +2652,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 const badges = st.tracks.length
                     ? st.tracks.map(t => `<span class="px-1.5 py-0.5 text-[10px] font-mono font-medium rounded bg-slate-100 text-slate-600 border border-slate-200">${escapeHtml(t)}</span>`).join('')
                     : '<span class="text-[10px] text-slate-400 italic">Voies automatiques</span>';
-                const conn = !last ? `<div class="flex items-center gap-1.5 px-2 py-1 my-auto shrink-0"><div class="h-0.5 w-4 sm:w-6 rounded-full" style="background-color:${line.color};opacity:.45"></div><span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">${rsLeg(st.sec)}</span><i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i></div>` : '';
+                const conn = !last ? `<div class="flex items-center gap-1.5 px-2 py-1 my-auto shrink-0"><div class="h-0.5 w-4 sm:w-6 rounded-full" style="background-color:${line.color};opacity:.45"></div><div class="flex flex-col items-center gap-1"><span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">${rsLeg(st.sec)}</span>${st.secTgv !== undefined ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">TGV ${rsLeg(st.secTgv)}</span>` : ''}</div><i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i></div>` : '';
                 return `<div class="flex items-stretch"><div class="flex flex-col justify-between p-2.5 rounded-xl bg-slate-50/90 border border-slate-200 min-w-[145px] max-w-[200px]"><div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full shrink-0 border-2 bg-white" style="border-color:${line.color};${first || last ? 'background-color:' + line.color + ';' : ''}"></span><span class="text-xs font-bold text-slate-900 truncate" title="${escAttr(st.name)}">${escapeHtml(st.name)}</span></div><div class="mt-2 flex flex-wrap gap-1">${badges}</div></div>${conn}</div>`;
             }).join('');
             const actions = line.custom ? `
@@ -2726,13 +2751,20 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
         }
 
         // ---- Éditeur de ligne ----
+        // Mesures de temps d'une gare : TOUT (commun) + TGV optionnel. Les anciennes lignes n'ont que « suiv » = mesure TOUT.
+        function mesuresDe(g) {
+            const sp = v => ({ min: Math.floor((v || 0) / 60), sec: Math.round(((v || 0) % 60) * 100) / 100 });
+            const m = [Object.assign({ type: 'TOUT' }, sp(g.suiv))];
+            if (g.suivTgv !== undefined && g.suivTgv !== null) m.push(Object.assign({ type: 'TGV' }, sp(g.suivTgv)));
+            return m;
+        }
         function ouvrirEditeurLigne(id) {
             if (!currentUserIsAdmin) return;
             const l = id ? (reseauState.find(x => x.id === id) || baseCommeLigne(id)) : null;
             if (id && !l) return;
             editLigne = l
-                ? { id: l.id, base: l.base === true, nom: l.nom, couleur: l.couleur, gares: l.gares.map(g => ({ orig: g.nom, nom: l.base === true ? nomG(g.nom) : g.nom, min: Math.floor((g.suiv || 0) / 60), sec: Math.round(((g.suiv || 0) % 60) * 100) / 100, voies: [...(g.voies || [])] })) }
-                : { id: null, nom: '', couleur: 'blue', gares: [{ nom: '', min: 3, sec: 0, voies: ['Voie A', 'Voie B'] }, { nom: '', min: 0, sec: 0, voies: ['Voie A', 'Voie B'] }] };
+                ? { id: l.id, base: l.base === true, nom: l.nom, couleur: l.couleur, gares: l.gares.map(g => ({ orig: g.nom, nom: l.base === true ? nomG(g.nom) : g.nom, mesures: mesuresDe(g), voies: [...(g.voies || [])] })) }
+                : { id: null, nom: '', couleur: 'blue', gares: [{ nom: '', mesures: [{ type: 'TOUT', min: 3, sec: 0 }], voies: ['Voie A', 'Voie B'] }, { nom: '', mesures: [{ type: 'TOUT', min: 0, sec: 0 }], voies: ['Voie A', 'Voie B'] }] };
             $id('modal-editor-title').textContent = l ? 'Modifier : ' + l.nom : 'Nouvelle ligne';
             $id('input-line-name').value = editLigne.nom;
             { const ba = $id('btn-add-gare'); if (ba) ba.style.display = editLigne.base ? 'none' : ''; }
@@ -2753,9 +2785,17 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 const pool = Array.from(new Set([...RS_VOIES_STD, ...(g.voies || [])]));
                 const pills = pool.map(t => { const on = (g.voies || []).includes(t); return `<button type="button" data-t="${escAttr(t)}" onclick="rsToggleTrack(${i}, this.dataset.t)" class="px-2.5 py-1 rounded-lg text-xs font-mono font-medium border transition-all cursor-pointer ${on ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'}">${on ? '✓ ' : ''}${escapeHtml(t)}</button>`; }).join('');
                 const timeBlock = !last ? `<label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Temps jusqu'à la gare suivante</label>
-                    <div class="flex items-center gap-1.5">
-                        <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5"><input type="number" min="0" max="999" value="${parseInt(g.min, 10) || 0}" oninput="rsStTime(${i}, 'min', this.value)" class="w-12 bg-transparent text-sm font-mono font-bold text-slate-900 text-right focus:outline-none"><span class="text-xs text-slate-500 ml-1">min</span></div>
-                        <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5"><input type="number" min="0" max="59" step="0.01" value="${parseFloat(g.sec) || 0}" oninput="rsStTime(${i}, 'sec', this.value)" class="w-11 bg-transparent text-sm font-mono font-bold text-slate-900 text-right focus:outline-none"><span class="text-xs text-slate-500 ml-1">s</span></div>
+                    <div class="space-y-1.5">${(g.mesures || []).map((m, j) => `
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <select onchange="rsMesType(${i}, ${j}, this.value)" title="Catégorie de train : TLS (TER, FRET, INFRA, TTX) ou TGV" class="rounded-xl border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-800 focus:border-blue-600 focus:outline-none">
+                                <option value="TOUT" ${m.type === 'TOUT' ? 'selected' : ''}>TLS</option>
+                                <option value="TGV" ${m.type === 'TGV' ? 'selected' : ''}>TGV</option>
+                            </select>
+                            <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5"><input type="number" min="0" max="999" value="${parseInt(m.min, 10) || 0}" oninput="rsStTime(${i}, ${j}, 'min', this.value)" class="w-12 bg-transparent text-sm font-mono font-bold text-slate-900 text-right focus:outline-none"><span class="text-xs text-slate-500 ml-1">min</span></div>
+                            <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5"><input type="number" min="0" max="59" step="0.01" value="${parseFloat(m.sec) || 0}" oninput="rsStTime(${i}, ${j}, 'sec', this.value)" class="w-11 bg-transparent text-sm font-mono font-bold text-slate-900 text-right focus:outline-none"><span class="text-xs text-slate-500 ml-1">s</span></div>
+                            ${g.mesures.length > 1 ? `<button type="button" onclick="rsDelMesure(${i}, ${j})" title="Retirer cette mesure" class="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                        </div>`).join('')}
+                        <button type="button" onclick="rsAddMesure(${i})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Ajouter une mesure</button>
                     </div>` : `<div class="md:pt-5"><span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold border border-slate-200">Terminus</span></div>`;
                 return `<div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3.5">
                     <div class="flex flex-col md:flex-row md:items-center gap-3">
@@ -2786,16 +2826,36 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             }).join('');
             editTotal();
         }
-        function editSecondes(g) { return Math.max(0, Math.round(((parseInt(g.min, 10) || 0) * 60 + (parseFloat(g.sec) || 0)) * 100) / 100); }
+        const editSecM = m => Math.max(0, Math.round(((parseInt(m.min, 10) || 0) * 60 + (parseFloat(m.sec) || 0)) * 100) / 100);
+        function editSecondes(g) { const m = (g.mesures || []).find(x => x.type === 'TOUT'); return m ? editSecM(m) : 0; } // mesure commune
+        function editSecondesTgv(g) { const m = (g.mesures || []).find(x => x.type === 'TGV'); return m ? editSecM(m) : undefined; }
+        // Chaque gare (sauf le terminus) : une mesure commune obligatoire, au plus une mesure TGV
+        function editValiderMesures() {
+            const n = editLigne.gares.length;
+            for (let i = 0; i < n - 1; i++) {
+                const g = editLigne.gares[i], t = (g.mesures || []).map(m => m.type), lib = g.nom.trim() || 'la gare ' + (i + 1);
+                if (!t.includes('TOUT')) return 'Après ' + lib + ' : une mesure « TLS » (TER, FRET, INFRA, TTX) est obligatoire : c’est la durée commune.';
+                if (t.filter(x => x === 'TOUT').length > 1 || t.filter(x => x === 'TGV').length > 1) return 'Après ' + lib + ' : deux mesures portent le même type de train.';
+            }
+            return null;
+        }
         function editTotal() {
             const t = editLigne.gares.slice(0, -1).reduce((a, g) => a + editSecondes(g), 0);
             $id('modal-total-duration').textContent = rsTotalFmt(t);
         }
-        function rsStTime(i, field, raw) {
+        function rsStTime(i, j, field, raw) {
             let v = field === 'sec' ? parseFloat(raw) : parseInt(raw, 10); if (isNaN(v) || v < 0) v = 0;
             if (field === 'sec' && v > 59) v = 59;
-            editLigne.gares[i][field] = v; editTotal();
+            editLigne.gares[i].mesures[j][field] = v; editTotal();
         }
+        function rsMesType(i, j, t) { editLigne.gares[i].mesures[j].type = t === 'TGV' ? 'TGV' : 'TOUT'; editTotal(); }
+        function rsAddMesure(i) {
+            const g = editLigne.gares[i], aTgv = g.mesures.some(m => m.type === 'TGV'), aTout = g.mesures.some(m => m.type === 'TOUT');
+            const ref = g.mesures.find(m => m.type === 'TOUT') || g.mesures[0];
+            g.mesures.push({ type: aTout && !aTgv ? 'TGV' : 'TOUT', min: ref ? ref.min : 0, sec: ref ? ref.sec : 0 });
+            renderEditeurLigne();
+        }
+        function rsDelMesure(i, j) { const m = editLigne.gares[i].mesures; if (m.length > 1) { m.splice(j, 1); renderEditeurLigne(); } }
         function rsToggleTrack(i, t) {
             const v = editLigne.gares[i].voies || [], k = v.indexOf(t);
             if (k > -1) v.splice(k, 1); else v.push(t);
@@ -2809,8 +2869,8 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
         }
         function editAjouterGare() {
             const last = editLigne.gares[editLigne.gares.length - 1];
-            if (last && editSecondes(last) === 0) { last.min = 3; last.sec = 0; }
-            editLigne.gares.push({ nom: '', min: 0, sec: 0, voies: ['Voie A', 'Voie B'] });
+            if (last && editSecondes(last) === 0) { const t = last.mesures.find(m => m.type === 'TOUT'); if (t) { t.min = 3; t.sec = 0; } else last.mesures.unshift({ type: 'TOUT', min: 3, sec: 0 }); }
+            editLigne.gares.push({ nom: '', mesures: [{ type: 'TOUT', min: 0, sec: 0 }], voies: ['Voie A', 'Voie B'] });
             renderEditeurLigne();
         }
         function editSupprimerGare(i) { if (editLigne.gares.length > 2) { editLigne.gares.splice(i, 1); renderEditeurLigne(); } }
@@ -2834,8 +2894,9 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             rsHideErr();
             const nom = editLigne.nom.trim();
             if (!nom) return erreurLigne('Veuillez renseigner le nom de la ligne.');
+            { const em = editValiderMesures(); if (em) return erreurLigne(em); }
             if (editLigne.base) return sauvegarderLigneBase(nom);
-            const gares = editLigne.gares.map(g => ({ nom: g.nom.trim(), suiv: editSecondes(g), voies: (g.voies || []).map(v => String(v).trim()).filter((v, k, a) => v && a.indexOf(v) === k) }));
+            const gares = editLigne.gares.map(g => ({ nom: g.nom.trim(), suiv: editSecondes(g), tgv: editSecondesTgv(g), voies: (g.voies || []).map(v => String(v).trim()).filter((v, k, a) => v && a.indexOf(v) === k) }));
             for (const g of gares) {
                 if (g.voies.length > 12 || g.voies.some(v => v.length > 20 || /["'<>&\\]/.test(v))) return erreurLigne('Voies de ' + (g.nom || 'une gare') + " : 12 au maximum, 20 caractères chacune, sans guillemets, apostrophe droite, < > & ni \\.");
             }
@@ -2850,7 +2911,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 if (manquantes.length) return erreurLigne('Des sillons utilisent encore : ' + manquantes.join(', ') + '. Modifie ou supprime ces sillons avant de retirer ou renommer ces gares.');
             }
             const id = editLigne.id || 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-            const ligne = { id, nom, couleur: editLigne.couleur, gares: gares.map((g, i) => Object.assign({ nom: g.nom }, i === gares.length - 1 ? {} : { suiv: g.suiv }, g.voies.length ? { voies: g.voies } : {})) };
+            const ligne = { id, nom, couleur: editLigne.couleur, gares: gares.map((g, i) => Object.assign({ nom: g.nom }, i === gares.length - 1 ? {} : Object.assign({ suiv: g.suiv }, g.tgv !== undefined ? { suivTgv: g.tgv } : {}), g.voies.length ? { voies: g.voies } : {})) };
             const nouvelle = editLigne.id ? reseauState.map(l => l.id === id ? ligne : l) : reseauState.concat(ligne);
             try {
                 const r = await api('reseau', 'PUT', { lignes: nouvelle, resume: (editLigne.id ? 'Modification de la ligne ' : 'Création de la ligne ') + nom });
@@ -2875,7 +2936,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 if (autres.has(nv.toLowerCase())) return erreurLigne('Le nom « ' + nv + ' » est déjà utilisé par une autre gare du réseau.');
                 if (nv === g.orig) delete alias[g.orig]; else alias[g.orig] = nv;
             }
-            const ligne = { id, nom, couleur: editLigne.couleur, base: true, gares: editLigne.gares.map((g, i) => i === n - 1 ? { nom: g.orig } : { nom: g.orig, suiv: editSecondes(g) }) };
+            const ligne = { id, nom, couleur: editLigne.couleur, base: true, gares: editLigne.gares.map((g, i) => i === n - 1 ? { nom: g.orig } : Object.assign({ nom: g.orig, suiv: editSecondes(g) }, editSecondesTgv(g) !== undefined ? { suivTgv: editSecondesTgv(g) } : {})) };
             const nouvelle = reseauState.some(l => l.id === id) ? reseauState.map(l => l.id === id ? ligne : l) : reseauState.concat(ligne);
             try {
                 const r = await api('reseau', 'PUT', { lignes: nouvelle, alias, resume: 'Modification de la ligne de base ' + nom });
@@ -3248,10 +3309,11 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             'INFRA': () => rndPick(['401', '810']) + rndDigits(3),
             'TER': () => Math.random() < 0.5 ? '17' + rndPick([5, 6, 7, 8, 9]) + rndDigits(2) : '833' + rndDigits(3),
             'TTX': () => '813' + rndDigits(3),
+            'TGV': () => rndPick(['69', '78']) + rndDigits(2),
             'Train spécial': () => 'Train spécial SNCK n°' + rndPick(['834', '542']) + rndDigits(3)
         };
         const FORMAT_NUMERO = {
-            'FRET': /^(47|45)\d{3}$/, 'INFRA': /^(401|810)\d{3}$/, 'TER': /^(17[5-9]\d{2}|833\d{3})$/, 'TTX': /^813\d{3}$/,
+            'FRET': /^(47|45)\d{3}$/, 'INFRA': /^(401|810)\d{3}$/, 'TER': /^(17[5-9]\d{2}|833\d{3})$/, 'TTX': /^813\d{3}$/, 'TGV': /^(69|78)\d{2}$/,
             'Train spécial': /^Train spécial SNCK n°(834|542)\d{3}$/
         };
         function numeroCoherent(type, numero) { const f = FORMAT_NUMERO[type]; return !!f && f.test(String(numero || '').trim()); }
@@ -3696,7 +3758,7 @@ function calculerEtapes(sillon) {
     let sec = 0;
     const etapes = [];
     segs.forEach((seg, si) => {
-        const L = ligneDe(seg), ordre = L.ordre, temps = L.temps;
+        const L = ligneDe(seg), ordre = L.ordre, temps = tempsLigne(L, sillon.typeTrain);
         const iO = ordre.indexOf(seg.origine), iT = ordre.indexOf(seg.terminus);
         const direction = iT > iO ? 1 : -1; // sens inverse (ex : Ville -> *Dépot) : on retourne la liste de gares
         const sous = direction === 1 ? ordre.slice(iO, iT + 1) : ordre.slice(iT, iO + 1).reverse();
@@ -4608,8 +4670,8 @@ function calculerHorairesParcours() {
             d.setHours(h, m, 0, 0);
             return d.getTime();
         }
-        function dureeSegSec(g) {
-            const ligneOrdre = ligneDe(g).ordre, tempsTrajetSecondes = ligneDe(g).temps;
+        function dureeSegSec(g, typeTrain) {
+            const ligneOrdre = ligneDe(g).ordre, tempsTrajetSecondes = tempsLigne(ligneDe(g), typeTrain);
             const a = ligneOrdre.indexOf(g.origine), b = ligneOrdre.indexOf(g.terminus), dir = b > a ? 1 : -1;
             const gares = dir > 0 ? ligneOrdre.slice(a, b + 1) : ligneOrdre.slice(b, a + 1).reverse();
             let t = 0;
@@ -4620,7 +4682,7 @@ function calculerHorairesParcours() {
             return t;
         }
         function dureeSec(s) {
-            return troncons(s).reduce((t, g, i) => t + dureeSegSec(g) + (i > 0 ? (Number(g.attenteOrigine) || 0) * 60 : 0), 0);
+            return troncons(s).reduce((t, g, i) => t + dureeSegSec(g, s.typeTrain) + (i > 0 ? (Number(g.attenteOrigine) || 0) * 60 : 0), 0);
         }
         function setFinEtat(on) {
             document.querySelectorAll('#pc-btn-fin-service, #tel-btn-b3').forEach(b => {
