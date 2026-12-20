@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEYRSHOP — Boutique officielle de Keyrville</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ks: {
+              navy: '#0f2547',
+              emerald: '#15803d',
+              emeraldDark: '#166534',
+              gold: '#b48a3c',
+              bg: '#f8fafc',
+              border: '#e2e8f0',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #f8fafc; color: #0f2547; }
+    .official-ribbon { height: 4px; background: linear-gradient(90deg, #0f2547 0%, #15803d 50%, #b48a3c 100%); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+
+  <!-- ============================================================ -->
+  <!-- MODULE BANQUE KR (version serveur) : à coller dans les sites du Hub -->
+  <!-- ATTENTION : transaction() est maintenant asynchrone -> utiliser await -->
+  <!-- ============================================================ -->
+  <!-- Module officiel conservé tel que fourni. Le débit d'une commande est exécuté par le serveur (/api/keyrshop) avec le même moteur
+       que /api/bank : le montant est recalculé côté serveur et une commande ne peut être débitée qu'une seule fois. -->
+  <script>
+  const BanqueKR = {
+      async transaction({ numeroCarte, nomComplet, nomPrenom, montant, justificatif }) {
+          try {
+              const r = await fetch('/api/bank', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: 'transaction', numeroCarte, nomComplet, nomPrenom, montant, justificatif })
+              });
+              return await r.json();
+          } catch (e) {
+              return { succes: false, message: 'Banque KR injoignable.' };
+          }
+      }
+  };
+  </script>
+
+  <!-- Ruban officiel -->
+  <div class="official-ribbon w-full"></div>
+
+  <!-- En-tête principal -->
+  <header class="sticky top-0 z-40 bg-white border-b border-ks-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <button onclick="navigate('store')" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-ks-emerald text-white flex items-center justify-center shrink-0 shadow-sm group-hover:bg-ks-emeraldDark transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div>
+          <div class="text-sm sm:text-base font-extrabold tracking-tight text-ks-navy leading-none">
+            KEYR<span class="text-ks-emerald">SHOP</span>
+          </div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5 hidden sm:block">Boutique officielle de Keyrville</div>
+        </div>
+      </button>
+
+      <!-- 3 espaces principaux -->
+      <nav class="flex items-center gap-1 sm:gap-2">
+        <button id="nav-store" onclick="navigate('store')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span>Magasin</span>
+          <span id="cart-badge" class="hidden px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-ks-gold text-white">0</span>
+        </button>
+        <button id="nav-account" onclick="navigate('account')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition border border-ks-border">
+          Compte
+        </button>
+        <button id="nav-manager" onclick="navigate('manager')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition border border-ks-border">
+          <span class="hidden sm:inline">Chef du magasin</span>
+          <span class="sm:hidden">Chef</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Bandeau achats physiques indépendants -->
+  <div class="bg-slate-900 text-slate-200 text-xs px-4 py-2">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+      <span><strong>Information officielle :</strong> Les achats physiques en rayon sont indépendants de Keyrshop et ne modifient pas les stocks numériques.</span>
+      <span id="header-session-info" class="font-mono text-[11px] text-emerald-300"></span>
+    </div>
+  </div>
+
+  <!-- Contenu principal -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 animate-fade"></main>
+
+  <!-- Pied de page -->
+  <footer class="bg-white border-t border-ks-border mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div><strong class="text-ks-navy">KEYRSHOP</strong> — Réseau officiel de magasins de Keyrville • Livraison Keyrposte (+2 KR)</div>
+      <div>Compatible PC & Mobile • Données centralisées</div>
+    </div>
+  </footer>
+
+  <!-- Modale universelle -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div id="modal-dialog" class="bg-white rounded-xl shadow-2xl border border-ks-border w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade">
+      <div class="px-5 py-4 bg-slate-50 border-b border-ks-border flex items-center justify-between shrink-0">
+        <h3 id="modal-title" class="font-bold text-ks-navy text-sm sm:text-base"></h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 sm:p-6 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-ks-navy text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-medium flex items-center gap-2.5 max-w-[90vw] animate-fade">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ÉTAT & API (tout est conservé sur le serveur : /api/keyrshop)
+    // =========================================================================
+    const API = '/api/keyrshop';
+    const SHIPPING_FEE = 2; // affichage : le serveur recalcule toujours les frais
+
+    let db = { stores: [], products: [] };   // catalogue public (magasins actifs, produits en vente, disponibilité réelle)
+    let mgr = { stores: [], products: [], orders: [], payments: [], history: [] }; // données du chef (après connexion)
+    let clientOrders = [];
+    let currentSpace = 'store';
+    let currentClient = null;
+    let managerAuthenticated = false;
+    let selectedStoreId = '';
+    let cart = []; // { productId, qty }
+    let paymentInFlight = false;
+    let checkoutIdem = null; // clé d'idempotence de la tentative de paiement en cours
+    let managerTab = 'products';
+    let pendingProductPhoto = '';
+
+    async function api(action, data = {}) {
+      let r;
+      try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...data }) }); }
+      catch (e) { throw new Error('Serveur injoignable. Réessayez.'); }
+      let j = {};
+      try { j = await r.json(); } catch (e) {}
+      if (!r.ok) { const err = new Error(j.error || 'Erreur serveur.'); err.status = r.status; throw err; }
+      return j;
+    }
+    async function apiGet(query) {
+      let r;
+      try { r = await fetch(API + '?' + query); } catch (e) { throw new Error('Serveur injoignable. Réessayez.'); }
+      let j = {};
+      try { j = await r.json(); } catch (e) {}
+      if (!r.ok) { const err = new Error(j.error || 'Erreur serveur.'); err.status = r.status; throw err; }
+      return j;
+    }
+
+    async function loadCatalog() {
+      try {
+        const c = await apiGet('action=catalog');
+        db = { stores: c.stores.map(s => ({ ...s, active: true })), products: c.products.map(p => ({ ...p, photo: p.photoUrl, active: true })) };
+        if (!db.stores.some(s => s.id === selectedStoreId)) selectedStoreId = db.stores[0]?.id || '';
+        // le panier ne garde que des produits encore en vente
+        cart = cart.filter(i => db.products.some(p => p.id === i.productId));
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function loadMe() {
+      try {
+        const r = await apiGet('action=me');
+        currentClient = r.client; clientOrders = r.orders;
+      } catch (e) { currentClient = null; clientOrders = []; }
+    }
+    async function loadMgr() {
+      if (!managerAuthenticated) return;
+      try {
+        mgr = await apiGet('action=mgr_state');
+      } catch (e) {
+        if (e.status === 401) { managerAuthenticated = false; updateHeaderSession(); toast('Session du chef expirée : reconnectez-vous.', 'error'); }
+        else toast(e.message, 'error');
+      }
+    }
+    // Exécute une action du chef, recharge ses données et réaffiche
+    async function mgrDo(action, data, okMsg, after) {
+      try {
+        const r = await api(action, data);
+        await loadMgr(); await loadCatalog();
+        if (after) after(r);
+        renderManager();
+        toast(okMsg || r.message || 'Enregistré.', 'success');
+      } catch (e) {
+        toast(e.message, 'error');
+        if (e.status === 401) { managerAuthenticated = false; updateHeaderSession(); renderManager(); }
+      }
+    }
+
+        // =========================================================================
+    // 2. UTILITAIRES
+    // =========================================================================
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' KR';
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return '—';
+      return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function toast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      document.getElementById('toast-text').textContent = msg;
+      dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (type === 'success' ? 'bg-emerald-400' : type === 'error' ? 'bg-red-400' : 'bg-blue-400');
+      el.classList.remove('hidden');
+      clearTimeout(window.__ksToast);
+      window.__ksToast = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function openModal(title, html, maxW = 'max-w-2xl') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-dialog').className = `bg-white rounded-xl shadow-2xl border border-ks-border w-full ${maxW} max-h-[90vh] flex flex-col overflow-hidden animate-fade`;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function createDefaultSvgPhoto(label = 'Objet') {
+      const safe = esc(label.slice(0, 12));
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#eef2f6"/><rect x="130" y="80" width="140" height="140" rx="16" fill="#15803d" opacity="0.14" stroke="#15803d" stroke-width="3"/><text x="200" y="158" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#0f2547">${safe}</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function getStock(product, storeId) {
+      if (!product || !storeId) return 0;
+      return Math.max(0, Number(product.stocks?.[storeId] ?? 0));
+    }
+
+    function getStoreName(storeId) {
+      return (db.stores.find(s => s.id === storeId) || mgr.stores.find(s => s.id === storeId))?.name || 'Magasin inconnu';
+    }
+
+    function updateCartBadge() {
+      const count = cart.reduce((acc, item) => acc + item.qty, 0);
+      const badge = document.getElementById('cart-badge');
+      badge.textContent = count;
+      badge.classList.toggle('hidden', count === 0);
+    }
+
+    function updateHeaderSession() {
+      const el = document.getElementById('header-session-info');
+      if (managerAuthenticated) el.textContent = 'Session : Chef du magasin (KSSW)';
+      else if (currentClient) el.textContent = `Client : ${currentClient.username}`;
+      else el.textContent = 'Visiteur';
+    }
+
+    function navigate(space) {
+      currentSpace = space;
+      ['store', 'account', 'manager'].forEach(s => {
+        const btn = document.getElementById(`nav-${s}`);
+        if (s === space) {
+          btn.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-ks-navy text-white';
+        } else {
+          btn.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-ks-navy border border-ks-border hover:bg-slate-50';
+        }
+      });
+      updateHeaderSession();
+      updateCartBadge();
+      const main = document.getElementById('main-content');
+      main.classList.remove('animate-fade');
+      void main.offsetWidth;
+      main.classList.add('animate-fade');
+
+      const keepForm = () => document.activeElement && document.activeElement.closest && document.activeElement.closest('form');
+      if (space === 'store') { renderStore(); loadCatalog().then(() => { if (currentSpace === 'store' && !keepForm()) renderStore(); }); }
+      else if (space === 'account') { renderAccount(); loadMe().then(() => { if (currentSpace === 'account' && !keepForm()) { updateHeaderSession(); renderAccount(); } }); }
+      else { renderManager(); loadMgr().then(() => { if (currentSpace === 'manager' && !keepForm()) renderManager(); }); }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 3. ESPACE MAGASIN (CATALOGUE + PANIER + VALIDATION BANQUE KR)
+    // =========================================================================
+    function renderStore() {
+      const activeStores = db.stores.filter(s => s.active);
+      if (!activeStores.some(s => s.id === selectedStoreId)) {
+        selectedStoreId = activeStores[0]?.id || '';
+      }
+      const activeProducts = db.products.filter(p => p.active);
+
+      const itemsTotal = cart.reduce((sum, item) => {
+        const p = db.products.find(x => x.id === item.productId);
+        return sum + (p ? p.price * item.qty : 0);
+      }, 0);
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <!-- Catalogue -->
+          <div class="lg:col-span-2 space-y-5">
+            <div class="bg-white rounded-xl border border-ks-border p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-ks-navy">Catalogue Keyrshop</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Stocks affichés selon le magasin sélectionné pour le retrait.</p>
+              </div>
+              <div class="sm:w-64">
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Magasin de référence</label>
+                <select onchange="selectedStoreId=this.value; renderStore();" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm font-semibold outline-none focus:border-ks-emerald">
+                  ${activeStores.length
+                    ? activeStores.map(s => `<option value="${s.id}" ${s.id === selectedStoreId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')
+                    : `<option value="">Aucun magasin actif</option>`}
+                </select>
+              </div>
+            </div>
+
+            ${activeProducts.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                ${activeProducts.map(p => {
+                  const stock = getStock(p, selectedStoreId);
+                  const available = selectedStoreId && stock > 0;
+                  return `
+                    <div class="bg-white rounded-xl border border-ks-border shadow-sm overflow-hidden flex flex-col hover:border-ks-emerald transition">
+                      <button onclick="openProductModal('${p.id}')" class="aspect-[4/3] bg-slate-100 overflow-hidden block text-left">
+                        <img src="${esc(p.photo || createDefaultSvgPhoto(p.name))}" alt="${esc(p.name)}" class="w-full h-full object-cover" />
+                      </button>
+                      <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                          <div class="flex items-start justify-between gap-2">
+                            <button onclick="openProductModal('${p.id}')" class="font-bold text-ks-navy hover:text-ks-emerald text-left text-sm sm:text-base">${esc(p.name)}</button>
+                            <span class="font-mono font-extrabold text-ks-emerald shrink-0">${fmtMoney(p.price)}</span>
+                          </div>
+                          <div class="mt-1.5">
+                            ${available
+                              ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">Disponible (${stock} en stock)</span>`
+                              : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">Indisponible</span>`}
+                          </div>
+                        </div>
+                        <div class="flex gap-2">
+                          <button onclick="openProductModal('${p.id}')" class="px-3 py-2 rounded-lg border border-ks-border text-xs font-semibold text-slate-700 hover:bg-slate-50">Détails</button>
+                          <button onclick="addToCart('${p.id}')" ${!available ? 'disabled' : ''} class="flex-1 py-2 px-3 rounded-lg bg-ks-emerald hover:bg-ks-emeraldDark disabled:bg-slate-300 text-white text-xs font-semibold transition">
+                            Ajouter au panier
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="bg-white rounded-xl border border-ks-border p-10 text-center">
+                <p class="text-sm font-bold text-ks-navy">Aucun produit disponible dans le catalogue</p>
+                <p class="text-xs text-slate-500 mt-1">Connectez-vous à l'espace Chef du magasin (KSSW) pour créer des magasins et ajouter des produits.</p>
+              </div>
+            `}
+          </div>
+
+          <!-- Panier & Validation -->
+          <div class="bg-white rounded-xl border border-ks-border shadow-sm p-5 space-y-4 lg:sticky lg:top-20">
+            <div class="flex items-center justify-between border-b border-ks-border pb-3">
+              <h2 class="font-extrabold text-ks-navy text-base">Panier</h2>
+              <span class="font-mono text-xs text-slate-500">${cart.reduce((a,b)=>a+b.qty,0)} article(s)</span>
+            </div>
+
+            ${cart.length ? `
+              <div class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                ${cart.map(item => {
+                  const p = db.products.find(x => x.id === item.productId);
+                  if (!p) return '';
+                  return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-bold text-ks-navy truncate">${esc(p.name)}</div>
+                        <div class="text-slate-500 font-mono">${fmtMoney(p.price)} / u</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="changeCartQty('${p.id}', ${item.qty - 1})" class="w-6 h-6 rounded bg-white border border-slate-300 font-bold">-</button>
+                        <span class="font-mono font-bold w-5 text-center">${item.qty}</span>
+                        <button onclick="changeCartQty('${p.id}', ${item.qty + 1})" class="w-6 h-6 rounded bg-white border border-slate-300 font-bold">+</button>
+                        <button onclick="removeFromCart('${p.id}')" class="ml-1 text-red-600 hover:underline font-semibold">×</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <form onsubmit="submitCheckout(event)" class="space-y-3 pt-2 border-t border-ks-border text-xs">
+                <div>
+                  <label class="block font-bold uppercase text-slate-500 mb-1">Mode de réception</label>
+                  <select id="checkout-mode" onchange="toggleCheckoutMode()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 font-semibold outline-none">
+                    <option value="pickup">Retrait en magasin (0 KR)</option>
+                    <option value="delivery">Livraison à domicile Keyrposte (+2 KR)</option>
+                  </select>
+                </div>
+
+                <div id="checkout-pickup-box">
+                  <label class="block font-bold uppercase text-slate-500 mb-1">Magasin de retrait</label>
+                  <select id="checkout-store" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold outline-none">
+                    ${activeStores.map(s => `<option value="${s.id}" ${s.id === selectedStoreId ? 'selected' : ''}>${esc(s.name)} — ${esc(s.address)}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div id="checkout-delivery-box" class="hidden">
+                  <label class="block font-bold uppercase text-slate-500 mb-1">Adresse de livraison *</label>
+                  <input id="checkout-address" type="text" value="${esc(currentClient?.address || '')}" placeholder="Rue, quartier, Keyrville" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white outline-none" />
+                </div>
+
+                <div>
+                  <label class="block font-bold uppercase text-slate-500 mb-1">Carte KR Banque *</label>
+                  <input id="checkout-card" type="text" required value="${esc(currentClient?.bankCard || '')}" placeholder="KR73 0000 0001" class="w-full font-mono px-3 py-2 rounded-lg border border-slate-300 bg-white outline-none" />
+                </div>
+
+                <div class="bg-slate-50 rounded-lg p-3 space-y-1 border border-slate-200">
+                  <div class="flex justify-between"><span>Sous-total articles</span><span class="font-mono font-semibold">${fmtMoney(itemsTotal)}</span></div>
+                  <div class="flex justify-between"><span>Frais de livraison</span><span id="checkout-shipping" class="font-mono font-semibold">0 KR</span></div>
+                  <div class="flex justify-between text-sm font-extrabold text-ks-navy pt-1 border-t border-slate-200"><span>Total à payer</span><span id="checkout-total" class="font-mono text-ks-emerald">${fmtMoney(itemsTotal)}</span></div>
+                </div>
+
+                <button id="checkout-submit-btn" type="submit" class="w-full py-3 rounded-lg bg-ks-navy hover:bg-slate-800 text-white font-bold text-sm transition shadow-sm">
+                  Payer via KR Banque
+                </button>
+              </form>
+            ` : `
+              <p class="text-xs text-slate-400 italic text-center py-8">Votre panier est vide.</p>
+            `}
+          </div>
+        </div>
+      `;
+      toggleCheckoutMode();
+    }
+
+    function openProductModal(productId) {
+      const p = db.products.find(x => x.id === productId);
+      if (!p) return;
+      const activeStores = db.stores.filter(s => s.active);
+      openModal(p.name, `
+        <div class="space-y-4">
+          <div class="aspect-[16/9] rounded-xl overflow-hidden bg-slate-100 border border-ks-border">
+            <img src="${esc(p.photo || createDefaultSvgPhoto(p.name))}" alt="${esc(p.name)}" class="w-full h-full object-cover" />
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-lg font-extrabold text-ks-navy">${esc(p.name)}</span>
+            <span class="text-xl font-mono font-extrabold text-ks-emerald">${fmtMoney(p.price)}</span>
+          </div>
+          <div>
+            <div class="text-xs font-bold uppercase text-slate-500 mb-2">Disponibilité par magasin</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              ${activeStores.length ? activeStores.map(s => {
+                const st = getStock(p, s.id);
+                return `<div class="p-2.5 rounded-lg border border-ks-border flex justify-between"><span class="font-semibold">${esc(s.name)}</span><span class="font-mono font-bold ${st>0?'text-emerald-700':'text-red-600'}">${st} en stock</span></div>`;
+              }).join('') : `<p class="text-slate-400 italic">Aucun magasin actif.</p>`}
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-ks-border text-xs font-semibold">Fermer</button>
+            <button onclick="addToCart('${p.id}'); closeModal();" class="px-5 py-2 rounded-lg bg-ks-emerald text-white text-xs font-semibold">Ajouter au panier</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function addToCart(productId) {
+      const p = db.products.find(x => x.id === productId);
+      if (!p || !selectedStoreId) return toast('Sélectionnez un magasin actif.', 'error');
+      const maxStock = getStock(p, selectedStoreId);
+      const existing = cart.find(x => x.productId === productId);
+      const nextQty = (existing?.qty || 0) + 1;
+      if (nextQty > maxStock) return toast(`Stock insuffisant dans ${getStoreName(selectedStoreId)} (${maxStock} max).`, 'error');
+      if (existing) existing.qty = nextQty;
+      else cart.push({ productId, qty: 1 });
+      updateCartBadge();
+      renderStore();
+      toast(`${p.name} ajouté au panier.`, 'success');
+    }
+
+    function changeCartQty(productId, nextQty) {
+      if (nextQty <= 0) return removeFromCart(productId);
+      const p = db.products.find(x => x.id === productId);
+      const maxStock = getStock(p, selectedStoreId);
+      if (nextQty > maxStock) return toast(`Stock maximum : ${maxStock}.`, 'error');
+      const item = cart.find(x => x.productId === productId);
+      if (item) item.qty = nextQty;
+      renderStore();
+    }
+
+    function removeFromCart(productId) {
+      cart = cart.filter(x => x.productId !== productId);
+      updateCartBadge();
+      renderStore();
+    }
+
+    function toggleCheckoutMode() {
+      const mode = document.getElementById('checkout-mode')?.value;
+      if (!mode) return;
+      document.getElementById('checkout-pickup-box').classList.toggle('hidden', mode !== 'pickup');
+      document.getElementById('checkout-delivery-box').classList.toggle('hidden', mode !== 'delivery');
+      const itemsTotal = cart.reduce((sum, item) => {
+        const p = db.products.find(x => x.id === item.productId);
+        return sum + (p ? p.price * item.qty : 0);
+      }, 0);
+      const shipping = mode === 'delivery' ? SHIPPING_FEE : 0;
+      document.getElementById('checkout-shipping').textContent = fmtMoney(shipping);
+      document.getElementById('checkout-total').textContent = fmtMoney(itemsTotal + shipping);
+    }
+
+async function submitCheckout(e) {
+      e.preventDefault();
+      if (paymentInFlight) return toast('Un paiement est déjà en cours.', 'error');
+      if (!currentClient) {
+        toast('Connectez-vous ou créez un compte client pour commander.', 'error');
+        return navigate('account');
+      }
+      if (!cart.length) return toast('Panier vide.', 'error');
+
+      const mode = document.getElementById('checkout-mode').value;
+      const storeId = mode === 'pickup' ? document.getElementById('checkout-store').value : selectedStoreId;
+      const deliveryAddress = document.getElementById('checkout-address').value.trim();
+      const numeroCarte = document.getElementById('checkout-card').value.trim();
+      if (mode === 'delivery' && !deliveryAddress) return toast('Veuillez saisir une adresse de livraison.', 'error');
+      if (!storeId) return toast('Veuillez sélectionner un magasin.', 'error');
+
+      // Une même tentative garde la même clé : un double clic ou un renvoi ne peut jamais débiter deux fois.
+      if (!checkoutIdem) checkoutIdem = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+      paymentInFlight = true;
+      const btn = document.getElementById('checkout-submit-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Validation Banque KR...'; }
+
+      let res;
+      try {
+        res = await api('checkout', { idemKey: checkoutIdem, items: cart.map(i => ({ productId: i.productId, qty: i.qty })), mode, storeId, deliveryAddress, card: numeroCarte });
+      } catch (err) {
+        paymentInFlight = false;
+        if (err.status && err.status !== 429) checkoutIdem = null; // refus clair (stock, validation) : nouvelle tentative = nouvelle clé
+        await loadCatalog(); renderStore();
+        return toast(err.message, 'error');
+      }
+      paymentInFlight = false;
+
+      if (res.pending) { // Banque KR n'a pas répondu : on garde la clé, la commande sera confirmée si le débit a eu lieu
+        toast(res.message, 'info');
+        if (btn) { btn.disabled = false; btn.textContent = 'Vérifier le paiement'; }
+        return;
+      }
+      checkoutIdem = null;
+      if (res.ok) cart = [];
+      await Promise.all([loadCatalog(), loadMe()]);
+      updateCartBadge();
+      renderStore();
+      toast(res.message, res.ok ? 'success' : 'error');
+    }
+
+    // =========================================================================
+    // 4. ESPACE COMPTE CLIENT (SHA-256 + MES COMMANDES)
+    // =========================================================================
+    function renderAccount() {
+      if (!currentClient) {
+        document.getElementById('main-content').innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            <form onsubmit="loginClient(event)" class="bg-white rounded-xl border border-ks-border p-6 shadow-sm space-y-4">
+              <h2 class="text-lg font-extrabold text-ks-navy">Connexion client</h2>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Identifiant</label><input id="cli-login-user" required type="text" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mot de passe</label><input id="cli-login-pass" required type="password" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+              <button type="submit" class="w-full py-2.5 rounded-lg bg-ks-navy hover:bg-slate-800 text-white text-sm font-semibold">Se connecter</button>
+            </form>
+
+            <form onsubmit="registerClient(event)" class="bg-white rounded-xl border border-ks-border p-6 shadow-sm space-y-4">
+              <h2 class="text-lg font-extrabold text-ks-emerald">Créer un compte client</h2>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Identifiant *</label><input id="cli-reg-user" required type="text" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nom complet *</label><input id="cli-reg-name" required type="text" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mot de passe *</label><input id="cli-reg-pass" required type="password" minlength="6" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Adresse de livraison</label><input id="cli-reg-addr" type="text" placeholder="Keyrville" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Carte KR Banque (optionnel)</label><input id="cli-reg-card" type="text" placeholder="KR73 0000 0001" class="w-full font-mono px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+              <button type="submit" class="w-full py-2.5 rounded-lg bg-ks-emerald hover:bg-ks-emeraldDark text-white text-sm font-semibold">Créer mon compte</button>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      const myOrders = clientOrders;
+      document.getElementById('main-content').innerHTML = `
+        <div class="space-y-6">
+          <div class="bg-white rounded-xl border border-ks-border p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-extrabold text-ks-navy">${esc(currentClient.fullName)} <span class="text-xs font-mono text-slate-500">(@${esc(currentClient.username)})</span></h2>
+              <p class="text-xs text-slate-500 mt-0.5">Adresse : ${esc(currentClient.address || 'Non renseignée')} • Carte KR : <span class="font-mono">${esc(currentClient.bankCard || 'Non renseignée')}</span></p>
+            </div>
+            <button onclick="logoutClient()" class="px-4 py-2 rounded-lg border border-ks-border text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-red-700">Déconnexion</button>
+          </div>
+
+          <h3 class="text-lg font-extrabold text-ks-navy">Mes commandes</h3>
+          ${myOrders.length ? `
+            <div class="space-y-4">
+              ${myOrders.map(o => `
+                <div class="bg-white rounded-xl border border-ks-border p-5 shadow-sm space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                      <span class="font-mono font-bold text-ks-navy">${esc(o.number)}</span>
+                      <span class="text-xs text-slate-500 ml-2">${fmtDateTime(o.createdAt)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${o.paid ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-red-50 text-red-800 border-red-200'}">${esc(o.status)}</span>
+                      <span class="font-mono font-extrabold text-ks-emerald">${fmtMoney(o.total)}</span>
+                    </div>
+                  </div>
+                  <div class="text-xs text-slate-700 space-y-1">
+                    ${o.items.map(it => `<div class="flex justify-between"><span>${esc(it.name)} × ${it.qty}</span><span class="font-mono">${fmtMoney(it.price * it.qty)}</span></div>`).join('')}
+                    <div class="flex justify-between text-slate-500 pt-1"><span>Frais de livraison</span><span class="font-mono">${fmtMoney(o.shippingFee)}</span></div>
+                  </div>
+                  <div class="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      ${o.mode === 'delivery'
+                        ? `<strong>Livraison Keyrposte :</strong> ${esc(o.deliveryAddress)} ${o.tracking ? `• Suivi : <span class="font-mono font-bold text-ks-navy">${esc(o.tracking)}</span>` : '• Suivi en attente'}`
+                        : `<strong>Retrait en magasin :</strong> ${esc(o.storeName)}`}
+                    </div>
+                    ${o.paid && !o.cancelRequested && !/^Annulée/.test(o.status)
+                      ? `<button onclick="requestCancelOrder('${o.id}')" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-semibold hover:bg-amber-100 shrink-0">Demander l'annulation</button>`
+                      : o.cancelRequested ? `<span class="text-amber-800 font-semibold">Annulation : ${esc(o.cancelStatus || 'En examen')}</span>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="bg-white rounded-xl border border-ks-border p-8 text-center text-sm text-slate-500">Aucune commande effectuée pour le moment.</div>`}
+        </div>
+      `;
+    }
+
+    async function registerClient(e) {
+      e.preventDefault();
+      try {
+        const r = await api('register', {
+          username: document.getElementById('cli-reg-user').value, fullName: document.getElementById('cli-reg-name').value,
+          password: document.getElementById('cli-reg-pass').value, address: document.getElementById('cli-reg-addr').value,
+          bankCard: document.getElementById('cli-reg-card').value
+        });
+        currentClient = r.client; clientOrders = [];
+        updateHeaderSession(); renderAccount(); toast(r.message, 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function loginClient(e) {
+      e.preventDefault();
+      try {
+        const r = await api('login', { username: document.getElementById('cli-login-user').value, password: document.getElementById('cli-login-pass').value });
+        currentClient = r.client;
+        await loadMe();
+        updateHeaderSession(); renderAccount();
+        toast(`Bienvenue, ${currentClient.fullName}.`, 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function logoutClient() {
+      try { await api('logout'); } catch (e) {}
+      currentClient = null; clientOrders = []; checkoutIdem = null;
+      updateHeaderSession();
+      renderAccount();
+    }
+
+    async function requestCancelOrder(orderId) {
+      if (!confirm("Envoyer une demande d'annulation au chef du magasin ?")) return;
+      try {
+        const r = await api('cancel_request', { orderId });
+        await loadMe(); renderAccount();
+        toast(r.message, 'info');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    // =========================================================================
+    // 5. ESPACE CHEF DU MAGASIN (KSSW — CONFIDENTIALITÉ STRICTE)
+    // =========================================================================
+    function renderManager() {
+      if (!managerAuthenticated) {
+        document.getElementById('main-content').innerHTML = `
+          <form onsubmit="loginManager(event)" class="max-w-md mx-auto bg-white rounded-xl border border-ks-border p-6 sm:p-8 shadow-sm space-y-4 mt-4">
+            <h2 class="text-xl font-extrabold text-ks-navy text-center">Espace Chef du magasin</h2>
+            <p class="text-xs text-slate-500 text-center">Accès réservé au responsable <strong>KSSW</strong>. Aucun accès aux mots de passe ni profils privés des clients.</p>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Identifiant</label><input id="mgr-id" required type="text" placeholder="KSSW" class="w-full font-mono uppercase px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Code d'accès</label><input id="mgr-pass" required type="password" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-ks-navy hover:bg-slate-800 text-white text-sm font-semibold">Connexion</button>
+          </form>
+        `;
+        return;
+      }
+
+      const tabs = [
+        { id: 'products', label: 'Produits & Stocks' },
+        { id: 'stores', label: 'Magasins' },
+        { id: 'orders', label: 'Commandes' },
+        { id: 'payments', label: 'Paiements' },
+        { id: 'history', label: 'Historique général' },
+        { id: 'settings', label: 'Paramètres' },
+      ];
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="space-y-6">
+          <div class="bg-white rounded-xl border border-ks-border p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${tabs.map(t => `<button onclick="managerTab='${t.id}'; renderManager();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${managerTab===t.id?'bg-ks-navy text-white':'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${t.label}</button>`).join('')}
+            </div>
+            <button onclick="logoutManager()" class="px-3 py-1.5 rounded-lg border border-ks-border text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-700">Déconnexion</button>
+          </div>
+          <div id="manager-panel"></div>
+        </div>
+      `;
+
+      if (managerTab === 'products') renderManagerProducts();
+      else if (managerTab === 'stores') renderManagerStores();
+      else if (managerTab === 'orders') renderManagerOrders();
+      else if (managerTab === 'payments') renderManagerPayments();
+      else if (managerTab === 'history') renderManagerHistory();
+      else renderManagerSettings();
+    }
+
+async function loginManager(e) {
+      e.preventDefault();
+      try {
+        await api('mgr_login', { id: document.getElementById('mgr-id').value, password: document.getElementById('mgr-pass').value });
+        managerAuthenticated = true;
+        await Promise.all([loadMgr(), loadCatalog()]);
+        updateHeaderSession();
+        renderManager();
+        toast('Connecté en tant que Chef du magasin (KSSW).', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function logoutManager() {
+      try { await api('mgr_logout'); } catch (e) {}
+      managerAuthenticated = false; mgr = { stores: [], products: [], orders: [], payments: [], history: [] };
+      updateHeaderSession(); renderManager();
+    }
+
+    function renderManagerProducts() {
+      const panel = document.getElementById('manager-panel');
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex justify-between items-center">
+            <h3 class="font-extrabold text-ks-navy">Produits & matrice des stocks par magasin</h3>
+            <button onclick="openProductFormModal()" class="px-4 py-2 rounded-lg bg-ks-emerald text-white text-xs font-semibold">+ Ajouter un produit</button>
+          </div>
+          ${mgr.products.length ? `
+            <div class="bg-white rounded-xl border border-ks-border overflow-x-auto shadow-sm">
+              <table class="w-full text-left text-xs min-w-[650px]">
+                <thead class="bg-slate-50 border-b border-ks-border uppercase text-slate-500">
+                  <tr><th class="px-4 py-3">Produit</th><th class="px-4 py-3">Prix</th><th class="px-4 py-3">Stocks / magasin</th><th class="px-4 py-3">État</th><th class="px-4 py-3 text-right">Actions</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${mgr.products.map(p => `
+                    <tr>
+                      <td class="px-4 py-3 font-bold text-ks-navy">${esc(p.name)}</td>
+                      <td class="px-4 py-3 font-mono">${fmtMoney(p.price)}</td>
+                      <td class="px-4 py-3">
+                        <div class="flex flex-wrap gap-1.5">
+                          ${mgr.stores.map(s => `<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[11px]">${esc(s.name)}: <strong>${getStock(p, s.id)}</strong></span>`).join('')}
+                        </div>
+                      </td>
+                      <td class="px-4 py-3">${p.active ? '<span class="text-emerald-700 font-bold">En vente</span>' : '<span class="text-slate-400">Retiré</span>'}</td>
+                      <td class="px-4 py-3 text-right space-x-1">
+                        <button onclick="openProductFormModal('${p.id}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">Modifier</button>
+                        <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded bg-red-50 text-red-700 hover:bg-red-100 font-semibold">Retirer</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<div class="bg-white rounded-xl border border-ks-border p-8 text-center text-xs text-slate-500">Aucun produit enregistré.</div>`}
+        </div>
+      `;
+    }
+
+    function openProductFormModal(productId = null) {
+      const existing = productId ? mgr.products.find(x => x.id === productId) : null;
+      pendingProductPhoto = '';
+      openModal(existing ? 'Modifier un produit' : 'Ajouter un produit (1 photo max)', `
+        <form onsubmit="saveProduct(event, '${existing?.id || ''}')" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nom du produit *</label><input id="prod-name" required value="${esc(existing?.name || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Prix en KR *</label><input id="prod-price" required type="number" min="0" step="0.01" value="${existing?.price ?? ''}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Photo (exactement 1)${existing ? '' : ' *'}</label>
+            <input type="file" accept="image/*" onchange="handleProductPhoto(event)" class="text-xs text-slate-600" />
+            ${existing ? `<p class="text-[11px] text-slate-500 mt-1">Laisser vide pour conserver la photo actuelle.</p>` : ''}
+          </div>
+          ${mgr.stores.length ? `
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Stocks par magasin</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${mgr.stores.map(s => `
+                  <div class="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                    <span class="font-semibold truncate">${esc(s.name)}</span>
+                    <input type="number" min="0" data-store-stock="${s.id}" value="${getStock(existing, s.id)}" class="w-20 px-2 py-1 rounded border border-slate-300 bg-white font-mono text-right" />
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : `<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">Ajoutez d'abord au moins un magasin dans l'onglet Magasins.</p>`}
+          ${existing ? `<label class="flex items-center gap-2 text-xs font-semibold"><input id="prod-active" type="checkbox" ${existing.active ? 'checked' : ''} class="accent-ks-emerald" /> En vente</label>` : ''}
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-ks-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-ks-emerald text-white text-xs font-semibold">Enregistrer</button>
+          </div>
+        </form>
+      `);
+    }
+
+function handleProductPhoto(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 800 / img.width, 800 / img.height), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        pendingProductPhoto = cv.toDataURL('image/jpeg', 0.82);
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); toast('Image illisible.', 'error'); };
+      img.src = url;
+    }
+
+function saveProduct(e, existingId) {
+      e.preventDefault();
+      const stocks = {};
+      document.querySelectorAll('[data-store-stock]').forEach(inp => { stocks[inp.dataset.storeStock] = Math.max(0, Math.floor(Number(inp.value) || 0)); });
+      const data = { id: existingId || undefined, name: document.getElementById('prod-name').value, price: Number(document.getElementById('prod-price').value), stocks, photo: pendingProductPhoto || undefined };
+      if (existingId) data.active = document.getElementById('prod-active').checked;
+      mgrDo('mgr_product_save', data, 'Produit enregistré.', closeModal);
+    }
+
+    function deleteProduct(id) {
+      if (!confirm('Retirer ce produit de la vente ?')) return;
+      mgrDo('mgr_product_remove', { id }, 'Produit retiré de la vente.');
+    }
+
+    function renderManagerStores() {
+      const panel = document.getElementById('manager-panel');
+      panel.innerHTML = `
+        <div class="space-y-4">
+          <form onsubmit="addStore(event)" class="bg-white rounded-xl border border-ks-border p-4 flex flex-col sm:flex-row gap-3">
+            <input id="st-name" required placeholder="Nom du magasin" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <input id="st-addr" required placeholder="Adresse dans Keyrville" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-ks-emerald text-white text-xs font-semibold shrink-0">+ Ajouter</button>
+          </form>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${mgr.stores.map(s => `
+              <div class="bg-white rounded-xl border border-ks-border p-4 flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-bold text-ks-navy">${esc(s.name)}</div>
+                  <div class="text-xs text-slate-500">${esc(s.address)}</div>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                    <button onclick="openStoreModal('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-ks-border bg-slate-50">Modifier</button>
+                    <button onclick="toggleStore('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${s.active?'bg-red-50 text-red-700 border-red-200':'bg-emerald-50 text-emerald-700 border-emerald-200'}">${s.active?'Désactiver':'Activer'}</button>
+                  </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+function addStore(e) {
+      e.preventDefault();
+      mgrDo('mgr_store_save', { name: document.getElementById('st-name').value, address: document.getElementById('st-addr').value }, 'Magasin ajouté.');
+    }
+
+    function openStoreModal(id) {
+      const s = mgr.stores.find(x => x.id === id);
+      if (!s) return;
+      openModal('Modifier le magasin', `
+        <form onsubmit="saveStore(event, '${s.id}')" class="space-y-3">
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nom</label><input id="sm-name" required value="${esc(s.name)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Adresse dans Keyrville</label><input id="sm-addr" required value="${esc(s.address)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-ks-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-ks-emerald text-white text-xs font-semibold">Enregistrer</button>
+          </div>
+        </form>`, 'max-w-md');
+    }
+
+    function saveStore(e, id) {
+      e.preventDefault();
+      mgrDo('mgr_store_save', { id, name: document.getElementById('sm-name').value, address: document.getElementById('sm-addr').value }, 'Magasin modifié.', closeModal);
+    }
+
+    function toggleStore(id) { mgrDo('mgr_store_toggle', { id }, 'Statut du magasin mis à jour.'); }
+
+    function renderManagerOrders() {
+      const panel = document.getElementById('manager-panel');
+      panel.innerHTML = mgr.orders.length ? `
+        <div class="space-y-4">
+          ${mgr.orders.map(o => `
+            <div class="bg-white rounded-xl border border-ks-border p-5 shadow-sm space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div><strong class="font-mono text-sm text-ks-navy">${esc(o.number)}</strong> • ${o.mode==='delivery'?'Livraison Keyrposte (expédiée de '+esc(o.storeName)+')':'Retrait : '+esc(o.storeName)} • Réf : <span class="font-mono">${esc(o.paymentRef)}</span> • <span class="font-semibold">${esc(o.status)}</span>
+                  <div class="mt-1 text-slate-600">${o.items.map(it => `${esc(it.name)} × ${it.qty}`).join(' • ')}${o.mode==='delivery' ? `<br><strong>Destinataire :</strong> ${esc(o.recipientName)} — ${esc(o.deliveryAddress)}` : ''}</div>
+                  ${o.stockWarning ? '<div class="mt-1 font-bold text-red-700">Stock insuffisant au moment du paiement : à vérifier.</div>' : ''}</div>
+                <span class="font-mono font-bold text-ks-emerald">${fmtMoney(o.total)}</span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="trk-${o.id}" value="${esc(o.tracking||'')}" placeholder="N° de suivi Keyrposte" class="flex-1 font-mono px-3 py-1.5 rounded-lg border border-slate-300" />
+                <button onclick="updateOrderTracking('${o.id}')" class="px-3 py-1.5 rounded-lg bg-ks-navy text-white font-semibold">Mettre à jour suivi</button>
+                <button onclick="markOrderReady('${o.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold">Marquer prête / livrée</button>
+                ${/^Annulée/.test(o.status) && !o.restocked ? `<button onclick="restockOrder('${o.id}')" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold">Réapprovisionner (après vérification)</button>` : ''}
+              </div>
+              ${o.cancelRequested && o.cancelStatus !== 'Traitée' ? `
+                <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-semibold text-amber-900">Demande d'annulation client (remboursement manuel sans réapprovisionnement auto)</span>
+                  <div class="flex gap-2">
+                    <button onclick="handleRefund('${o.id}', true)" class="px-3 py-1 rounded bg-red-600 text-white font-semibold">Approuver & tracer remboursement</button>
+                    <button onclick="handleRefund('${o.id}', false)" class="px-3 py-1 rounded bg-slate-200 text-slate-800 font-semibold">Refuser</button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : `<div class="bg-white rounded-xl border border-ks-border p-8 text-center text-xs text-slate-500">Aucune commande enregistrée.</div>`;
+    }
+
+function updateOrderTracking(id) {
+      mgrDo('mgr_order_tracking', { id, tracking: document.getElementById(`trk-${id}`).value }, 'Suivi mis à jour.');
+    }
+
+    function markOrderReady(id) { mgrDo('mgr_order_status', { id }, 'État de commande mis à jour.'); }
+
+    function restockOrder(id) {
+      if (!confirm('Confirmez-vous avoir vérifié la commande et les articles ? Le stock du magasin sera augmenté (une seule fois).')) return;
+      mgrDo('mgr_restock', { id }, 'Stock réapprovisionné.');
+    }
+
+    function handleRefund(id, approved) {
+      const note = prompt(approved ? 'Note sur le remboursement manuel (facultatif) :' : "Motif du refus (facultatif) :", '');
+      if (note === null) return;
+      mgrDo('mgr_refund', { id, approve: approved, note }, "Décision enregistrée dans l'historique.");
+    }
+
+    function renderManagerPayments() {
+      const panel = document.getElementById('manager-panel');
+      panel.innerHTML = mgr.payments.length ? `
+        <div class="bg-white rounded-xl border border-ks-border overflow-x-auto shadow-sm">
+          <table class="w-full text-left text-xs min-w-[600px]">
+            <thead class="bg-slate-50 border-b border-ks-border uppercase text-slate-500">
+              <tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Commande</th><th class="px-4 py-3">Montant</th><th class="px-4 py-3">Référence</th><th class="px-4 py-3">Statut</th><th class="px-4 py-3 text-right">Intervention</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${mgr.payments.map(p => `
+                <tr>
+                  <td class="px-4 py-3 font-mono">${fmtDateTime(p.createdAt)}</td>
+                  <td class="px-4 py-3 font-mono font-bold">${esc(p.orderNumber)}</td>
+                  <td class="px-4 py-3 font-mono">${fmtMoney(p.amount)}</td>
+                  <td class="px-4 py-3 font-mono">${esc(p.ref)}</td>
+                  <td class="px-4 py-3 font-bold ${p.status==='Réussi'?'text-emerald-700':p.status==='En attente'?'text-amber-700':'text-red-700'}">${esc(p.status)}${p.message ? `<div class="font-normal text-[11px] text-slate-500">${esc(p.message)}</div>` : ''}</td>
+                  <td class="px-4 py-3 text-right">${p.status==='Échoué' && !p.issueResolved ? `<button onclick="resolvePaymentIssue('${p.id}')" class="px-2.5 py-1 rounded bg-amber-100 text-amber-900 font-semibold">Marquer traité</button>` : '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : `<div class="bg-white rounded-xl border border-ks-border p-8 text-center text-xs text-slate-500">Aucune transaction enregistrée.</div>`;
+    }
+
+function resolvePaymentIssue(id) { mgrDo('mgr_payment_resolve', { id }, 'Problème marqué comme traité.'); }
+
+    function renderManagerHistory() {
+      const panel = document.getElementById('manager-panel');
+      panel.innerHTML = mgr.history.length ? `
+        <div class="bg-white rounded-xl border border-ks-border divide-y divide-slate-100 shadow-sm text-xs">
+          ${mgr.history.map(h => `
+            <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div><strong class="text-ks-navy">[${esc(h.category)}]</strong> ${esc(h.message)} <span class="text-slate-400">• ${esc(h.actor)}</span></div>
+              <span class="font-mono text-slate-500 shrink-0">${fmtDateTime(h.timestamp)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : `<div class="bg-white rounded-xl border border-ks-border p-8 text-center text-xs text-slate-500">Aucune opération enregistrée.</div>`;
+    }
+
+function renderManagerSettings() {
+      document.getElementById('manager-panel').innerHTML = `
+        <form onsubmit="changeManagerPassword(event)" class="bg-white rounded-xl border border-ks-border p-6 shadow-sm space-y-4 max-w-md">
+          <h3 class="font-extrabold text-ks-navy">Sécurité — mot de passe du chef</h3>
+          <p class="text-xs text-slate-600">Le mot de passe est conservé haché sur le serveur. Les paiements passent par Banque KR (<code class="font-mono">/api/bank</code>) côté serveur.</p>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mot de passe actuel</label><input id="pw-old" required type="password" autocomplete="current-password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nouveau mot de passe (8 caractères min.)</label><input id="pw-new" required minlength="8" type="password" autocomplete="new-password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-ks-navy text-white text-xs font-semibold">Changer le mot de passe</button>
+        </form>
+      `;
+    }
+
+    function changeManagerPassword(e) {
+      e.preventDefault();
+      mgrDo('mgr_password', { old: document.getElementById('pw-old').value, next: document.getElementById('pw-new').value }, 'Mot de passe modifié.');
+    }
+
+    // Initialisation : reprise des sessions encore valides
+    (async () => {
+      await Promise.all([loadCatalog(), loadMe(), apiGet('action=mgr_me').then(r => { managerAuthenticated = !!r.user; }).catch(() => {})]);
+      navigate('store');
+    })();
+  </script>
+</body>
+</html>

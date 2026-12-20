@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEYRVILLE IDENTITÉS — Service officiel de gestion des cartes d'identité</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Polices officielles : Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- QRCode.js pour génération dynamique de QR codes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            gov: {
+              navy: '#0f2547',
+              blue: '#1d4ed8',
+              blueDark: '#1e40af',
+              gold: '#b48a3c',
+              bg: '#f8fafc',
+              surface: '#f1f5f9',
+              border: '#e2e8f0',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f2547;
+    }
+
+    /* Fin liseré officiel tricolore municipal (bleu nuit / bleu royal / or) */
+    .official-ribbon {
+      height: 4px;
+      background: linear-gradient(90deg, #0f2547 0%, #0f2547 33.33%, #1d4ed8 33.33%, #1d4ed8 66.66%, #b48a3c 66.66%, #b48a3c 100%);
+    }
+
+    /* Scène 3D de la carte d'identité (Format ID-1 horizontal 85.6 x 53.98mm) */
+    .id-card-scene {
+      perspective: 1400px;
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: 1.586 / 1;
+    }
+
+    .id-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .id-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .id-card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 18px 36px -14px rgba(15, 37, 71, 0.22), 0 4px 10px -2px rgba(15, 37, 71, 0.08);
+    }
+
+    .id-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Fond guilloché pur CSS (aucune image préfabriquée) */
+    .guilloche-recto {
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(circle at 10% 15%, rgba(29, 78, 216, 0.06) 0%, transparent 46%),
+        radial-gradient(circle at 90% 88%, rgba(180, 138, 60, 0.08) 0%, transparent 46%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(15, 37, 71, 0.02) 0px,
+          rgba(15, 37, 71, 0.02) 1px,
+          transparent 1px,
+          transparent 10px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(29, 78, 216, 0.02) 0px,
+          rgba(29, 78, 216, 0.02) 1px,
+          transparent 1px,
+          transparent 10px
+        );
+    }
+
+    .guilloche-verso {
+      background-color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 85% 20%, rgba(15, 37, 71, 0.05) 0%, transparent 50%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(15, 37, 71, 0.02) 0px,
+          rgba(15, 37, 71, 0.02) 1px,
+          transparent 1px,
+          transparent 8px
+        );
+    }
+
+    .hologram-badge {
+      background: conic-gradient(from 135deg, rgba(180, 138, 60, 0.28), rgba(29, 78, 216, 0.22), rgba(15, 37, 71, 0.14), rgba(180, 138, 60, 0.28));
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.24s ease-out forwards;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+
+  <!-- Liseré institutionnel -->
+  <div class="official-ribbon w-full"></div>
+
+  <!-- En-tête officiel blanc pur -->
+  <header class="bg-white border-b border-gov-border sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-[72px] gap-3">
+        <!-- Identité visuelle Keyrville -->
+        <button onclick="navigate('resident')" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-lg bg-gov-navy text-white flex items-center justify-center shrink-0 border border-gov-navy group-hover:bg-gov-blueDark transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
+              <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm sm:text-base font-extrabold tracking-tight text-gov-navy leading-none">
+              KEYRVILLE <span class="text-gov-blue">IDENTITÉS</span>
+            </div>
+            <div class="text-[11px] text-slate-500 font-medium mt-1 hidden sm:block">
+              Service officiel de gestion des cartes d'identité • Mairie de Keyrville
+            </div>
+          </div>
+        </button>
+
+        <!-- Navigation Desktop & Mobile -->
+        <nav class="flex items-center gap-1 sm:gap-1.5">
+          <button id="nav-resident" onclick="navigate('resident')" class="px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></svg>
+            <span class="hidden md:inline">Espace Habitant</span>
+            <span class="md:hidden">Carte</span>
+          </button>
+
+          <button id="nav-verify" onclick="navigate('verify')" class="px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2M19 14h2"/></svg>
+            <span class="hidden md:inline">Vérification QR</span>
+            <span class="md:hidden">Vérifier</span>
+          </button>
+
+          <button id="nav-admin" onclick="navigate('admin')" class="px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 border border-gov-border">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span class="hidden md:inline">Administration</span>
+            <span class="md:hidden">Mairie</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- ================================================================= -->
+    <!-- 1. ESPACE HABITANT (CONSULTATION LECTURE SEULE)                   -->
+    <!-- ================================================================= -->
+    <section id="view-resident" class="animate-fade space-y-6">
+      <div class="bg-white rounded-xl border border-gov-border shadow-sm p-5 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2.5 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100 text-gov-navy text-xs font-semibold border border-slate-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-gov-blue"></span>
+            Portail officiel • Consultation en lecture seule
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-gov-navy tracking-tight">
+            Consulter votre carte d'identité numérique
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+            Saisissez le code personnel à 10 caractères (lettres et chiffres uniquement) inscrit sur votre carte physique délivrée par la Mairie de Keyrville.
+          </p>
+        </div>
+
+        <form id="resident-lookup-form" class="w-full lg:w-[410px] shrink-0 space-y-2">
+          <label for="resident-code-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+            Code personnel de consultation
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="resident-code-input"
+              type="text"
+              maxlength="10"
+              placeholder="Code (10 car. max)"
+              class="flex-1 uppercase font-mono text-base font-semibold tracking-widest px-4 py-3 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue focus:ring-2 focus:ring-gov-blue/15 outline-none transition"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button
+              type="submit"
+              class="px-5 py-3 rounded-lg bg-gov-navy hover:bg-gov-blueDark text-white font-semibold text-sm transition shrink-0 shadow-sm"
+            >
+              Consulter
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">Aucun caractère spécial autorisé. Maximum 10 caractères alphanumériques.</p>
+        </form>
+      </div>
+
+      <!-- Message d'erreur / introuvable -->
+      <div id="resident-error" class="hidden bg-red-50 border border-red-200 text-red-900 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
+        <svg class="w-5 h-5 shrink-0 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="resident-error-text"></span>
+      </div>
+
+      <!-- Affichage de la carte numérique -->
+      <div id="resident-card-container" class="hidden bg-white rounded-xl border border-gov-border shadow-sm p-4 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gov-border pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-gov-navy">Carte d'identité numérique</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Document généré dynamiquement à partir du registre officiel de Keyrville.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              onclick="toggleFlip('resident-card-inner')"
+              class="px-4 py-2 rounded-lg bg-gov-surface hover:bg-slate-200 text-gov-navy border border-gov-border text-sm font-semibold transition flex items-center gap-2"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+              Retourner (Recto / Verso)
+            </button>
+            <button
+              onclick="simulateQrScanFromResident()"
+              class="px-4 py-2 rounded-lg bg-gov-blue hover:bg-gov-blueDark text-white text-sm font-semibold transition flex items-center gap-2 shadow-sm"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+              Vérification QR
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center justify-center py-2">
+          <div id="resident-card-mount" class="w-full flex justify-center"></div>
+          <p class="text-xs text-slate-400 mt-4 text-center">Touchez ou cliquez sur la carte pour basculer entre le recto et le verso.</p>
+        </div>
+
+        <div class="bg-gov-bg border border-gov-border rounded-lg p-4 flex items-start gap-3">
+          <svg class="w-5 h-5 text-gov-navy shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <p class="text-xs sm:text-sm text-slate-600">
+            <strong class="text-gov-navy">Espace exclusivement en lecture seule :</strong> aucune modification, demande de renouvellement ou demande de duplicata ne peut être effectuée ici. Pour toute démarche, présentez-vous en mairie.
+          </p>
+        </div>
+      </div>
+
+      <!-- Cartes d'information -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-gov-border p-5">
+          <div class="text-xs font-bold uppercase tracking-wider text-gov-blue mb-1">1. Délivrance en mairie</div>
+          <p class="text-sm text-slate-600">La carte d'identité est établie uniquement après présentation physique de l'habitant à la Mairie de Keyrville.</p>
+        </div>
+        <div class="bg-white rounded-xl border border-gov-border p-5">
+          <div class="text-xs font-bold uppercase tracking-wider text-gov-blue mb-1">2. Validité de 5 ans</div>
+          <p class="text-sm text-slate-600">Passé son échéance, la carte bascule automatiquement au statut « Expirée » tout en restant consultable.</p>
+        </div>
+        <div class="bg-white rounded-xl border border-gov-border p-5">
+          <div class="text-xs font-bold uppercase tracking-wider text-gov-blue mb-1">3. Authenticité garantie</div>
+          <p class="text-sm text-slate-600">Chaque titre comporte un QR code renvoyant une référence sécurisée vérifiable publiquement.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 2. VÉRIFICATION D'AUTHENTICITÉ QR CODE                            -->
+    <!-- ================================================================= -->
+    <section id="view-verify" class="hidden animate-fade">
+      <div class="bg-white rounded-xl border border-gov-border shadow-sm p-5 sm:p-8 max-w-4xl mx-auto space-y-6">
+        <div class="border-b border-gov-border pb-5">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gov-blue mb-1">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Contrôle officiel d'authenticité
+          </div>
+          <h1 class="text-2xl font-extrabold text-gov-navy">Vérification d'un QR Code Keyrville</h1>
+          <p class="text-sm text-slate-600 mt-1">
+            Saisissez la référence sécurisée contenue dans le QR code d'une carte pour vérifier son authenticité et son statut actuel. Le QR code ne contient aucune donnée personnelle directement.
+          </p>
+        </div>
+
+        <form id="verify-ref-form" class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="verify-ref-input"
+            type="text"
+            placeholder="Référence sécurisée (ex: KRV-REF-...)"
+            class="flex-1 font-mono text-sm uppercase px-4 py-3 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue focus:ring-2 focus:ring-gov-blue/15 outline-none"
+          />
+          <button type="submit" class="px-6 py-3 rounded-lg bg-gov-navy hover:bg-gov-blueDark text-white font-semibold text-sm transition shrink-0 shadow-sm">
+            Vérifier le document
+          </button>
+        </form>
+
+        <div id="verify-result" class="hidden pt-2"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 3. ESPACE ADMINISTRATEUR (CONNEXION DIRECTE, SANS ASSISTANT)      -->
+    <!-- ================================================================= -->
+    <section id="view-admin" class="hidden animate-fade">
+
+      <!-- Écran de connexion direct -->
+      <div id="admin-login-screen" class="max-w-md mx-auto bg-white rounded-xl border border-gov-border shadow-sm p-6 sm:p-8 mt-4 sm:mt-8 space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-12 h-12 mx-auto rounded-xl bg-gov-navy text-white flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h1 class="text-xl font-extrabold text-gov-navy">Administration — Mairie de Keyrville</h1>
+          <p class="text-xs text-slate-500">Accès réservé au Maire (<strong>KSSW</strong>) et au Maire adjoint (<strong>TYSE</strong>).</p>
+        </div>
+
+        <form id="admin-login-form" class="space-y-4">
+          <div>
+            <label for="admin-id" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Identifiant</label>
+            <input id="admin-id" type="text" required placeholder="KSSW ou TYSE" class="w-full font-mono uppercase px-4 py-2.5 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue outline-none" />
+          </div>
+          <div>
+            <label for="admin-pass" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Mot de passe</label>
+            <input id="admin-pass" type="password" required placeholder="••••••••••••" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue outline-none" />
+          </div>
+
+          <div id="admin-login-error" class="hidden text-xs font-semibold text-red-800 bg-red-50 border border-red-200 rounded-lg p-2.5"></div>
+
+          <button type="submit" class="w-full py-3 rounded-lg bg-gov-navy hover:bg-gov-blueDark text-white font-semibold text-sm transition shadow-sm">
+            Se connecter
+          </button>
+        </form>
+      </div>
+
+      <!-- Tableau de bord administratif -->
+      <div id="admin-dashboard" class="hidden space-y-6">
+        <!-- En-tête session admin -->
+        <div class="bg-white rounded-xl border border-gov-border shadow-sm p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div id="admin-badge-initials" class="w-10 h-10 rounded-lg bg-gov-navy text-white flex items-center justify-center font-mono font-bold text-sm shrink-0">--</div>
+            <div>
+              <div id="admin-welcome-name" class="font-bold text-gov-navy text-sm sm:text-base"></div>
+              <div id="admin-welcome-role" class="text-xs text-slate-500"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex bg-gov-surface p-1 rounded-lg border border-gov-border">
+              <button id="atab-records" onclick="switchAdminTab('records')" class="px-3 sm:px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition">Dossiers</button>
+              <button id="atab-new" onclick="switchAdminTab('new')" class="px-3 sm:px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition">Nouvelle demande</button>
+              <button id="atab-api" onclick="switchAdminTab('api')" class="px-3 sm:px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition">Connexion API</button>
+            </div>
+            <button onclick="adminLogout()" class="px-3.5 py-2 rounded-lg border border-gov-border hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-xs font-semibold text-slate-600 transition">
+              Déconnexion
+            </button>
+          </div>
+        </div>
+
+        <!-- ONGLET 1 : DOSSIERS -->
+        <div id="panel-records" class="space-y-5">
+          <div id="admin-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+          <div class="bg-white rounded-xl border border-gov-border shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-gov-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="relative flex-1 max-w-md">
+                <input id="admin-search" type="text" oninput="renderAdminTable()" placeholder="Rechercher par nom, prénom, N° ID ou code..." class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue text-sm outline-none" />
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="admin-status-filter" onchange="renderAdminTable()" class="px-3 py-2 rounded-lg border border-slate-300 bg-gov-bg text-sm font-medium outline-none">
+                  <option value="all">Tous les statuts</option>
+                  <option value="Valide">Valides</option>
+                  <option value="Expirée">Expirées</option>
+                  <option value="Invalide">Invalides / Remplacées</option>
+                </select>
+                <button onclick="switchAdminTab('new')" class="px-3.5 py-2 rounded-lg bg-gov-navy hover:bg-gov-blueDark text-white text-xs sm:text-sm font-semibold transition shrink-0">
+                  + Nouvelle carte
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[680px]">
+                <thead class="bg-gov-bg border-b border-gov-border text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Titulaire</th>
+                    <th class="px-4 py-3 font-bold">N° Identité</th>
+                    <th class="px-4 py-3 font-bold">Code perso.</th>
+                    <th class="px-4 py-3 font-bold">Validité</th>
+                    <th class="px-4 py-3 font-bold">Statut</th>
+                    <th class="px-4 py-3 font-bold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-records-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ONGLET 2 : NOUVELLE DEMANDE -->
+        <div id="panel-new" class="hidden">
+          <div class="bg-white rounded-xl border border-gov-border shadow-sm p-5 sm:p-8 max-w-3xl mx-auto space-y-6">
+            <div>
+              <h2 class="text-xl font-extrabold text-gov-navy">Enregistrer une demande de carte d'identité</h2>
+              <p class="text-sm text-slate-600 mt-1">
+                La validation génère automatiquement le numéro d'identité unique (<code class="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded">KV-AAAA-XXXXXX</code>), le code personnel (10 caractères), la validité de 5 ans et la référence QR sécurisée.
+              </p>
+            </div>
+
+            <form id="new-card-form" class="space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="nc-last" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nom *</label>
+                  <input id="nc-last" type="text" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue outline-none uppercase" />
+                </div>
+                <div>
+                  <label for="nc-first" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Prénom *</label>
+                  <input id="nc-first" type="text" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="nc-dob" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Date de naissance *</label>
+                  <input id="nc-dob" type="date" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Durée de validité</label>
+                  <input type="text" value="5 ans à compter de ce jour" disabled class="w-full px-4 py-2.5 rounded-lg border border-gov-border bg-gov-surface text-slate-500 text-sm" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Photo d'identité (1 photo unique)</label>
+                <div class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl border border-dashed border-slate-300 bg-gov-bg">
+                  <div id="nc-photo-preview" class="w-20 h-24 rounded-lg bg-slate-200 border border-slate-300 flex items-center justify-center text-slate-400 overflow-hidden shrink-0">
+                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </div>
+                  <div class="space-y-1.5 text-center sm:text-left">
+                    <input id="nc-photo-input" type="file" accept="image/*" class="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gov-navy file:text-white hover:file:bg-gov-blueDark cursor-pointer max-w-full" />
+                    <p class="text-[11px] text-slate-500">Formats acceptés : JPG, PNG, WebP. Photo redimensionnée puis conservée sur le serveur de la mairie.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" onclick="switchAdminTab('records')" class="px-5 py-2.5 rounded-lg border border-gov-border text-slate-700 text-sm font-semibold hover:bg-gov-surface">Annuler</button>
+                <button type="submit" class="px-6 py-2.5 rounded-lg bg-gov-navy hover:bg-gov-blueDark text-white text-sm font-semibold transition shadow-sm">
+                  Créer la carte d'identité
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- ONGLET 3 : CONNEXION API -->
+        <div id="panel-api" class="hidden space-y-6">
+          <div class="bg-white rounded-xl border border-gov-border shadow-sm p-5 sm:p-6">
+            <h2 class="text-xl font-extrabold text-gov-navy">Connexion API — Écosystème Keyrville</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Interface permettant aux autres applications de Keyrville de vérifier une identité à partir d'un code personnel, sous réserve d'une clé API active. Toutes les consultations sont journalisées.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Gestion des clés API -->
+            <div class="bg-white rounded-xl border border-gov-border shadow-sm p-5 sm:p-6 space-y-4">
+              <h3 class="font-bold text-gov-navy">Clés API des applications autorisées</h3>
+              <form id="api-create-form" class="flex flex-col sm:flex-row gap-2">
+                <input id="api-app-name" type="text" required placeholder="Nom de l'application (ex: Médiathèque)" class="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white focus:border-gov-blue text-sm outline-none" />
+                <button type="submit" class="px-4 py-2 rounded-lg bg-gov-navy hover:bg-gov-blueDark text-white text-xs sm:text-sm font-semibold transition shrink-0">
+                  Créer une clé
+                </button>
+              </form>
+              <div class="flex flex-wrap gap-4 text-xs text-slate-600">
+                <label class="flex items-center gap-1.5"><input id="api-scope-dob" type="checkbox" form="api-create-form" class="accent-gov-navy" /> Autoriser la date de naissance</label>
+                <label class="flex items-center gap-1.5"><input id="api-scope-photo" type="checkbox" form="api-create-form" class="accent-gov-navy" /> Autoriser la photo</label>
+              </div>
+              <div id="api-apps-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Testeur d'API en direct -->
+            <div class="bg-white rounded-xl border border-gov-border shadow-sm p-5 sm:p-6 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-gov-navy">Testeur d'API en direct</h3>
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-gov-navy border border-slate-200">POST /api/identites/verify</span>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Clé API cliente</label>
+                  <select id="api-test-app" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-gov-bg text-sm outline-none"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Code personnel</label>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="api-test-code" type="text" maxlength="10" placeholder="Saisir un code créé" class="flex-1 uppercase font-mono px-3.5 py-2.5 rounded-lg border border-slate-300 bg-gov-bg focus:bg-white text-sm outline-none" />
+                    <button onclick="runApiTest()" class="px-5 py-2.5 rounded-lg bg-gov-blue hover:bg-gov-blueDark text-white text-sm font-semibold transition shrink-0">Exécuter</button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Réponse JSON réelle</div>
+                <pre id="api-test-output" class="bg-gov-navy text-slate-100 font-mono text-xs p-4 rounded-lg overflow-x-auto max-h-56">{}</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Extraits HTML & JavaScript -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl border border-gov-border shadow-sm overflow-hidden">
+              <div class="px-5 py-3 bg-gov-bg border-b border-gov-border flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-gov-navy">Extrait HTML</span>
+                <button onclick="copySnippet('snippet-html')" class="text-xs font-semibold text-gov-blue hover:underline">Copier</button>
+              </div>
+              <pre id="snippet-html" class="p-4 bg-gov-navy text-sky-200 font-mono text-xs overflow-x-auto">&lt;div id="keyrville-verify"&gt;
+  &lt;input type="text" id="krv-code" maxlength="10" placeholder="Code personnel" /&gt;
+  &lt;button onclick="verifierIdentite()"&gt;Vérifier&lt;/button&gt;
+  &lt;div id="krv-output"&gt;&lt;/div&gt;
+&lt;/div&gt;</pre>
+            </div>
+
+            <div class="bg-white rounded-xl border border-gov-border shadow-sm overflow-hidden">
+              <div class="px-5 py-3 bg-gov-bg border-b border-gov-border flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-gov-navy">Extrait JavaScript</span>
+                <button onclick="copySnippet('snippet-js')" class="text-xs font-semibold text-gov-blue hover:underline">Copier</button>
+              </div>
+              <pre id="snippet-js" class="p-4 bg-gov-navy text-amber-200 font-mono text-xs overflow-x-auto">async function verifierIdentite() {
+  const code = document.getElementById('krv-code').value.trim().toUpperCase();
+  const res = await fetch('__ORIGIN__/api/identites/verify', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-API-Key': 'VOTRE_CLE_API_ACTIVE'
+    },
+    body: JSON.stringify({ personalCode: code })
+  });
+  const data = await res.json();
+  document.getElementById('krv-output').textContent =
+    data.found ? `${data.identity.firstName} ${data.identity.lastName} — ${data.identity.status}` : data.error;
+}</pre>
+            </div>
+          </div>
+
+          <!-- Documentation & Journal des appels -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl border border-gov-border shadow-sm p-5 sm:p-6 space-y-3">
+              <h3 class="font-bold text-gov-navy">Documentation des données retournées</h3>
+              <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5 font-mono">
+                <li><strong class="text-gov-navy">idNumber</strong> — Numéro unique de la carte</li>
+                <li><strong class="text-gov-navy">lastName</strong> / <strong class="text-gov-navy">firstName</strong> — Nom et prénom</li>
+                <li><strong class="text-gov-navy">issuedAt</strong> / <strong class="text-gov-navy">expiresAt</strong> — Dates de validité</li>
+                <li><strong class="text-gov-navy">status</strong> — Valide, Expirée ou Invalide</li>
+                <li class="font-sans text-slate-500 italic pt-1"><code>dob</code> (naissance) et <code>photo</code> ne sont retournées que si l'application y a été autorisée à la création de sa clé. La clé n'est affichée qu'une seule fois.</li>
+              </ul>
+            </div>
+
+            <div class="bg-white rounded-xl border border-gov-border shadow-sm p-5 sm:p-6 space-y-3">
+              <h3 class="font-bold text-gov-navy">Journal des consultations API</h3>
+              <div id="api-logs-list" class="space-y-2 max-h-48 overflow-y-auto text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pied de page institutionnel -->
+  <footer class="bg-white border-t border-gov-border mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div><strong class="text-gov-navy">KEYRVILLE IDENTITÉS</strong> — Service officiel de la Mairie de Keyrville</div>
+      <div>Compatible PC & Mobile • Registre centralisé et sécurisé</div>
+    </div>
+  </footer>
+
+  <!-- Modale universelle -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl border border-gov-border w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="px-5 py-4 border-b border-gov-border flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-gov-navy text-base"></h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-gov-surface text-slate-500">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 sm:p-6"></div>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-gov-navy text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium flex items-center gap-2.5 animate-fade border border-slate-700 max-w-[90vw]">
+    <span class="w-2 h-2 rounded-full bg-gov-gold shrink-0"></span>
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & ÉTAT (les données vivent sur le serveur : /api/identites)
+    // =========================================================================
+    const API = '/api/identites';
+    let cards = [];
+    let apiApps = [];
+    let apiLogs = [];
+    let currentAdmin = null;
+    let currentResidentCard = null;
+    let pendingPhotoDataUrl = null;
+    let lastCreatedKey = null;
+
+    async function api(action, data = {}) {
+      let r;
+      try {
+        r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...data }) });
+      } catch (e) { throw new Error('Serveur injoignable. Réessayez.'); }
+      let j = {};
+      try { j = await r.json(); } catch (e) {}
+      if (!r.ok) { const err = new Error(j.error || 'Erreur serveur.'); err.status = r.status; throw err; }
+      return j;
+    }
+    const withPhoto = c => ({ ...c, photo: c.photoUrl || null });
+
+    // Photo : une seule, réduite en JPEG par le navigateur avant envoi
+    function resizeToJpeg(file, maxW = 480, maxH = 600) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file), img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, maxW / img.width, maxH / img.height);
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          URL.revokeObjectURL(url);
+          resolve(cv.toDataURL('image/jpeg', 0.85));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image illisible.')); };
+        img.src = url;
+      });
+    }
+
+    async function loadAdminData() {
+      const [l, a, g] = await Promise.all([api('list'), api('apps'), api('api_logs')]);
+      cards = l.cards.map(withPhoto); apiApps = a.apps; apiLogs = g.logs;
+    }
+    async function refreshAdmin() {
+      try { await loadAdminData(); renderAdminKPIs(); renderAdminTable(); renderApiSection(); }
+      catch (e) { if (e.status === 401) adminLogout(true); else showToast(e.message); }
+    }
+    async function run(action, data, after) {
+      try { const r = await api(action, data); await refreshAdmin(); if (r.message) showToast(r.message); if (after) after(r); return r; }
+      catch (e) { showToast(e.message); if (e.status === 401) adminLogout(true); }
+    }
+
+        // =========================================================================
+    // UTILITAIRES
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function formatDateFR(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'Valide') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Valide</span>`;
+      }
+      if (status === 'Expirée') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>Expirée</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-800 border border-red-200"><span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>Invalide</span>`;
+    }
+
+    function getAvatarFallback(firstName, lastName) {
+      const initials = `${(firstName || 'K')[0]}${(lastName || 'V')[0]}`.toUpperCase();
+      return `<div class="w-full h-full bg-gov-navy text-white flex flex-col items-center justify-center"><span class="text-xl font-extrabold">${escapeHtml(initials)}</span><span class="text-[8px] tracking-widest uppercase text-slate-300 mt-0.5">Photo</span></div>`;
+    }
+
+    function buildMRZ(card) {
+      const clean = s => (s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
+      const l1 = `IDKRV${clean(card.idNumber)}<<<<<<<<<<<<<<<`.slice(0, 30);
+      const l2 = `${clean(card.dob).slice(2)}<${clean(card.expiresAt).slice(2)}<${card.personalCode}<<<<<<<<<`.slice(0, 30);
+      const l3 = `${clean(card.lastName)}<<${clean(card.firstName)}<<<<<<<<<<<<<<<<<<<<`.slice(0, 30);
+      return `${l1}\n${l2}\n${l3}`;
+    }
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function navigate(view) {
+      ['resident', 'verify', 'admin'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        const btn = document.getElementById(`nav-${v}`);
+        if (v === view) {
+          btn.classList.add('bg-gov-navy', 'text-white', 'border-gov-navy');
+          btn.classList.remove('text-slate-700', 'hover:bg-gov-surface', 'border-gov-border');
+        } else {
+          btn.classList.remove('bg-gov-navy', 'text-white', 'border-gov-navy');
+          btn.classList.add('text-slate-700', 'hover:bg-gov-surface', 'border-gov-border');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // RENDU DE LA CARTE D'IDENTITÉ 100% HTML/CSS + QR CODE DYNAMIQUE
+    // =========================================================================
+    function renderCardInto(containerId, card, prefix) {
+      const photoHtml = card.photo
+        ? `<img src="${card.photo}" alt="Photo d'identité" class="w-full h-full object-cover" />`
+        : getAvatarFallback(card.firstName, card.lastName);
+
+      const mrz = buildMRZ(card);
+      const container = document.getElementById(containerId);
+
+      container.innerHTML = `
+        <div class="id-card-scene cursor-pointer" onclick="toggleFlip('${prefix}-inner')">
+          <div id="${prefix}-inner" class="id-card-inner">
+            <!-- RECTO -->
+            <div class="id-card-face guilloche-recto p-3 sm:p-5 flex flex-col justify-between">
+              <div class="flex items-start justify-between border-b border-slate-200 pb-1.5 sm:pb-2">
+                <div class="flex items-center gap-2">
+                  <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-md bg-gov-navy text-white flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
+                  </div>
+                  <div class="leading-tight">
+                    <div class="text-[9px] sm:text-xs font-extrabold tracking-widest text-gov-navy">VILLE DE KEYRVILLE</div>
+                    <div class="text-[8px] sm:text-[10px] font-semibold tracking-wider text-gov-blue uppercase">Carte d'identité officielle</div>
+                  </div>
+                </div>
+                ${getStatusBadge(card.status)}
+              </div>
+
+              <div class="flex gap-2.5 sm:gap-5 items-center flex-1 py-1.5 sm:py-2 min-h-0">
+                <div class="w-16 h-20 sm:w-28 sm:h-36 rounded-md overflow-hidden border border-slate-300 shadow-sm shrink-0 bg-slate-100">
+                  ${photoHtml}
+                </div>
+                <div class="flex-1 grid grid-cols-2 gap-x-2 sm:gap-x-3 gap-y-1 sm:gap-y-2.5 min-w-0">
+                  <div class="col-span-2">
+                    <div class="text-[7px] sm:text-[9px] uppercase tracking-wider font-bold text-slate-400">Nom</div>
+                    <div class="text-xs sm:text-lg font-extrabold text-gov-navy truncate">${escapeHtml(card.lastName)}</div>
+                  </div>
+                  <div class="col-span-2">
+                    <div class="text-[7px] sm:text-[9px] uppercase tracking-wider font-bold text-slate-400">Prénom(s)</div>
+                    <div class="text-[11px] sm:text-base font-bold text-slate-800 truncate">${escapeHtml(card.firstName)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[7px] sm:text-[9px] uppercase tracking-wider font-bold text-slate-400">Né(e) le</div>
+                    <div class="text-[9.5px] sm:text-xs font-mono font-semibold text-slate-800">${formatDateFR(card.dob)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[7px] sm:text-[9px] uppercase tracking-wider font-bold text-slate-400">N° Identité</div>
+                    <div class="text-[9px] sm:text-xs font-mono font-bold text-gov-blue truncate">${escapeHtml(card.idNumber)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[7px] sm:text-[9px] uppercase tracking-wider font-bold text-slate-400">Délivrée le</div>
+                    <div class="text-[9px] sm:text-xs font-mono font-semibold text-slate-700">${formatDateFR(card.issuedAt)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[7px] sm:text-[9px] uppercase tracking-wider font-bold text-slate-400">Expire le</div>
+                    <div class="text-[9px] sm:text-xs font-mono font-semibold text-slate-700">${formatDateFR(card.expiresAt)}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1 sm:pt-1.5 border-t border-slate-200">
+                <div class="text-[7.5px] sm:text-[9px] uppercase tracking-widest font-semibold text-slate-500">Mairie de Keyrville • Titre officiel</div>
+                <div class="w-5 h-5 sm:w-7 sm:h-7 rounded-full hologram-badge border border-gov-gold/50 flex items-center justify-center text-[7px] sm:text-[8px] font-extrabold text-gov-navy">KV</div>
+              </div>
+            </div>
+
+            <!-- VERSO -->
+            <div class="id-card-face id-card-back guilloche-verso p-3 sm:p-5 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2 sm:gap-3">
+                <div class="space-y-1.5 sm:space-y-2.5 flex-1 min-w-0">
+                  <div>
+                    <div class="text-[8px] sm:text-[9px] uppercase tracking-wider font-bold text-slate-500">Code personnel de consultation</div>
+                    <div class="mt-0.5 inline-block font-mono text-xs sm:text-lg font-extrabold tracking-widest text-gov-navy bg-white px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md border border-slate-300 shadow-sm">${escapeHtml(card.personalCode)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[8px] sm:text-[9px] uppercase tracking-wider font-bold text-slate-500">Référence sécurisée QR</div>
+                    <div class="font-mono text-[9px] sm:text-xs font-semibold text-slate-700 truncate">${escapeHtml(card.qrRef)}</div>
+                  </div>
+                  <p class="text-[7.5px] sm:text-[9.5px] text-slate-500 leading-snug max-w-[260px]">
+                    Autorité : <strong>Mairie de Keyrville</strong>. En cas de perte ou de détérioration, signalez-le en mairie. Durée de validité : 5 ans.
+                  </p>
+                </div>
+
+                <div class="bg-white p-1 sm:p-2 rounded-lg border border-slate-200 shadow-sm shrink-0">
+                  <div id="${prefix}-qr" class="w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center"></div>
+                </div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-md px-2 py-1 mt-1.5 sm:mt-2">
+                <pre class="font-mono text-[7.5px] sm:text-[11px] leading-tight tracking-wider sm:tracking-widest text-slate-800 whitespace-pre overflow-hidden">${escapeHtml(mrz)}</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const qrEl = document.getElementById(`${prefix}-qr`);
+      if (qrEl && typeof QRCode !== 'undefined') {
+        qrEl.innerHTML = '';
+        const verifyUrl = `${window.location.origin}${window.location.pathname}?verify=${encodeURIComponent(card.qrRef)}`;
+        new QRCode(qrEl, {
+          text: verifyUrl,
+          width: 96,
+          height: 96,
+          colorDark: '#0f2547',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function toggleFlip(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('is-flipped');
+    }
+
+    // =========================================================================
+    // 1. LOGIQUE ESPACE HABITANT
+    // =========================================================================
+    document.getElementById('resident-code-input').addEventListener('input', e => {
+      e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    });
+
+    document.getElementById('resident-lookup-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const code = document.getElementById('resident-code-input').value.trim().toUpperCase();
+      const errBox = document.getElementById('resident-error');
+      const cardBox = document.getElementById('resident-card-container');
+      try {
+        const r = await api('resident', { code });
+        errBox.classList.add('hidden');
+        cardBox.classList.remove('hidden');
+        currentResidentCard = withPhoto(r.card);
+        renderCardInto('resident-card-mount', currentResidentCard, 'resident-card');
+      } catch (err) {
+        cardBox.classList.add('hidden');
+        errBox.classList.remove('hidden');
+        document.getElementById('resident-error-text').textContent = err.message;
+        currentResidentCard = null;
+      }
+    });
+
+    function simulateQrScanFromResident() {
+      if (!currentResidentCard) return;
+      navigate('verify');
+      document.getElementById('verify-ref-input').value = currentResidentCard.qrRef;
+      runQrVerification(currentResidentCard.qrRef);
+    }
+
+    // =========================================================================
+    // 2. VÉRIFICATION QR CODE
+    // =========================================================================
+    document.getElementById('verify-ref-form').addEventListener('submit', e => {
+      e.preventDefault();
+      runQrVerification(document.getElementById('verify-ref-input').value.trim().toUpperCase());
+    });
+
+    async function runQrVerification(ref) {
+      const resEl = document.getElementById('verify-result');
+      resEl.classList.remove('hidden');
+      let card = null, msg = '';
+      try {
+        const r = await fetch(API + '?verify=' + encodeURIComponent(ref));
+        const j = await r.json();
+        if (r.ok) card = { ...j, photo: j.photoUrl };
+        else msg = j.error || '';
+      } catch (e) { msg = 'Serveur injoignable.'; }
+
+      if (!card) {
+        resEl.innerHTML = `
+          <div class="rounded-xl border border-red-200 bg-red-50 p-6 text-center space-y-1.5">
+            <div class="text-base font-extrabold text-red-900">RÉFÉRENCE INTROUVABLE</div>
+            <p class="text-sm text-red-800">Aucune carte officielle ne correspond à la référence <code class="font-mono font-bold">${escapeHtml(ref || '—')}</code>.${msg && msg !== 'Référence introuvable.' ? ' ' + escapeHtml(msg) : ''}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const style = card.status === 'Valide'
+        ? { bar: 'bg-emerald-700', title: 'DOCUMENT AUTHENTIQUE — VALIDE', sub: 'Cette carte est active dans le registre officiel de Keyrville.' }
+        : card.status === 'Expirée'
+          ? { bar: 'bg-amber-600', title: 'DOCUMENT EXPIRÉ', sub: 'La durée de validité de 5 ans est dépassée.' }
+          : { bar: 'bg-red-700', title: 'CARTE INVALIDE / REMPLACÉE', sub: 'Ce titre a été invalidé par la Mairie de Keyrville.' };
+
+      const photoHtml = card.photo
+        ? `<img src="${card.photo}" class="w-full h-full object-cover" />`
+        : getAvatarFallback(card.firstName, card.lastName);
+
+      resEl.innerHTML = `
+        <div class="rounded-xl overflow-hidden border border-gov-border">
+          <div class="${style.bar} text-white px-5 py-4 text-center">
+            <div class="text-base sm:text-lg font-extrabold tracking-wide">${style.title}</div>
+            <div class="text-xs opacity-90 mt-0.5">${style.sub}</div>
+          </div>
+          <div class="bg-white p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
+            <div class="w-24 h-28 rounded-lg overflow-hidden border border-slate-300 shrink-0">${photoHtml}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 flex-1 w-full text-sm">
+              <div><span class="text-xs uppercase font-bold text-slate-400 block">Nom et prénom</span><strong class="text-gov-navy text-base">${escapeHtml(card.lastName)} ${escapeHtml(card.firstName)}</strong></div>
+              <div><span class="text-xs uppercase font-bold text-slate-400 block">Numéro d'identité</span><span class="font-mono font-bold text-gov-blue">${escapeHtml(card.idNumber)}</span></div>
+              <div><span class="text-xs uppercase font-bold text-slate-400 block">Date de délivrance</span><span class="font-mono">${formatDateFR(card.issuedAt)}</span></div>
+              <div><span class="text-xs uppercase font-bold text-slate-400 block">Date d'expiration</span><span class="font-mono">${formatDateFR(card.expiresAt)}</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 3. ADMINISTRATION (session serveur, mots de passe hachés côté serveur)
+    // =========================================================================
+    function showAdminDashboard(user) {
+      currentAdmin = user;
+      document.getElementById('admin-login-error').classList.add('hidden');
+      document.getElementById('admin-login-screen').classList.add('hidden');
+      document.getElementById('admin-dashboard').classList.remove('hidden');
+      document.getElementById('admin-badge-initials').textContent = user.initials;
+      document.getElementById('admin-welcome-name').textContent = user.name;
+      document.getElementById('admin-welcome-role').textContent = `${user.role} • Identifiant : ${user.id}`;
+      switchAdminTab('records');
+      return refreshAdmin();
+    }
+
+    document.getElementById('admin-login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = document.getElementById('admin-login-error');
+      try {
+        const r = await api('login', { id: document.getElementById('admin-id').value.trim(), password: document.getElementById('admin-pass').value });
+        document.getElementById('admin-pass').value = '';
+        await showAdminDashboard(r.user);
+        showToast(`Connecté en tant que ${r.user.name}.`);
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      }
+    });
+
+    async function adminLogout(silent) {
+      if (!silent) { try { await api('logout'); } catch (e) {} }
+      currentAdmin = null; cards = []; apiApps = []; apiLogs = [];
+      document.getElementById('admin-dashboard').classList.add('hidden');
+      document.getElementById('admin-login-screen').classList.remove('hidden');
+      document.getElementById('admin-pass').value = '';
+      if (silent) showToast('Session expirée : reconnectez-vous.');
+    }
+
+    function switchAdminTab(tab) {
+      ['records', 'new', 'api'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`atab-${t}`);
+        if (t === tab) {
+          btn.classList.add('bg-white', 'text-gov-navy', 'shadow-sm');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('bg-white', 'text-gov-navy', 'shadow-sm');
+          btn.classList.add('text-slate-600');
+        }
+      });
+    }
+
+    function renderAdminKPIs() {
+      const total = cards.length;
+      const valid = cards.filter(c => c.status === 'Valide').length;
+      const expired = cards.filter(c => c.status === 'Expirée').length;
+      const invalid = cards.filter(c => c.status === 'Invalide').length;
+      document.getElementById('admin-kpis').innerHTML = `
+        <div class="bg-white rounded-xl border border-gov-border p-4"><div class="text-xs font-bold uppercase text-slate-500">Total dossiers</div><div class="text-2xl font-extrabold text-gov-navy mt-1">${total}</div></div>
+        <div class="bg-white rounded-xl border border-gov-border p-4"><div class="text-xs font-bold uppercase text-emerald-700">Valides</div><div class="text-2xl font-extrabold text-emerald-800 mt-1">${valid}</div></div>
+        <div class="bg-white rounded-xl border border-gov-border p-4"><div class="text-xs font-bold uppercase text-amber-700">Expirées</div><div class="text-2xl font-extrabold text-amber-800 mt-1">${expired}</div></div>
+        <div class="bg-white rounded-xl border border-gov-border p-4"><div class="text-xs font-bold uppercase text-red-700">Invalides</div><div class="text-2xl font-extrabold text-red-800 mt-1">${invalid}</div></div>
+      `;
+    }
+
+    function renderAdminTable() {
+      const q = (document.getElementById('admin-search').value || '').toLowerCase();
+      const filter = document.getElementById('admin-status-filter').value;
+      const tbody = document.getElementById('admin-records-tbody');
+
+      if (!cards.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 px-4 text-center">
+              <div class="text-sm font-bold text-gov-navy">Aucun dossier enregistré</div>
+              <p class="text-xs text-slate-500 mt-1 mb-4">La base de données est vierge. Créez le premier dossier d'habitant pour démarrer.</p>
+              <button onclick="switchAdminTab('new')" class="px-4 py-2 rounded-lg bg-gov-navy hover:bg-gov-blueDark text-white text-xs font-semibold transition">
+                + Créer le premier dossier
+              </button>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const filtered = cards.filter(c => {
+        const matchStatus = filter === 'all' || c.status === filter;
+        const matchQ = `${c.lastName} ${c.firstName} ${c.idNumber} ${c.personalCode}`.toLowerCase().includes(q);
+        return matchStatus && matchQ;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400 text-sm">Aucun résultat pour cette recherche.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => `
+        <tr class="hover:bg-gov-bg/80 transition">
+          <td class="px-4 py-3 font-semibold text-gov-navy">${escapeHtml(c.lastName)} ${escapeHtml(c.firstName)}<div class="text-[11px] font-normal text-slate-500">Né(e) le ${formatDateFR(c.dob)}</div></td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-700">${escapeHtml(c.idNumber)}</td>
+          <td class="px-4 py-3 font-mono text-xs font-bold text-gov-blue">${escapeHtml(c.personalCode)}</td>
+          <td class="px-4 py-3 text-xs text-slate-600">${formatDateFR(c.issuedAt)} → <strong>${formatDateFR(c.expiresAt)}</strong></td>
+          <td class="px-4 py-3">${getStatusBadge(c.status)}</td>
+          <td class="px-4 py-3 text-right">
+            <div class="inline-flex flex-wrap justify-end gap-1">
+              <button onclick="openViewCardModal('${c.personalCode}')" class="px-2 py-1 rounded bg-slate-100 text-gov-navy hover:bg-slate-200 text-xs font-semibold">Voir</button>
+              <button onclick="openEditModal('${c.personalCode}')" class="px-2 py-1 rounded bg-blue-50 text-gov-blue hover:bg-blue-100 text-xs font-semibold">Modifier</button>
+              ${c.status !== 'Invalide' ? `<button onclick="renewCard('${c.personalCode}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold">Renouveler</button>` : ''}
+              <button onclick="openDuplicateModal('${c.personalCode}')" class="px-2 py-1 rounded bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold">Duplicata</button>
+              ${c.status !== 'Invalide' ? `<button onclick="invalidateCard('${c.personalCode}')" class="px-2 py-1 rounded bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold">Invalider</button>` : ''}
+              <button onclick="deleteCard('${c.personalCode}')" class="px-2 py-1 rounded border border-slate-200 text-slate-500 hover:text-red-700 hover:border-red-200 text-xs font-semibold">Suppr.</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Upload photo
+    document.getElementById('nc-photo-input').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        pendingPhotoDataUrl = await resizeToJpeg(file);
+        document.getElementById('nc-photo-preview').innerHTML = `<img src="${pendingPhotoDataUrl}" class="w-full h-full object-cover" />`;
+      } catch (ex) { pendingPhotoDataUrl = null; showToast(ex.message); }
+    });
+
+    // Création d'une carte (numéro, code, dates et QR sont générés par le serveur)
+    document.getElementById('new-card-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!pendingPhotoDataUrl) return showToast("Ajoutez la photo d'identité.");
+      const form = e.target;
+      const r = await run('create', {
+        lastName: document.getElementById('nc-last').value, firstName: document.getElementById('nc-first').value,
+        dob: document.getElementById('nc-dob').value, photo: pendingPhotoDataUrl
+      }, () => {
+        form.reset();
+        pendingPhotoDataUrl = null;
+        document.getElementById('nc-photo-preview').innerHTML = `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+        switchAdminTab('records');
+      });
+    });
+
+    const cardOf = code => cards.find(x => x.personalCode === code);
+    function renewCard(code) { const c = cardOf(code); if (c) run('renew', { id: c.id }); }
+    function invalidateCard(code) {
+      const c = cardOf(code);
+      if (c && confirm(`Déclarer la carte ${c.idNumber} invalide ?`)) run('invalidate', { id: c.id });
+    }
+    function deleteCard(code) {
+      const c = cardOf(code);
+      if (c && confirm(`Supprimer définitivement le dossier ${c.idNumber} (${c.firstName} ${c.lastName}) ?`)) run('delete', { id: c.id });
+    }
+
+    function openViewCardModal(code) {
+      const c = cards.find(x => x.personalCode === code);
+      if (!c) return;
+      document.getElementById('modal-title').textContent = `Carte d'identité — ${c.firstName} ${c.lastName}`;
+      document.getElementById('modal-body').innerHTML = `
+        <div class="flex flex-col items-center gap-4">
+          <div id="modal-card-mount" class="w-full flex justify-center"></div>
+          <button onclick="toggleFlip('modal-card-inner')" class="px-4 py-2 rounded-lg bg-gov-surface border border-gov-border text-gov-navy text-xs font-semibold">Retourner Recto / Verso</button>
+        </div>
+      `;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      renderCardInto('modal-card-mount', c, 'modal-card');
+    }
+
+    function openEditModal(code) {
+      const c = cards.find(x => x.personalCode === code);
+      if (!c) return;
+      document.getElementById('modal-title').textContent = `Modifier le dossier — ${c.idNumber}`;
+      document.getElementById('modal-body').innerHTML = `
+        <form onsubmit="saveEdit(event, '${c.personalCode}')" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nom</label><input id="ed-last" type="text" required value="${escapeHtml(c.lastName)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 uppercase" /></div>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Prénom</label><input id="ed-first" type="text" required value="${escapeHtml(c.firstName)}" class="w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+          </div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Date de naissance</label><input id="ed-dob" type="date" required value="${c.dob}" class="w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-gov-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-gov-navy text-white text-xs font-semibold">Enregistrer</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function saveEdit(e, code) {
+      e.preventDefault();
+      const c = cardOf(code);
+      if (!c) return;
+      run('update', { id: c.id, lastName: document.getElementById('ed-last').value, firstName: document.getElementById('ed-first').value, dob: document.getElementById('ed-dob').value }, closeModal);
+    }
+
+    function openDuplicateModal(code) {
+      const c = cards.find(x => x.personalCode === code);
+      if (!c) return;
+      document.getElementById('modal-title').textContent = `Duplicata — ${c.firstName} ${c.lastName}`;
+      document.getElementById('modal-body').innerHTML = `
+        <div class="space-y-4 text-sm text-slate-600">
+          <p>L'ancienne carte <strong class="font-mono text-gov-navy">${escapeHtml(c.idNumber)}</strong> sera déclarée invalide et un nouveau document sera généré.</p>
+          <label class="flex items-center gap-2.5 p-3 rounded-lg border border-gov-border bg-gov-bg cursor-pointer">
+            <input id="dup-keep-id" type="checkbox" checked class="w-4 h-4 accent-gov-navy" />
+            <span>Conserver le numéro d'identité <strong>${escapeHtml(c.idNumber)}</strong></span>
+          </label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-gov-border text-xs font-semibold">Annuler</button>
+            <button onclick="confirmDuplicate('${c.personalCode}')" class="px-4 py-2 rounded-lg bg-gov-navy text-white text-xs font-semibold">Créer le duplicata</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function confirmDuplicate(oldCode) {
+      const oldCard = cardOf(oldCode);
+      if (!oldCard) return;
+      const keepId = document.getElementById('dup-keep-id').checked;
+      run('duplicate', { id: oldCard.id, keepId }, closeModal);
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 4. CONNEXION API
+    // =========================================================================
+    document.getElementById('api-create-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = document.getElementById('api-app-name').value.trim();
+      if (!name) return;
+      const form = e.target;
+      await run('app_create', { name, dob: document.getElementById('api-scope-dob').checked, photo: document.getElementById('api-scope-photo').checked }, r => {
+        form.reset();
+        lastCreatedKey = { name, key: r.key };
+        renderApiSection();
+      });
+    });
+
+    function renderApiSection() {
+      const sel = document.getElementById('api-test-app');
+      const prev = sel.value;
+      sel.innerHTML = apiApps.length
+        ? apiApps.map(a => `<option value="${a.id}">${escapeHtml(a.name)} ${a.active ? '(Active)' : '(Révoquée)'}</option>`).join('')
+        : `<option value="">Aucune application</option>`;
+      if (prev) sel.value = prev;
+
+      const keyBox = lastCreatedKey ? `
+        <div class="p-3 rounded-lg border border-amber-300 bg-amber-50 space-y-1">
+          <div class="text-xs font-bold text-amber-900">Clé de « ${escapeHtml(lastCreatedKey.name)} » — copiez-la maintenant, elle ne sera plus jamais affichée</div>
+          <code class="block font-mono text-xs break-all text-gov-navy select-all">${escapeHtml(lastCreatedKey.key)}</code>
+        </div>` : '';
+
+      document.getElementById('api-apps-list').innerHTML = keyBox + (apiApps.length
+        ? apiApps.map(a => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-lg border border-gov-border bg-gov-bg">
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-gov-navy truncate">${escapeHtml(a.name)}${a.builtin ? ' <span class="text-[10px] font-semibold text-slate-500">(interne, serveur)</span>' : ''}</div>
+              <div class="font-mono text-[11px] text-slate-500 truncate">${a.keyHint ? escapeHtml(a.keyHint) : 'Accès interne sans clé'} • ${a.scopes.dob ? 'naissance' : ''}${a.scopes.dob && a.scopes.photo ? ' + ' : ''}${a.scopes.photo ? 'photo' : ''}${!a.scopes.dob && !a.scopes.photo ? 'données minimales' : ''}</div>
+            </div>
+            <button onclick="toggleApiApp('${a.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 border transition ${a.active ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">
+              ${a.active ? 'Révoquer' : 'Réactiver'}
+            </button>
+          </div>
+        `).join('')
+        : `<div class="text-xs text-slate-500 italic p-3 bg-gov-bg rounded-lg border border-gov-border">Aucune application autorisée pour le moment. Créez une clé API ci-dessus.</div>`);
+
+      document.getElementById('api-logs-list').innerHTML = apiLogs.length
+        ? apiLogs.map(l => `
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-gov-bg border border-gov-border">
+            <div><strong class="text-gov-navy">${escapeHtml(l.app)}</strong> • <code class="font-mono">${escapeHtml(l.code)}</code></div>
+            <div class="text-right shrink-0"><span class="font-mono text-[11px]">${escapeHtml(l.result)}</span> <span class="text-slate-400">(${new Date(l.t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })})</span></div>
+          </div>
+        `).join('')
+        : `<div class="text-slate-400 italic">Aucune consultation enregistrée.</div>`;
+    }
+
+    function toggleApiApp(id) { run('app_toggle', { id }); }
+
+    async function runApiTest() {
+      const appId = document.getElementById('api-test-app').value;
+      const code = document.getElementById('api-test-code').value.trim().toUpperCase();
+      const out = document.getElementById('api-test-output');
+      try {
+        const r = await api('api_test', { appId, code });
+        out.textContent = JSON.stringify(r.body, null, 2);
+        await refreshAdmin();
+      } catch (e) { out.textContent = JSON.stringify({ found: false, error: e.message }, null, 2); }
+    }
+
+    function copySnippet(id) {
+      const text = document.getElementById(id).innerText;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Code copié dans le presse-papiers.');
+    }
+
+    // Extraits d'intégration : adresse réelle du service
+    ['snippet-js'].forEach(id => { const el = document.getElementById(id); el.textContent = el.textContent.replace('__ORIGIN__', location.origin); });
+
+    // Initialisation : ?verify=... ; reprise de la session administrateur si elle est encore valide
+    const params = new URLSearchParams(window.location.search);
+    const verifyParam = params.get('verify');
+    if (verifyParam) {
+      navigate('verify');
+      document.getElementById('verify-ref-input').value = verifyParam.toUpperCase();
+      runQrVerification(verifyParam.toUpperCase());
+    } else {
+      navigate('resident');
+    }
+    api('me').then(r => { if (r.user) showAdminDashboard(r.user); }).catch(() => {});
+  </script>
+</body>
+</html>

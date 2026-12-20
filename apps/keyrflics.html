@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEYRFLICS — Logiciel de gestion policière et judiciaire de Keyrville</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Polices institutionnelles : Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            kf: {
+              dark: '#0f172a',
+              sidebar: '#111c33',
+              slate: '#1e293b',
+              blue: '#1d4ed8',
+              blueDark: '#1e40af',
+              bg: '#f8fafc',
+              border: '#e2e8f0',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .official-stripe {
+      height: 3px;
+      background: linear-gradient(90deg, #0f172a 0%, #1d4ed8 50%, #3b82f6 100%);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen antialiased overflow-x-hidden">
+
+  <!-- ============================================================ -->
+  <!-- MODULE BANQUE KR (version serveur) : à coller dans les sites du Hub -->
+  <!-- ATTENTION : transaction() est maintenant asynchrone -> utiliser await -->
+  <!-- ============================================================ -->
+  <!-- Module officiel conservé tel que fourni. Le règlement d'une amende est exécuté par le serveur (/api/keyrflics) avec le même moteur
+       que /api/bank : montant calculé côté serveur, une seule transaction par amende, référence conservée. -->
+  <script>
+  const BanqueKR = {
+      async transaction({ numeroCarte, nomComplet, nomPrenom, montant, justificatif }) {
+          try {
+              const r = await fetch('/api/bank', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: 'transaction', numeroCarte, nomComplet, nomPrenom, montant, justificatif })
+              });
+              return await r.json();
+          } catch (e) {
+              return { succes: false, message: 'Banque KR injoignable.' };
+          }
+      }
+  };
+  </script>
+
+  <!-- ============================================================ -->
+  <!-- ÉCRAN DE CONNEXION                                           -->
+  <!-- ============================================================ -->
+  <div id="login-screen" class="min-h-screen flex flex-col bg-kf-dark relative overflow-hidden">
+    <div class="official-stripe w-full"></div>
+    <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#3b82f6 1px, transparent 1px); background-size: 28px 28px;"></div>
+
+    <div class="flex-1 flex items-center justify-center p-4 sm:p-6 relative z-10">
+      <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-fade">
+        <div class="bg-kf-dark px-6 py-7 text-center border-b border-slate-800">
+          <div class="w-14 h-14 mx-auto rounded-xl bg-kf-blue text-white flex items-center justify-center shadow-lg mb-3">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+              <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-white">KEYR<span class="text-blue-400">FLICS</span></h1>
+          <p class="text-xs text-slate-400 mt-1">Logiciel de gestion policière et judiciaire de Keyrville</p>
+        </div>
+
+        <form id="login-form" class="p-6 sm:p-8 space-y-4">
+          <div>
+            <label for="login-id" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Identifiant</label>
+            <input id="login-id" type="text" required placeholder="KSSW, TYSE ou POLICE" autocomplete="username" class="w-full font-mono uppercase px-4 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-kf-blue focus:ring-2 focus:ring-kf-blue/15 outline-none transition" />
+          </div>
+          <div>
+            <label for="login-pass" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Mot de passe</label>
+            <input id="login-pass" type="password" required placeholder="••••••••" autocomplete="current-password" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-kf-blue focus:ring-2 focus:ring-kf-blue/15 outline-none transition" />
+          </div>
+
+          <div id="login-error" class="hidden text-xs font-semibold text-red-800 bg-red-50 border border-red-200 rounded-lg p-3"></div>
+
+          <button type="submit" class="w-full py-3 rounded-lg bg-kf-blue hover:bg-kf-blueDark text-white font-semibold text-sm transition shadow-sm">
+            Accéder au système
+          </button>
+
+          <button type="button" onclick="openPublicFineModal()" class="w-full py-2.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition">
+            Habitant : régler une amende avant la date limite
+          </button>
+
+          <p class="text-[11px] text-center text-slate-500 pt-2">
+            Accès strictement réservé aux autorités habilitées de Keyrville.<br />
+            Toute connexion est enregistrée dans le journal d'activité.
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- APPLICATION PRINCIPALE (PC BARRE LATÉRALE / MOBILE TIROIR)   -->
+  <!-- ============================================================ -->
+  <div id="app-shell" class="hidden min-h-screen flex bg-kf-bg">
+
+    <!-- Overlay mobile -->
+    <div id="mobile-overlay" onclick="toggleMobileMenu(false)" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-[1px] z-40 lg:hidden"></div>
+
+    <!-- Barre latérale -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-kf-dark text-slate-200 flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out border-r border-slate-800">
+      <div class="official-stripe w-full"></div>
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-kf-blue text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
+          </div>
+          <div class="leading-tight">
+            <div class="font-extrabold text-white text-sm tracking-tight">KEYR<span class="text-blue-400">FLICS</span></div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider">Police de Keyrville</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileMenu(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Navigation (10 rubriques) -->
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 py-4 space-y-1"></nav>
+
+      <!-- Profil connecté -->
+      <div class="p-3 border-t border-slate-800 bg-slate-900/60">
+        <div class="flex items-center gap-2.5 mb-2.5 px-1">
+          <div id="user-initials" class="w-9 h-9 rounded-lg bg-kf-slate border border-slate-700 text-blue-300 flex items-center justify-center font-mono font-bold text-xs shrink-0">--</div>
+          <div class="min-w-0">
+            <div id="user-display-name" class="text-xs font-bold text-white truncate"></div>
+            <div id="user-role" class="text-[10px] text-slate-400 truncate"></div>
+          </div>
+        </div>
+        <button onclick="logout()" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-red-900/60 text-slate-300 hover:text-red-100 border border-slate-700 hover:border-red-700 text-xs font-semibold transition flex items-center justify-center gap-2">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Déconnexion
+        </button>
+      </div>
+    </aside>
+
+    <!-- Zone de contenu -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- En-tête mobile & desktop -->
+      <header class="sticky top-0 z-30 h-16 bg-white border-b border-kf-border px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileMenu(true)" class="lg:hidden p-2 rounded-lg border border-kf-border text-slate-700 hover:bg-slate-100">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-base sm:text-lg font-extrabold text-kf-dark truncate">Tableau de bord</h2>
+            <p id="page-subtitle" class="text-[11px] text-slate-500 hidden sm:block truncate">Synthèse opérationnelle en temps réel</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span id="header-clock" class="font-mono"></span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Contenu dynamique -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6 animate-fade"></main>
+    </div>
+  </div>
+
+  <!-- Modale universelle -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div id="modal-dialog" class="bg-white rounded-xl shadow-2xl border border-kf-border w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade">
+      <div class="px-5 py-4 bg-slate-50 border-b border-kf-border flex items-center justify-between shrink-0">
+        <h3 id="modal-title" class="font-bold text-kf-dark text-sm sm:text-base"></h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 sm:p-6 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-kf-dark text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-medium flex items-center gap-2.5 max-w-[90vw] animate-fade">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ÉTAT & API (dossiers, comptes et journal vivent sur le serveur : /api/keyrflics)
+    // =========================================================================
+    const API = '/api/keyrflics';
+    let db = { persons: [], records: [], arrests: [], investigations: [], fines: [], complaints: [], wanted: [], logs: [], settings: { fineMarkupPercent: 50 } };
+    let currentUser = null;
+    let currentSection = 'dashboard';
+    let pollTimer = null;
+
+    async function request(method, query, body) {
+      let r;
+      try {
+        r = await fetch(API + (query ? '?' + query : ''), method === 'POST'
+          ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method });
+      } catch (e) { const err = new Error('Serveur injoignable. Réessayez.'); err.status = 0; throw err; }
+      let j = {};
+      try { j = await r.json(); } catch (e) {}
+      if (!r.ok) { const err = new Error(j.error || 'Erreur serveur.'); err.status = r.status; throw err; }
+      return j;
+    }
+    const api = (action, data = {}) => request('POST', '', { action, ...data });
+
+    function applyState(st) {
+      db = { ...db, ...st, persons: st.persons.map(p => ({ ...p, photo: p.photoUrl })) };
+      delete db.me;
+    }
+
+    function sessionExpired() {
+      currentUser = null;
+      clearInterval(pollTimer);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      toast('Session expirée : reconnectez-vous.', 'error');
+    }
+    function handleErr(e) { if (e.status === 401 && currentUser) sessionExpired(); else toast(e.message, 'error'); }
+
+    // Exécute une action métier : le serveur renvoie l'état à jour ; renvoie null en cas d'erreur (déjà affichée).
+    async function act(action, data = {}) {
+      try { const r = await api(action, data); if (r.state) applyState(r.state); return r; }
+      catch (e) { handleErr(e); return null; }
+    }
+
+    async function refreshState() {
+      try { applyState(await request('GET', 'action=state')); return true; }
+      catch (e) { if (e.status === 401 && currentUser) sessionExpired(); return false; }
+    }
+
+    function readFileB64(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve(null);
+        if (file.size > 3 * 1024 * 1024) return reject(new Error('Pièce jointe trop lourde (3 Mo maximum).'));
+        const r = new FileReader();
+        r.onload = () => resolve({ name: file.name, data: String(r.result).split(',')[1] || '' });
+        r.onerror = () => reject(new Error('Fichier illisible.'));
+        r.readAsDataURL(file);
+      });
+    }
+
+        // =========================================================================
+    // 2. UTILITAIRES UI
+    // =========================================================================
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '—';
+      const d = iso.slice(0, 10).split('-');
+      return d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : iso;
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' KR';
+    }
+
+    function getPersonName(personId) {
+      const p = db.persons.find(x => x.id === personId);
+      return p ? `${p.lastName} ${p.firstName}` : 'Personne inconnue';
+    }
+
+    function toast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      document.getElementById('toast-text').textContent = msg;
+      dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (type === 'success' ? 'bg-emerald-400' : type === 'error' ? 'bg-red-400' : 'bg-blue-400');
+      el.classList.remove('hidden');
+      clearTimeout(window.__kfToast);
+      window.__kfToast = setTimeout(() => el.classList.add('hidden'), 3600);
+    }
+
+    function openModal(title, html, maxW = 'max-w-2xl') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const dlg = document.getElementById('modal-dialog');
+      dlg.className = `bg-white rounded-xl shadow-2xl border border-kf-border w-full ${maxW} max-h-[90vh] flex flex-col overflow-hidden animate-fade`;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'En cours': 'bg-blue-50 text-blue-800 border-blue-200',
+        'En cours de traitement': 'bg-blue-50 text-blue-800 border-blue-200',
+        'Nouvelle': 'bg-indigo-50 text-indigo-800 border-indigo-200',
+        'Transmise à une enquête': 'bg-purple-50 text-purple-800 border-purple-200',
+        'Suspendue': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Impayée': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Majorée': 'bg-red-50 text-red-800 border-red-200',
+        'Clôturée': 'bg-slate-100 text-slate-700 border-slate-300',
+        'Terminée': 'bg-slate-100 text-slate-700 border-slate-300',
+        'Archivée': 'bg-slate-100 text-slate-600 border-slate-200',
+        'Payée': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Actif': 'bg-red-50 text-red-800 border-red-200',
+        'Personne retrouvée': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Annulé': 'bg-slate-100 text-slate-600 border-slate-300',
+        'Faible': 'bg-slate-100 text-slate-700 border-slate-200',
+        'Moyen': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Élevé': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Critique': 'bg-red-600 text-white border-red-700',
+        'Enregistrée': 'bg-slate-100 text-slate-700 border-slate-200',
+      };
+      const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${cls}">${esc(status)}</span>`;
+    }
+
+    function emptyState(title, desc, btnLabel = '', btnAction = '') {
+      return `
+        <div class="bg-white rounded-xl border border-kf-border p-10 text-center">
+          <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <h3 class="text-sm font-bold text-kf-dark">${esc(title)}</h3>
+          <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">${esc(desc)}</p>
+          ${btnLabel ? `<button onclick="${btnAction}" class="mt-4 px-4 py-2 rounded-lg bg-kf-blue hover:bg-kf-blueDark text-white text-xs font-semibold transition shadow-sm">${esc(btnLabel)}</button>` : ''}
+        </div>
+      `;
+    }
+
+    function toggleMobileMenu(show) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !show);
+      document.getElementById('mobile-overlay').classList.toggle('hidden', !show);
+    }
+
+    // =========================================================================
+    // 3. AUTHENTIFICATION (session serveur, mots de passe hachés côté serveur)
+    // =========================================================================
+    function enterApp(user, st) {
+      currentUser = user;
+      applyState(st);
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('user-initials').textContent = user.initials;
+      document.getElementById('user-display-name').textContent = user.name;
+      document.getElementById('user-role').textContent = `${user.role} • ${user.id}`;
+      renderSidebar();
+      navigate('dashboard');
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => { // tableau de bord actualisé automatiquement
+        if (!currentUser || currentSection !== 'dashboard' || !document.getElementById('modal-backdrop').classList.contains('hidden')) return;
+        if (await refreshState() && currentSection === 'dashboard') renderDashboard();
+      }, 30000);
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = document.getElementById('login-error');
+      try {
+        const r = await api('login', { id: document.getElementById('login-id').value, password: document.getElementById('login-pass').value });
+        document.getElementById('login-pass').value = '';
+        enterApp(r.user, r.state);
+        toast(`Bienvenue, ${r.user.name}.`, 'success');
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      }
+    });
+
+    async function logout() {
+      try { await api('logout'); } catch (e) {}
+      currentUser = null;
+      clearInterval(pollTimer);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-pass').value = '';
+    }
+
+    // Règlement volontaire d'une amende par l'habitant (avant la date limite, sans compte)
+    function openPublicFineModal() {
+      openModal('Régler une amende', `
+        <form onsubmit="submitPublicFine(event)" class="space-y-4">
+          <p class="text-xs text-slate-600">Le règlement est possible jusqu'à la date limite, au montant initial. Passé ce délai, l'amende est majorée et réglée par la police.</p>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Numéro d'amende *</label><input id="pf-number" required type="text" placeholder="AMD-2026-0001" class="w-full font-mono uppercase px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Numéro de carte KR Banque *</label><input id="pf-card" required type="text" placeholder="KR73 0000 0001" class="w-full font-mono px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button id="pf-btn" type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Payer via KR Banque</button>
+          </div>
+        </form>
+      `, 'max-w-md');
+    }
+    async function submitPublicFine(e) {
+      e.preventDefault();
+      const btn = document.getElementById('pf-btn');
+      btn.disabled = true; btn.textContent = 'Connexion à KR Banque...';
+      try {
+        const r = await api('fine_pay_public', { number: document.getElementById('pf-number').value, card: document.getElementById('pf-card').value });
+        if (r.ok) { closeModal(); toast(r.message, 'success'); } else { toast(r.message, 'error'); btn.disabled = false; btn.textContent = 'Payer via KR Banque'; }
+      } catch (ex) { toast(ex.message, 'error'); btn.disabled = false; btn.textContent = 'Payer via KR Banque'; }
+    }
+
+        // =========================================================================
+    // 4. NAVIGATION (10 RUBRIQUES)
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Tableau de bord', sub: 'Synthèse opérationnelle en temps réel', icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>' },
+      { id: 'records', label: 'Casier judiciaire', sub: 'Infractions et historique des modifications', icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+      { id: 'arrests', label: 'Arrestations & GAV', sub: 'Suivi des interpellations et gardes à vue', icon: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>' },
+      { id: 'investigations', label: 'Enquêtes', sub: 'Dossiers d\'enquête, pièces jointes et suivi', icon: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>' },
+      { id: 'fines', label: 'Amendes & contraventions', sub: 'Gestion des contraventions et règlement KR Banque', icon: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>' },
+      { id: 'complaints', label: 'Plaintes & signalements', sub: 'Enregistrement et transmission en enquête', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+      { id: 'persons', label: 'Personnes', sub: 'Fiches individuelles & Keyrville Identités', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+      { id: 'wanted', label: 'Personnes recherchées', sub: 'Avis de recherche actifs et archives', icon: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' },
+      { id: 'logs', label: 'Journal d\'activité', sub: 'Historique immuable des opérations sensibles', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>' },
+      { id: 'settings', label: 'Paramètres', sub: 'Connexions API Keyrville Identités & KR Banque', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
+    ];
+
+    function renderSidebar() {
+      document.getElementById('sidebar-nav').innerHTML = NAV_ITEMS.map(item => `
+        <button onclick="navigate('${item.id}')" id="nav-${item.id}" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition text-left ${currentSection === item.id ? 'bg-kf-blue text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">${item.icon}</svg>
+          <span class="truncate">${item.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function navigate(section) {
+      currentSection = section;
+      toggleMobileMenu(false);
+      renderSidebar();
+      const item = NAV_ITEMS.find(x => x.id === section);
+      document.getElementById('page-title').textContent = item.label;
+      document.getElementById('page-subtitle').textContent = item.sub;
+
+      const main = document.getElementById('main-content');
+      main.classList.remove('animate-fade');
+      void main.offsetWidth;
+      main.classList.add('animate-fade');
+
+      const renderers = {
+        dashboard: renderDashboard,
+        records: renderRecords,
+        arrests: renderArrests,
+        investigations: renderInvestigations,
+        fines: renderFines,
+        complaints: renderComplaints,
+        persons: renderPersons,
+        wanted: renderWanted,
+        logs: renderLogs,
+        settings: renderSettings
+      };
+      renderers[section]();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (section !== 'logs') refreshState().then(ok => {
+        const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+        if (ok && currentSection === section && !typing && document.getElementById('modal-backdrop').classList.contains('hidden')) renderers[section]();
+      });
+    }
+
+    // Horloge en direct
+    setInterval(() => {
+      const el = document.getElementById('header-clock');
+      if (el) el.textContent = new Date().toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    }, 1000);
+
+    // =========================================================================
+    // 5. TABLEAU DE BORD
+    // =========================================================================
+    function renderDashboard() {
+      const enqActive = db.investigations.filter(i => i.status === 'En cours' || i.status === 'Suspendue').length;
+      const arrActive = db.arrests.filter(a => a.status === 'En cours').length;
+      const finesDue = db.fines.filter(f => f.status === 'Impayée' || f.status === 'Majorée').length;
+      const wantedActive = db.wanted.filter(w => w.status === 'Actif').length;
+      const complaintsRecent = db.complaints.slice(0, 5);
+      const recordsRecent = db.records.slice(0, 5);
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div onclick="navigate('investigations')" class="cursor-pointer bg-white rounded-xl border border-kf-border p-4 hover:border-kf-blue transition shadow-sm">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Enquêtes actives / susp.</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-kf-dark mt-1">${enqActive}</div>
+          </div>
+          <div onclick="navigate('arrests')" class="cursor-pointer bg-white rounded-xl border border-kf-border p-4 hover:border-kf-blue transition shadow-sm">
+            <div class="text-[11px] font-bold uppercase text-blue-700">Gardes à vue en cours</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-kf-blue mt-1">${arrActive}</div>
+          </div>
+          <div onclick="navigate('fines')" class="cursor-pointer bg-white rounded-xl border border-kf-border p-4 hover:border-amber-400 transition shadow-sm">
+            <div class="text-[11px] font-bold uppercase text-amber-700">Amendes imp. / majorées</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">${finesDue}</div>
+          </div>
+          <div onclick="navigate('wanted')" class="cursor-pointer bg-white rounded-xl border border-kf-border p-4 hover:border-red-400 transition shadow-sm">
+            <div class="text-[11px] font-bold uppercase text-red-700">Personnes recherchées</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-red-600 mt-1">${wantedActive}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl border border-kf-border shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-kf-border flex items-center justify-between">
+              <h3 class="font-bold text-sm text-kf-dark">Plaintes récentes</h3>
+              <button onclick="navigate('complaints')" class="text-xs font-semibold text-kf-blue hover:underline">Tout voir</button>
+            </div>
+            <div class="p-4">
+              ${complaintsRecent.length ? `<div class="divide-y divide-slate-100">${complaintsRecent.map(c => `
+                <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-bold text-kf-dark truncate">${esc(c.number)} — ${esc(getPersonName(c.complainantId))}</div>
+                    <div class="text-slate-500 truncate">${esc(c.location)} • ${fmtDate(c.dateFiled)}</div>
+                  </div>
+                  ${statusBadge(c.status)}
+                </div>
+              `).join('')}</div>` : `<p class="text-xs text-slate-400 italic text-center py-6">Aucune plainte enregistrée.</p>`}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-kf-border shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-kf-border flex items-center justify-between">
+              <h3 class="font-bold text-sm text-kf-dark">Dernières modifications du casier judiciaire</h3>
+              <button onclick="navigate('records')" class="text-xs font-semibold text-kf-blue hover:underline">Tout voir</button>
+            </div>
+            <div class="p-4">
+              ${recordsRecent.length ? `<div class="divide-y divide-slate-100">${recordsRecent.map(r => `
+                <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-bold ${r.deleted ? 'line-through text-slate-400' : 'text-kf-dark'} truncate">${esc(r.title)}</div>
+                    <div class="text-slate-500 truncate">${esc(getPersonName(r.personId))} • ${fmtDate(r.dateRecorded)}</div>
+                  </div>
+                  ${r.deleted ? statusBadge('Annulé') : statusBadge('Enregistrée')}
+                </div>
+              `).join('')}</div>` : `<p class="text-xs text-slate-400 italic text-center py-6">Aucune infraction enregistrée.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. PERSONNES (FICHES INDIVIDUELLES + KEYRVILLE IDENTITÉS)
+    // =========================================================================
+    function renderPersons() {
+      const html = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <input id="search-persons" type="text" oninput="filterPersonsTable()" placeholder="Rechercher par nom, prénom ou N° d'identité..." class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none focus:border-kf-blue" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <button onclick="openNewPersonModal()" class="px-4 py-2.5 rounded-lg bg-kf-blue hover:bg-kf-blueDark text-white text-xs sm:text-sm font-semibold transition shadow-sm shrink-0">
+            + Ajouter / Identifier une personne
+          </button>
+        </div>
+        <div id="persons-list-container"></div>
+      `;
+      document.getElementById('main-content').innerHTML = html;
+      filterPersonsTable();
+    }
+
+    function filterPersonsTable() {
+      const q = (document.getElementById('search-persons')?.value || '').toLowerCase();
+      const box = document.getElementById('persons-list-container');
+      if (!db.persons.length) {
+        box.innerHTML = emptyState('Aucune personne enregistrée', 'Identifiez un habitant via son code personnel Keyrville Identités ou saisissez sa fiche manuellement.', '+ Ajouter une personne', 'openNewPersonModal()');
+        return;
+      }
+      const list = db.persons.filter(p => `${p.lastName} ${p.firstName} ${p.idNumber}`.toLowerCase().includes(q));
+      box.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${list.map(p => `
+            <div class="bg-white rounded-xl border border-kf-border p-4 shadow-sm hover:border-kf-blue transition flex flex-col gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-14 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                  ${p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover" />` : `<span class="font-bold text-slate-400 text-sm">${esc((p.firstName||'')[0]+(p.lastName||'')[0])}</span>`}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-bold text-kf-dark truncate">${esc(p.lastName)} ${esc(p.firstName)}</div>
+                  <div class="text-xs font-mono text-kf-blue truncate">${esc(p.idNumber || 'Sans N° ID')}</div>
+                  <div class="text-[11px] text-slate-500">Né(e) le ${fmtDate(p.dob)}</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span class="text-[11px] text-slate-500 font-mono truncate">${p.identityVerified ? '✔ ' : ''}${p.bankCard ? esc(p.bankCard) : 'Aucune carte KR'}</span>
+                <button onclick="openPersonProfile('${p.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-kf-blue hover:text-white text-kf-dark text-xs font-semibold transition">Ouvrir la fiche</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openNewPersonModal() {
+      openModal('Ajouter / Identifier une personne', `
+        <div class="space-y-4">
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
+            <label class="block text-xs font-bold uppercase text-blue-900">Code personnel Keyrville Identités</label>
+            <div class="flex gap-2">
+              <input id="mp-code" type="text" maxlength="10" placeholder="Ex: AB12CD34EF" oninput="verifiedCode=''" class="flex-1 uppercase font-mono text-sm px-3 py-2 rounded-lg border border-blue-300 bg-white outline-none" />
+              <button type="button" onclick="fetchFromKeyrvilleIdentites()" class="px-4 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold shrink-0 hover:bg-kf-blueDark">Récupérer</button>
+            </div>
+            <p class="text-[11px] text-blue-800">Interroge Keyrville Identités depuis le serveur (consultation journalisée). Une fiche identifiée par code est marquée « identité vérifiée » ; la saisie manuelle reste possible si le service est indisponible.</p>
+          </div>
+
+          <div id="mp-photo"></div>
+          <form onsubmit="savePerson(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nom *</label><input id="mp-last" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 uppercase text-sm read-only:bg-slate-100" /></div>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Prénom *</label><input id="mp-first" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Date de naissance *</label><input id="mp-dob" required type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+              <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">N° Identité</label><input id="mp-idnum" type="text" placeholder="KV-2026-..." class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm" /></div>
+            </div>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">N° Carte bancaire KR (pour amendes)</label><input id="mp-bank" type="text" placeholder="KR73 0000 0000" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm" /></div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold">Enregistrer la fiche</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+let verifiedCode = '';
+    async function fetchFromKeyrvilleIdentites() {
+      const code = document.getElementById('mp-code').value.trim().toUpperCase();
+      if (!code) return toast('Saisissez un code personnel.', 'error');
+      try {
+        const r = await api('person_lookup', { code });
+        const i = r.identity;
+        document.getElementById('mp-last').value = i.lastName || '';
+        document.getElementById('mp-first').value = i.firstName || '';
+        document.getElementById('mp-dob').value = i.dob || '';
+        document.getElementById('mp-idnum').value = i.idNumber || '';
+        ['mp-last', 'mp-first', 'mp-dob', 'mp-idnum'].forEach(id => { document.getElementById(id).readOnly = true; });
+        document.getElementById('mp-photo').innerHTML = i.photo ? `<div class="flex items-center gap-3 p-2 rounded-lg border border-slate-200"><img src="${i.photo}" class="w-12 h-14 rounded object-cover" /><span class="text-xs text-slate-600">Carte ${esc(i.idNumber)} — statut : <strong>${esc(i.status)}</strong></span></div>` : '';
+        verifiedCode = code;
+        toast(i.status === 'Valide' ? 'Identité récupérée depuis Keyrville Identités.' : `Identité récupérée — attention, carte « ${i.status} ».`, i.status === 'Valide' ? 'success' : 'info');
+      } catch (e) { handleErr(e); }
+    }
+
+async function savePerson(e) {
+      e.preventDefault();
+      const r = await act('person_save', {
+        code: verifiedCode,
+        lastName: document.getElementById('mp-last').value, firstName: document.getElementById('mp-first').value,
+        dob: document.getElementById('mp-dob').value, idNumber: document.getElementById('mp-idnum').value,
+        bankCard: document.getElementById('mp-bank').value
+      });
+      if (r) { verifiedCode = ''; closeModal(); renderPersons(); toast(r.message, 'success'); }
+    }
+
+function openPersonProfile(id) {
+      const p = db.persons.find(x => x.id === id);
+      if (!p) return;
+      api('person_view', { id }).catch(() => {}); // consultation d'un dossier sensible : tracée dans le journal
+      const pRecords = db.records.filter(r => r.personId === id);
+      const pArrests = db.arrests.filter(a => a.personId === id);
+      const pFines = db.fines.filter(f => f.personId === id);
+      const pWanted = db.wanted.filter(w => w.personId === id);
+      const pCompl = db.complaints.filter(c => c.complainantId === id || c.accusedId === id);
+      const pInv = db.investigations.filter(i => (i.personIds || []).includes(id));
+      const list = (rows, empty) => rows.length ? `<div class="divide-y divide-slate-100 text-xs">${rows.join('')}</div>` : `<p class="text-xs text-slate-400 italic">${empty}</p>`;
+      const row = (left, badge) => `<div class="py-1.5 flex items-center justify-between gap-2"><span class="min-w-0 truncate">${left}</span>${badge}</div>`;
+
+      openModal(`Fiche individuelle — ${p.lastName} ${p.firstName}`, `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row gap-4 p-4 rounded-xl bg-slate-50 border border-kf-border">
+            <div class="w-20 h-24 rounded-lg bg-slate-200 border border-slate-300 flex items-center justify-center shrink-0 overflow-hidden">
+              ${p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover" />` : `<span class="font-bold text-slate-500 text-xl">${esc((p.firstName||'')[0]+(p.lastName||'')[0])}</span>`}
+            </div>
+            <div class="grid grid-cols-2 gap-2 flex-1 text-xs">
+              <div><span class="text-slate-400 uppercase font-bold block">N° Identité</span><span class="font-mono font-bold text-kf-blue">${esc(p.idNumber||'—')}</span></div>
+              <div><span class="text-slate-400 uppercase font-bold block">Naissance</span>${fmtDate(p.dob)}</div>
+              <div><span class="text-slate-400 uppercase font-bold block">Identité</span>${p.identityVerified ? '<span class="text-emerald-700 font-bold">Vérifiée (Keyrville Identités)</span>' : '<span class="text-amber-700 font-bold">Saisie manuelle</span>'}</div>
+              <div class="col-span-2 sm:col-span-1"><span class="text-slate-400 uppercase font-bold block">Carte KR Banque</span>
+                <div class="flex gap-1.5"><input id="pp-card" value="${esc(p.bankCard||'')}" placeholder="KR73 0000 0000" class="flex-1 min-w-0 font-mono px-2 py-1 rounded border border-slate-300" /><button onclick="savePersonCard('${p.id}')" class="px-2 py-1 rounded bg-kf-blue text-white font-semibold">OK</button></div></div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 italic bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            Rappel : une personne faisant l'objet d'une plainte ou d'une enquête n'est pas automatiquement considérée comme coupable.
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+            <div class="p-2.5 rounded-lg border border-kf-border"><div class="font-bold text-lg text-kf-dark">${pRecords.filter(x=>!x.deleted).length}</div><div class="text-slate-500">Infractions</div></div>
+            <div class="p-2.5 rounded-lg border border-kf-border"><div class="font-bold text-lg text-kf-dark">${pArrests.length}</div><div class="text-slate-500">Arrestations</div></div>
+            <div class="p-2.5 rounded-lg border border-kf-border"><div class="font-bold text-lg text-kf-dark">${pFines.length}</div><div class="text-slate-500">Amendes</div></div>
+            <div class="p-2.5 rounded-lg border border-kf-border"><div class="font-bold text-lg ${pWanted.some(w=>w.status==='Actif')?'text-red-600':'text-kf-dark'}">${pWanted.filter(w=>w.status==='Actif').length}</div><div class="text-slate-500">Avis actifs</div></div>
+          </div>
+          <div><h4 class="text-xs font-bold uppercase text-slate-500 mb-1">Casier judiciaire</h4>${list(pRecords.map(r => row(`<span class="${r.deleted?'line-through text-slate-400':'font-semibold'}">${esc(r.title)}</span> • ${fmtDate(r.dateFacts)}`, r.deleted ? statusBadge('Annulé') : statusBadge('Enregistrée'))), 'Aucune infraction.')}</div>
+          <div><h4 class="text-xs font-bold uppercase text-slate-500 mb-1">Arrestations et gardes à vue</h4>${list(pArrests.map(a => row(`<span class="font-mono">${esc(a.number)}</span> ${esc(a.reason)}`, statusBadge(a.status))), 'Aucune arrestation.')}</div>
+          <div><h4 class="text-xs font-bold uppercase text-slate-500 mb-1">Enquêtes</h4>${list(pInv.map(i => row(`<span class="font-mono">${esc(i.number)}</span> ${esc(i.title)}`, statusBadge(i.status))), 'Aucune enquête.')}</div>
+          <div><h4 class="text-xs font-bold uppercase text-slate-500 mb-1">Plaintes</h4>${list(pCompl.map(c => row(`<span class="font-mono">${esc(c.number)}</span> ${c.complainantId === id ? 'plaignant' : 'mis en cause'}`, statusBadge(c.status))), 'Aucune plainte.')}</div>
+          <div><h4 class="text-xs font-bold uppercase text-slate-500 mb-1">Amendes</h4>${list(pFines.map(f => row(`<span class="font-mono">${esc(f.number)}</span> ${esc(f.reason)} • ${fmtMoney(f.currentAmount)}`, statusBadge(f.status))), 'Aucune amende.')}</div>
+          <div><h4 class="text-xs font-bold uppercase text-slate-500 mb-1">Avis de recherche</h4>${list(pWanted.map(w => row(esc(w.reason), statusBadge(w.status))), 'Aucun avis.')}</div>
+        </div>
+      `, 'max-w-3xl');
+    }
+
+    async function savePersonCard(id) {
+      const r = await act('person_update', { id, bankCard: document.getElementById('pp-card').value });
+      if (r) toast(r.message, 'success');
+    }
+
+    function personOptionsHtml(selectedId = '') {
+      return db.persons.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${esc(p.lastName)} ${esc(p.firstName)} (${esc(p.idNumber||'Sans N°')})</option>`).join('');
+    }
+
+    // =========================================================================
+    // 7. CASIER JUDICIAIRE
+    // =========================================================================
+    function renderRecords() {
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p class="text-xs text-slate-600">Toute suppression conserve une trace administrative avec compte responsable, date, heure et motif.</p>
+          <button onclick="openNewRecordModal()" class="px-4 py-2.5 rounded-lg bg-kf-blue hover:bg-kf-blueDark text-white text-xs sm:text-sm font-semibold shrink-0">+ Ajouter une infraction</button>
+        </div>
+        ${db.records.length ? `
+          <div class="bg-white rounded-xl border border-kf-border shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm min-w-[700px]">
+              <thead class="bg-slate-50 border-b border-kf-border text-[11px] uppercase text-slate-500">
+                <tr><th class="px-4 py-3">Personne</th><th class="px-4 py-3">Infraction</th><th class="px-4 py-3">Date des faits</th><th class="px-4 py-3">Auteur</th><th class="px-4 py-3">Statut</th><th class="px-4 py-3 text-right">Actions</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${db.records.map(r => `
+                  <tr class="${r.deleted ? 'bg-slate-50/70 opacity-75' : 'hover:bg-slate-50'}">
+                    <td class="px-4 py-3 font-semibold text-kf-dark">${esc(getPersonName(r.personId))}</td>
+                    <td class="px-4 py-3"><div class="font-bold ${r.deleted?'line-through text-slate-400':''}">${esc(r.title)}</div><div class="text-xs text-slate-500">${esc(r.description)}</div>${r.deleted ? `<div class="text-[11px] text-red-700 mt-1">Supprimée par ${esc(r.deletedBy)} le ${fmtDateTime(r.deletedAt)} — Motif : ${esc(r.deleteReason)}</div>` : ''}</td>
+                    <td class="px-4 py-3 font-mono text-xs">${fmtDate(r.dateFacts)}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${esc(r.author)}</td>
+                    <td class="px-4 py-3">${r.deleted ? statusBadge('Annulé') : statusBadge('Enregistrée')}</td>
+                    <td class="px-4 py-3 text-right">
+                      ${!r.deleted ? `<button onclick="openDeleteRecordModal('${r.id}')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">Supprimer</button>` : '—'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : emptyState('Aucune infraction au casier judiciaire', 'Le registre des casiers judiciaires est vide.', '+ Ajouter une infraction', 'openNewRecordModal()')}
+      `;
+    }
+
+    function openNewRecordModal() {
+      if (!db.persons.length) return toast('Veuillez d\'abord créer une fiche personne.', 'error');
+      openModal('Ajouter une infraction au casier judiciaire', `
+        <form onsubmit="saveRecord(event)" class="space-y-3">
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Personne *</label><select id="rec-person" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">${personOptionsHtml()}</select></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Intitulé de l'infraction *</label><input id="rec-title" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Description *</label><textarea id="rec-desc" required rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Date des faits *</label><input id="rec-date" required type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Motif & observations</label><input id="rec-obs" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold">Enregistrer</button>
+          </div>
+        </form>
+      `);
+    }
+
+async function saveRecord(e) {
+      e.preventDefault();
+      const r = await act('record_add', {
+        personId: document.getElementById('rec-person').value, title: document.getElementById('rec-title').value,
+        description: document.getElementById('rec-desc').value, dateFacts: document.getElementById('rec-date').value,
+        observations: document.getElementById('rec-obs').value
+      });
+      if (r) { closeModal(); renderRecords(); toast(r.message, 'success'); }
+    }
+
+    function openDeleteRecordModal(id) {
+      openModal('Suppression tracée d\'une infraction', `
+        <form onsubmit="confirmDeleteRecord(event, '${id}')" class="space-y-4">
+          <p class="text-xs text-slate-600">La suppression sera enregistrée de manière permanente avec votre identité, la date, l'heure et le motif obligatoire ci-dessous.</p>
+          <div><label class="block text-xs font-bold uppercase text-red-700 mb-1">Motif de suppression obligatoire *</label><textarea id="del-rec-reason" required rows="3" placeholder="Ex: Erreur de saisie, décision judiciaire..." class="w-full px-3 py-2 rounded-lg border border-red-300 text-sm"></textarea></div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Confirmer la suppression</button>
+          </div>
+        </form>
+      `);
+    }
+
+async function confirmDeleteRecord(e, id) {
+      e.preventDefault();
+      const r = await act('record_delete', { id, reason: document.getElementById('del-rec-reason').value });
+      if (r) { closeModal(); renderRecords(); toast(r.message, 'info'); }
+    }
+
+    // =========================================================================
+    // 8. ARRESTATIONS ET GARDES À VUE
+    // =========================================================================
+    function renderArrests() {
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p class="text-xs text-slate-500 italic">Une arrestation ou garde à vue ne constitue pas automatiquement une condamnation.</p>
+          <button onclick="openNewArrestModal()" class="px-4 py-2.5 rounded-lg bg-kf-blue hover:bg-kf-blueDark text-white text-xs sm:text-sm font-semibold shrink-0">+ Enregistrer une arrestation</button>
+        </div>
+        ${db.arrests.length ? `
+          <div class="grid grid-cols-1 gap-4">
+            ${db.arrests.map(a => `
+              <div class="bg-white rounded-xl border border-kf-border p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-xs font-bold text-kf-blue">${esc(a.number)}</span>
+                    ${statusBadge(a.status)}
+                    <span class="text-xs text-slate-500">${fmtDateTime(a.dateTime)}</span>
+                  </div>
+                  <div class="font-bold text-kf-dark text-sm">${esc(getPersonName(a.personId))} — ${esc(a.reason)}</div>
+                  <p class="text-xs text-slate-600">${esc(a.description)}${a.observations ? ` <em class="text-slate-500">— ${esc(a.observations)}</em>` : ''}</p>
+                  <div class="text-[11px] text-slate-500">Agent : ${esc(a.agent)} ${a.gavStart ? `• Début GAV : ${fmtDateTime(a.gavStart)}` : ''} ${a.gavEnd ? `• Fin GAV : ${fmtDateTime(a.gavEnd)}` : ''}</div>
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                  ${a.status === 'Enregistrée' ? `<button onclick="updateArrestStatus('${a.id}','start')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">Démarrer GAV</button>` : ''}
+                  ${a.status === 'En cours' ? `<button onclick="updateArrestStatus('${a.id}','end')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Terminer GAV</button>` : ''}
+                  ${a.status === 'Terminée' ? `<button onclick="updateArrestStatus('${a.id}','archive')" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-800 text-xs font-semibold">Archiver</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : emptyState('Aucune arrestation enregistrée', 'Aucun dossier d\'arrestation ou de garde à vue n\'est enregistré.', '+ Enregistrer une arrestation', 'openNewArrestModal()')}
+      `;
+    }
+
+    function openNewArrestModal() {
+      if (!db.persons.length) return toast('Veuillez d\'abord créer une fiche personne.', 'error');
+      openModal('Nouvelle arrestation / garde à vue', `
+        <form onsubmit="saveArrest(event)" class="space-y-3">
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Personne *</label><select id="arr-person" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">${personOptionsHtml()}</select></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Motif *</label><input id="arr-reason" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Description des faits *</label><textarea id="arr-desc" required rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Observations</label><input id="arr-obs" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold">Créer le dossier</button>
+          </div>
+        </form>
+      `);
+    }
+
+async function saveArrest(e) {
+      e.preventDefault();
+      const r = await act('arrest_add', {
+        personId: document.getElementById('arr-person').value, reason: document.getElementById('arr-reason').value,
+        description: document.getElementById('arr-desc').value, observations: document.getElementById('arr-obs').value
+      });
+      if (r) { closeModal(); renderArrests(); toast(r.message, 'success'); }
+    }
+
+async function updateArrestStatus(id, step) {
+      const r = await act('arrest_status', { id, step });
+      if (r) { renderArrests(); toast(r.message, 'info'); }
+    }
+
+    // =========================================================================
+    // 9. ENQUÊTES
+    // =========================================================================
+    function renderInvestigations() {
+      const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex justify-end">
+          <button onclick="openNewInvestigationModal()" class="px-4 py-2.5 rounded-lg bg-kf-blue hover:bg-kf-blueDark text-white text-xs sm:text-sm font-semibold">+ Ouvrir une enquête</button>
+        </div>
+        ${db.investigations.length ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${db.investigations.map(inv => `
+              <div class="bg-white rounded-xl border border-kf-border p-5 shadow-sm space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="font-mono text-xs font-bold text-kf-blue">${esc(inv.number)}</span>
+                    <h3 class="font-bold text-kf-dark">${esc(inv.title)}</h3>
+                  </div>
+                  ${statusBadge(inv.status)}
+                </div>
+                <p class="text-xs text-slate-600">${esc(inv.description)}</p>
+                <div class="text-[11px] text-slate-500">Ouverte le ${fmtDate(inv.openDate)} • Enquêteurs : ${esc(inv.investigators)}${(inv.personIds||[]).length ? ` • Personnes concernées : ${inv.personIds.map(id => esc(getPersonName(id))).join(', ')}` : ''}</div>
+                <div class="text-[11px] text-slate-600">${(inv.attachments||[]).length ? (inv.attachments||[]).map(f => `<a href="${API}?file=${f.id}" class="underline text-kf-blue mr-2">${esc(f.name)} (${fmtSize(f.size)})</a>`).join('') : 'Aucune pièce jointe.'}</div>
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                  <select onchange="changeInvestigationStatus('${inv.id}', this.value)" class="px-2.5 py-1 rounded border border-slate-300 text-xs font-semibold">
+                    <option ${inv.status==='En cours'?'selected':''}>En cours</option>
+                    <option ${inv.status==='Suspendue'?'selected':''}>Suspendue</option>
+                    <option ${inv.status==='Clôturée'?'selected':''}>Clôturée</option>
+                  </select>
+                  <label class="px-2.5 py-1 rounded border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50">+ Pièce jointe<input type="file" class="hidden" onchange="attachToInvestigation('${inv.id}', this)" /></label>
+                </div>
+                <details class="text-[11px] text-slate-500"><summary class="cursor-pointer font-semibold">Historique des modifications (${(inv.history||[]).length})</summary>
+                  <div class="mt-1 space-y-0.5">${(inv.history||[]).slice().reverse().map(h => `<div><span class="font-mono">${fmtDateTime(h.at)}</span> — ${esc(h.text)} <span class="text-slate-400">(${esc(h.by)})</span></div>`).join('')}</div>
+                </details>
+              </div>
+            `).join('')}
+          </div>
+        ` : emptyState('Aucune enquête ouverte', 'Ouvrez une enquête pour centraliser les faits et les pièces jointes.', '+ Ouvrir une enquête', 'openNewInvestigationModal()')}
+      `;
+    }
+
+    function openNewInvestigationModal(prefillTitle = '', prefillDesc = '', complaintId = '') {
+      openModal('Ouvrir une nouvelle enquête', `
+        <form onsubmit="saveInvestigation(event, '${complaintId}')" class="space-y-3">
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Titre / Motif *</label><input id="inv-title" required value="${esc(prefillTitle)}" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Description des faits *</label><textarea id="inv-desc" required rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">${esc(prefillDesc)}</textarea></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Enquêteurs affectés</label><input id="inv-agents" value="${esc(currentUser.name)}" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          ${db.persons.length ? `<div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Personnes concernées (Ctrl/Cmd pour plusieurs)</label><select id="inv-persons" multiple size="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">${personOptionsHtml()}</select></div>` : ''}
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Pièce jointe (photo, document, capture… 3 Mo max)</label><input id="inv-file" type="file" class="w-full text-xs text-slate-600" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold">Ouvrir le dossier</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveInvestigation(e, complaintId) {
+      e.preventDefault();
+      let file = null;
+      try { file = await readFileB64(document.getElementById('inv-file')?.files?.[0]); } catch (ex) { return toast(ex.message, 'error'); }
+      const sel = document.getElementById('inv-persons');
+      const r = await act('inv_add', {
+        title: document.getElementById('inv-title').value, description: document.getElementById('inv-desc').value,
+        investigators: document.getElementById('inv-agents').value, personIds: sel ? [...sel.selectedOptions].map(o => o.value) : [],
+        complaintId: complaintId || undefined, file
+      });
+      if (r) { closeModal(); navigate(currentSection === 'complaints' ? 'complaints' : 'investigations'); toast(r.message, 'success'); }
+    }
+
+    async function changeInvestigationStatus(id, status) {
+      const r = await act('inv_status', { id, status });
+      if (r) { renderInvestigations(); toast(r.message, 'info'); } else renderInvestigations();
+    }
+
+    async function attachToInvestigation(id, input) {
+      try {
+        const file = await readFileB64(input.files[0]);
+        const r = await act('inv_attach', { id, file });
+        if (r) { renderInvestigations(); toast(r.message, 'success'); }
+      } catch (ex) { toast(ex.message, 'error'); }
+    }
+
+    // =========================================================================
+    // 10. AMENDES ET CONTRAVENTIONS + MODULE OFFICIEL KR BANQUE
+    // =========================================================================
+    function renderFines() {
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p class="text-xs text-slate-600">Majoration automatique après expiration : <strong>+${db.settings.fineMarkupPercent}%</strong>. Règlement via Banque KR (traité par le serveur). L'habitant peut aussi payer lui-même avant la date limite depuis l'écran de connexion.</p>
+          <button onclick="openNewFineModal()" class="px-4 py-2.5 rounded-lg bg-kf-blue hover:bg-kf-blueDark text-white text-xs sm:text-sm font-semibold shrink-0">+ Créer une amende</button>
+        </div>
+        ${db.fines.length ? `
+          <div class="bg-white rounded-xl border border-kf-border shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm min-w-[740px]">
+              <thead class="bg-slate-50 border-b border-kf-border text-[11px] uppercase text-slate-500">
+                <tr><th class="px-4 py-3">N° Amende</th><th class="px-4 py-3">Personne</th><th class="px-4 py-3">Motif</th><th class="px-4 py-3">Montant dû</th><th class="px-4 py-3">Échéance</th><th class="px-4 py-3">Statut</th><th class="px-4 py-3 text-right">Action</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${db.fines.map(f => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-mono font-bold text-kf-blue text-xs">${esc(f.number)}</td>
+                    <td class="px-4 py-3 font-semibold">${esc(getPersonName(f.personId))}</td>
+                    <td class="px-4 py-3 text-xs">${esc(f.reason)}${f.description ? `<div class="text-slate-500">${esc(f.description)}</div>` : ''}</td>
+                    <td class="px-4 py-3 font-mono font-bold">${fmtMoney(f.currentAmount)}</td>
+                    <td class="px-4 py-3 font-mono text-xs">${fmtDate(f.dueDate)}</td>
+                    <td class="px-4 py-3">${statusBadge(f.status)}</td>
+                    <td class="px-4 py-3 text-right">
+                      ${f.status !== 'Payée'
+                        ? `<button onclick="openPayFineModal('${f.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Régler (KR Banque)</button>`
+                        : `<span class="text-[11px] text-slate-500 font-mono">${esc(f.paymentRef || 'Réglée')}</span>`}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : emptyState('Aucune amende enregistrée', 'Créez une contravention pour activer le suivi et le règlement via KR Banque.', '+ Créer une amende', 'openNewFineModal()')}
+      `;
+    }
+
+    function openNewFineModal() {
+      if (!db.persons.length) return toast('Veuillez d\'abord créer une fiche personne.', 'error');
+      const d = new Date(); d.setDate(d.getDate() + 14);
+      openModal('Créer une amende / contravention', `
+        <form onsubmit="saveFine(event)" class="space-y-3">
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Personne *</label><select id="fn-person" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">${personOptionsHtml()}</select></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Motif *</label><input id="fn-reason" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Description</label><textarea id="fn-desc" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Montant initial (KR) *</label><input id="fn-amount" required type="number" min="1" step="0.01" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Date limite de paiement *</label><input id="fn-due" required type="date" value="${d.toISOString().slice(0,10)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold">Émettre l'amende</button>
+          </div>
+        </form>
+      `);
+    }
+
+async function saveFine(e) {
+      e.preventDefault();
+      const r = await act('fine_add', {
+        personId: document.getElementById('fn-person').value, reason: document.getElementById('fn-reason').value,
+        description: document.getElementById('fn-desc').value, amount: Number(document.getElementById('fn-amount').value),
+        dueDate: document.getElementById('fn-due').value
+      });
+      if (r) { closeModal(); renderFines(); toast(r.message, 'success'); }
+    }
+
+function openPayFineModal(id) {
+      const f = db.fines.find(x => x.id === id);
+      const p = f && db.persons.find(x => x.id === f.personId);
+      if (!f || !p) return;
+      openModal(`Règlement KR Banque — ${f.number}`, `
+        <form onsubmit="executeFinePayment(event, '${f.id}')" class="space-y-4">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-kf-border text-sm">
+            <div class="font-bold text-kf-dark">${esc(p.lastName)} ${esc(p.firstName)}</div>
+            <div class="text-xs text-slate-600 mt-0.5">Montant à prélever : <strong class="text-kf-blue">${fmtMoney(f.currentAmount)}</strong> (${esc(f.status)})</div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Numéro de carte KR Banque *</label>
+            <input id="pay-card" required type="text" value="${esc(p.bankCard || '')}" placeholder="KR73 0000 0001" class="w-full font-mono px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-red-700 mb-1">Motif d'intervention obligatoire (paiement effectué par la police) *</label>
+            <textarea id="pay-reason" required minlength="3" rows="2" placeholder="Ex : saisie après expiration du délai, règlement demandé par l'habitant..." class="w-full px-3 py-2 rounded-lg border border-red-300 text-sm"></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button id="pay-submit-btn" type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Débiter via KR Banque</button>
+          </div>
+        </form>
+      `);
+    }
+
+async function executeFinePayment(e, id) {
+      e.preventDefault();
+      const btn = document.getElementById('pay-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Connexion à KR Banque...';
+      const r = await act('fine_pay', { id, card: document.getElementById('pay-card').value, reason: document.getElementById('pay-reason').value });
+      if (r && r.ok) { closeModal(); renderFines(); toast(r.message, 'success'); return; }
+      btn.disabled = false;
+      btn.textContent = 'Débiter via KR Banque';
+      if (r) { renderFines(); toast(r.message || "Paiement refusé. L'amende reste impayée.", 'error'); }
+    }
+
+    // =========================================================================
+    // 11. PLAINTES ET SIGNALEMENTS
+    // =========================================================================
+    function renderComplaints() {
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex justify-end">
+          <button onclick="openNewComplaintModal()" class="px-4 py-2.5 rounded-lg bg-kf-blue hover:bg-kf-blueDark text-white text-xs sm:text-sm font-semibold">+ Enregistrer une plainte</button>
+        </div>
+        ${db.complaints.length ? `
+          <div class="grid grid-cols-1 gap-4">
+            ${db.complaints.map(c => { const linked = db.investigations.find(i => i.id === c.investigationId); return `
+              <div class="bg-white rounded-xl border border-kf-border p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2"><span class="font-mono text-xs font-bold text-kf-blue">${esc(c.number)}</span>${statusBadge(c.status)}${linked ? `<span class="text-[11px] font-mono text-purple-700">→ ${esc(linked.number)}</span>` : ''}</div>
+                  <div class="font-bold text-kf-dark text-sm">Plaignant : ${esc(getPersonName(c.complainantId))}${c.accusedId ? ` • Mis en cause : ${esc(getPersonName(c.accusedId))}` : ''}</div>
+                  <p class="text-xs text-slate-600">${esc(c.description)}</p>
+                  <div class="text-[11px] text-slate-500">Lieu : ${esc(c.location)} • Faits du ${fmtDate(c.dateFacts)} • Déposée le ${fmtDate(c.dateFiled)} • Agent : ${esc(c.agent)}</div>
+                  ${(c.attachments||[]).length ? `<div class="text-[11px]">${c.attachments.map(f => `<a href="${API}?file=${f.id}" class="underline text-kf-blue mr-2">${esc(f.name)}</a>`).join('')}</div>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                  <select onchange="changeComplaintStatus('${c.id}', this.value)" class="px-2.5 py-1 rounded border border-slate-300 text-xs font-semibold">
+                    ${['Nouvelle','En cours de traitement','Transmise à une enquête','Clôturée'].map(st => `<option ${c.status===st?'selected':''} ${st==='Transmise à une enquête'?'disabled':''}>${st}</option>`).join('')}
+                  </select>
+                  ${!linked ? `<button onclick="openNewInvestigationModal('Suite plainte ${esc(c.number)}', ${esc(JSON.stringify(c.description)).replace(/&quot;/g,'&quot;')}, '${c.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-kf-blue hover:text-white text-kf-dark text-xs font-semibold transition">Ouvrir une enquête</button>
+                  ${db.investigations.length ? `<select onchange="if(this.value) linkComplaint('${c.id}', this.value)" class="px-2.5 py-1 rounded border border-slate-300 text-xs"><option value="">Associer à une enquête…</option>${db.investigations.map(i => `<option value="${i.id}">${esc(i.number)} — ${esc(i.title)}</option>`).join('')}</select>` : ''}` : ''}
+                </div>
+              </div>`; }).join('')}
+          </div>
+        ` : emptyState('Aucune plainte enregistrée', 'Enregistrez une plainte ou un signalement pour assurer son suivi.', '+ Enregistrer une plainte', 'openNewComplaintModal()')}
+      `;
+    }
+
+    function openNewComplaintModal() {
+      if (!db.persons.length) return toast('Veuillez d\'abord créer une fiche personne.', 'error');
+      openModal('Enregistrer une plainte', `
+        <form onsubmit="saveComplaint(event)" class="space-y-3">
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Plaignant *</label><select id="cpl-person" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">${personOptionsHtml()}</select></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Personne mise en cause (si connue)</label><select id="cpl-accused" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option value="">Inconnue</option>${personOptionsHtml()}</select></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Lieu des faits *</label><input id="cpl-loc" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Date des faits *</label><input id="cpl-date" required type="date" value="${new Date().toISOString().slice(0,10)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+          </div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Description *</label><textarea id="cpl-desc" required rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Pièce jointe (optionnelle, 3 Mo max)</label><input id="cpl-file" type="file" class="w-full text-xs text-slate-600" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold">Enregistrer</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveComplaint(e) {
+      e.preventDefault();
+      let file = null;
+      try { file = await readFileB64(document.getElementById('cpl-file').files[0]); } catch (ex) { return toast(ex.message, 'error'); }
+      const r = await act('complaint_add', {
+        complainantId: document.getElementById('cpl-person').value, accusedId: document.getElementById('cpl-accused').value,
+        location: document.getElementById('cpl-loc').value, dateFacts: document.getElementById('cpl-date').value,
+        description: document.getElementById('cpl-desc').value, file
+      });
+      if (r) { closeModal(); renderComplaints(); toast(r.message, 'success'); }
+    }
+
+    async function changeComplaintStatus(id, status) {
+      const r = await act('complaint_status', { id, status });
+      renderComplaints();
+      if (r) toast(r.message, 'info');
+    }
+
+    async function linkComplaint(id, investigationId) {
+      const r = await act('complaint_link', { id, investigationId });
+      renderComplaints();
+      if (r) toast(r.message, 'success');
+    }
+
+    // =========================================================================
+    // 12. PERSONNES RECHERCHÉES
+    // =========================================================================
+    function renderWanted() {
+      document.getElementById('main-content').innerHTML = `
+        <div class="flex justify-end">
+          <button onclick="openNewWantedModal()" class="px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold">+ Publier un avis de recherche</button>
+        </div>
+        ${db.wanted.length ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${db.wanted.map(w => `
+              <div class="bg-white rounded-xl border ${w.status==='Actif'?'border-red-300':'border-kf-border'} p-5 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">${statusBadge(w.priority)} ${statusBadge(w.status)}</div>
+                  <span class="text-[11px] text-slate-500">${w.isPublic ? 'Publication publique' : 'Interne uniquement'}</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  ${(() => { const per = db.persons.find(x => x.id === w.personId); return per && per.photo ? `<img src="${per.photo}" class="w-12 h-14 rounded object-cover border border-slate-200" />` : ''; })()}
+                  <div><div class="font-bold text-kf-dark text-base">${esc(getPersonName(w.personId))}</div><div class="text-[11px] text-slate-500">${w.caseRef ? `Dossier : <span class="font-mono">${esc(w.caseRef)}</span> • ` : ''}Publié le ${fmtDate(w.datePublished)}</div></div>
+                </div>
+                <p class="text-xs text-slate-600">${esc(w.reason)}</p>
+                <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                  <select onchange="updateWantedStatus('${w.id}', this.value)" class="px-2.5 py-1 rounded border border-slate-300 text-xs font-semibold">
+                    <option ${w.status==='Actif'?'selected':''}>Actif</option>
+                    <option ${w.status==='Personne retrouvée'?'selected':''}>Personne retrouvée</option>
+                    <option ${w.status==='Annulé'?'selected':''}>Annulé</option>
+                  </select>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : emptyState('Aucun avis de recherche', 'Aucune personne n\'est actuellement recherchée.', '+ Publier un avis', 'openNewWantedModal()')}
+      `;
+    }
+
+    function openNewWantedModal() {
+      if (!db.persons.length) return toast('Veuillez d\'abord créer une fiche personne.', 'error');
+      openModal('Publier un avis de recherche', `
+        <form onsubmit="saveWanted(event)" class="space-y-3">
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Personne *</label><select id="w-person" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">${personOptionsHtml()}</select></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Motif de recherche *</label><textarea id="w-reason" required rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Niveau de priorité</label><select id="w-prio" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"><option>Faible</option><option>Moyen</option><option selected>Élevé</option><option>Critique</option></select></div>
+          <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">N° de dossier associé (enquête, plainte…)</label><input id="w-case" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono" /></div>
+          <label class="flex items-center gap-2 text-xs text-slate-700"><input id="w-pub" type="checkbox" class="w-4 h-4 accent-kf-blue" /> Autoriser la publication publique</label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-kf-border text-xs font-semibold">Annuler</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-red-600 text-white text-xs font-semibold">Publier</button>
+          </div>
+        </form>
+      `);
+    }
+
+async function saveWanted(e) {
+      e.preventDefault();
+      const r = await act('wanted_add', {
+        personId: document.getElementById('w-person').value, reason: document.getElementById('w-reason').value,
+        priority: document.getElementById('w-prio').value, isPublic: document.getElementById('w-pub').checked,
+        caseRef: document.getElementById('w-case').value
+      });
+      if (r) { closeModal(); renderWanted(); toast(r.message, 'success'); }
+    }
+
+async function updateWantedStatus(id, status) {
+      const r = await act('wanted_status', { id, status });
+      renderWanted();
+      if (r) toast(r.message, 'info');
+    }
+
+    // =========================================================================
+    // 13. JOURNAL D'ACTIVITÉ IMMUABLE
+    // =========================================================================
+async function renderLogs() {
+      document.getElementById('main-content').innerHTML = `<div class="bg-white rounded-xl border border-kf-border p-6 text-xs text-slate-500">Chargement du journal…</div>`;
+      let logs;
+      try { logs = (await request('GET', 'action=logs')).logs; } catch (e) { return handleErr(e); }
+      if (currentSection !== 'logs') return;
+      document.getElementById('main-content').innerHTML = `
+        <div class="bg-white rounded-xl border border-kf-border p-4 text-xs text-slate-600">
+          Le journal d'activité est <strong>immuable</strong> : écrit uniquement par le serveur, aucune entrée ne peut être modifiée ou supprimée depuis l'interface. Affichage des ${logs.length} dernières entrées.
+        </div>
+        <div class="bg-white rounded-xl border border-kf-border shadow-sm overflow-x-auto">
+          <table class="w-full text-left text-xs min-w-[700px]">
+            <thead class="bg-slate-50 border-b border-kf-border text-[11px] uppercase text-slate-500">
+              <tr><th class="px-4 py-3">Date & heure</th><th class="px-4 py-3">Compte responsable</th><th class="px-4 py-3">Action</th><th class="px-4 py-3">Élément concerné</th><th class="px-4 py-3">Résultat</th><th class="px-4 py-3">Motif</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${logs.map(l => `
+                <tr>
+                  <td class="px-4 py-2.5 font-mono text-slate-500 whitespace-nowrap">${fmtDateTime(new Date(l.t).toISOString())}</td>
+                  <td class="px-4 py-2.5 font-semibold text-kf-dark">${esc(l.actor)}</td>
+                  <td class="px-4 py-2.5 font-bold text-kf-blue">${esc(l.action)}</td>
+                  <td class="px-4 py-2.5">${esc(l.target)}</td>
+                  <td class="px-4 py-2.5">${esc(l.result)}</td>
+                  <td class="px-4 py-2.5 text-slate-500">${esc(l.reason)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 14. PARAMÈTRES & CONNEXIONS API
+    // =========================================================================
+    function renderSettings() {
+      document.getElementById('main-content').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <form onsubmit="saveSettings(event)" class="bg-white rounded-xl border border-kf-border p-5 sm:p-6 shadow-sm space-y-4">
+            <h3 class="font-bold text-kf-dark">A. Keyrville Identités & Règles</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">La connexion à Keyrville Identités est établie par le serveur (accès interne « Keyrflics », sans clé dans le navigateur). La mairie peut la révoquer dans Keyrville Identités &gt; Connexion API. Chaque consultation y est journalisée.</p>
+            <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Majoration des amendes expirées (%)</label><input id="set-markup" type="number" min="0" max="500" step="0.5" value="${db.settings.fineMarkupPercent}" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-300" /></div>
+            <p class="text-[11px] text-slate-500">S'applique aux amendes qui expireront après l'enregistrement ; celles déjà majorées conservent leur montant.</p>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold">Enregistrer les paramètres</button>
+          </form>
+
+          <div class="space-y-6">
+            <div class="bg-white rounded-xl border border-kf-border p-5 sm:p-6 shadow-sm space-y-2">
+              <h3 class="font-bold text-kf-dark">B. KR Banque</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Les amendes sont réglées par le serveur avec le moteur officiel de Banque KR (montant négatif, une seule transaction par amende, référence conservée). Aucune consultation de solde ni virement libre n'est possible depuis Keyrflics.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-kf-border p-5 sm:p-6 shadow-sm space-y-3">
+              <h3 class="font-bold text-kf-dark">C. Sauvegarde</h3>
+              <p class="text-xs text-slate-600">Exportez l'intégralité des dossiers et du journal au format JSON (l'export est tracé).</p>
+              <button onclick="exportDB()" class="px-4 py-2 rounded-lg bg-kf-dark hover:bg-slate-800 text-white text-xs font-semibold">Exporter en JSON</button>
+            </div>
+
+            <form onsubmit="changePassword(event)" class="bg-white rounded-xl border border-kf-border p-5 sm:p-6 shadow-sm space-y-3">
+              <h3 class="font-bold text-kf-dark">D. Mon mot de passe</h3>
+              <input id="pw-old" required type="password" placeholder="Mot de passe actuel" autocomplete="current-password" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-300" />
+              <input id="pw-new" required minlength="8" type="password" placeholder="Nouveau mot de passe (8 caractères min.)" autocomplete="new-password" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-300" />
+              <button type="submit" class="px-4 py-2 rounded-lg bg-kf-blue text-white text-xs font-semibold">Changer le mot de passe</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    async function saveSettings(e) {
+      e.preventDefault();
+      const r = await act('settings_save', { fineMarkupPercent: Number(document.getElementById('set-markup').value) });
+      if (r) { renderSettings(); toast(r.message, 'success'); }
+    }
+
+    async function changePassword(e) {
+      e.preventDefault();
+      const r = await act('password', { old: document.getElementById('pw-old').value, next: document.getElementById('pw-new').value });
+      if (r) { e.target.reset(); toast(r.message, 'success'); }
+    }
+
+    function exportDB() {
+      window.location.href = API + '?action=export';
+      toast('Sauvegarde JSON en cours de téléchargement.', 'success');
+    }
+
+    // Initialisation : reprise de la session si elle est encore valide
+    request('GET', 'action=me').then(async r => {
+      if (!r.user) return;
+      try { enterApp(r.user, await request('GET', 'action=state')); } catch (e) {}
+    }).catch(() => {});
+  </script>
+</body>
+</html>
