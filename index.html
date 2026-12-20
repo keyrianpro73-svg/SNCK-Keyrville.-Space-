@@ -130,7 +130,7 @@
                     <button onclick="switchTab('sites')" id="nav-sites" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-all">
                         <i data-lucide="layout-grid" class="w-5 h-5"></i>
                         <span>Liens des sites</span>
-                        <span class="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">6</span>
+                        <span class="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">9</span>
                     </button>
 
                     <button onclick="switchTab('connexion')" id="nav-connexion" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-all">
@@ -204,7 +204,7 @@
                             <div class="pt-2 flex flex-wrap gap-3">
                                 <button onclick="switchTab('sites')" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition-all flex items-center gap-2 shadow-lg shadow-cyan-500/20">
                                     <i data-lucide="compass" class="w-4 h-4"></i>
-                                    <span>Explorer les 6 plateformes</span>
+                                    <span>Explorer les 9 plateformes</span>
                                 </button>
                                 <button onclick="switchTab('connexion')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-sm border border-white/15 transition-all flex items-center gap-2">
                                     <i data-lucide="key-round" class="w-4 h-4 text-cyan-300"></i>
@@ -248,9 +248,9 @@
 
                     <!-- Filtre rapide -->
                     <div class="flex flex-wrap gap-2">
-                        <button onclick="filterSitesCategory('all')" id="filter-all" class="site-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 text-white shadow-sm transition-all">Tous (6)</button>
+                        <button onclick="filterSitesCategory('all')" id="filter-all" class="site-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 text-white shadow-sm transition-all">Tous (9)</button>
                         <button onclick="filterSitesCategory('SNCK')" id="filter-SNCK" class="site-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">SNCK (2)</button>
-                        <button onclick="filterSitesCategory('Keyrville')" id="filter-Keyrville" class="site-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">Keyrville (4)</button>
+                        <button onclick="filterSitesCategory('Keyrville')" id="filter-Keyrville" class="site-cat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">Keyrville (7)</button>
                     </div>
                 </div>
 
@@ -820,7 +820,7 @@
                                 <label class="block text-sm font-medium mb-1.5" for="contact-subject">Service concerné</label>
                                 <select id="contact-subject" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 text-sm">
                                     <option value="SNCK - Sirius / Connect">SNCK (Sirius / Connect)</option>
-                                    <option value="Keyrville - Services">Keyrville (Keyrvillimo, Keyrposte, KVMess@gerie, Banque KR)</option>
+                                    <option value="Keyrville - Services">Keyrville (Keyrvillimo, Keyrposte, KVMess@gerie, Banque KR, Keyrshop, Keyrville Identités, Keyrflics)</option>
                                     <option value="Synchronisation / Compte">Problème de compte ou code de synchronisation</option>
                                     <option value="Autre">Autre demande</option>
                                 </select>
@@ -918,6 +918,39 @@
                 <iframe id="f-kvmess" title="KVMess@gerie" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
             </section>
 
+            <section id="section-keyrshop" class="tab-section app-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">Keyrshop</h2>
+                </div>
+                <iframe id="f-keyrshop" title="Keyrshop" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
+            <section id="section-keyrflics" class="tab-section app-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">Keyrflics</h2>
+                </div>
+                <iframe id="f-keyrflics" title="Keyrflics" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
+            <section id="section-identites" class="tab-section app-section hidden fade-in space-y-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('sites')" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all flex items-center gap-1.5">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Liens des sites</span>
+                    </button>
+                    <h2 class="text-lg font-bold">Keyrville Identités</h2>
+                </div>
+                <iframe id="f-identites" title="Keyrville Identités" class="hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white" style="height:calc(100dvh - 9rem)"></iframe>
+            </section>
+
         </main>
     </div>
 
@@ -969,10 +1002,10 @@
         const AUTH_NOTICE_TEXT = "La saisie du code de synchronisation est ouverte à tous, mais la gestion des comptes, la création de code sync, les annonces et la description nécessitent un compte connecté.";
 
         // Routage par hash (mêmes adresses que l'ancien portail)
-        const TAB_TO_HASH = { accueil: 'presentation', sites: 'liens', connexion: 'compte', parametres: 'parametres', contact: 'contact', sirius: 'sirius', connect: 'connect', banque: 'banque', keyrvilimo: 'keyrvilimo', keyrposte: 'keyrposte', kvmess: 'kvmess' };
-        const HASH_TO_TAB = { presentation: 'accueil', annonces: 'accueil', liens: 'sites', compte: 'connexion', parametres: 'parametres', contact: 'contact', sirius: 'sirius', connect: 'connect', banque: 'banque', keyrvilimo: 'keyrvilimo', keyrposte: 'keyrposte', kvmess: 'kvmess' };
-        const APP_TABS = ['sirius', 'connect', 'banque', 'keyrvilimo', 'keyrposte', 'kvmess'];
-        const APP_SRC = { sirius: '/app/sirius', connect: '/app/connect', banque: '/app/banque', keyrvilimo: '/app/keyrvilimo', keyrposte: '/apps/keyrposte.html', kvmess: '/app/kvmess' };
+        const TAB_TO_HASH = { accueil: 'presentation', sites: 'liens', connexion: 'compte', parametres: 'parametres', contact: 'contact', sirius: 'sirius', connect: 'connect', banque: 'banque', keyrvilimo: 'keyrvilimo', keyrposte: 'keyrposte', kvmess: 'kvmess', keyrshop: 'keyrshop', keyrflics: 'keyrflics', identites: 'identites'};
+        const HASH_TO_TAB = { presentation: 'accueil', annonces: 'accueil', liens: 'sites', compte: 'connexion', parametres: 'parametres', contact: 'contact', sirius: 'sirius', connect: 'connect', banque: 'banque', keyrvilimo: 'keyrvilimo', keyrposte: 'keyrposte', kvmess: 'kvmess', keyrshop: 'keyrshop', keyrflics: 'keyrflics', identites: 'identites'};
+        const APP_TABS = ['sirius', 'connect', 'banque', 'keyrvilimo', 'keyrposte', 'kvmess', 'keyrshop', 'keyrflics', 'identites'];
+        const APP_SRC = { sirius: '/app/sirius', connect: '/app/connect', banque: '/app/banque', keyrvilimo: '/app/keyrvilimo', keyrposte: '/apps/keyrposte.html', kvmess: '/app/kvmess', keyrshop: '/app/keyrshop', keyrflics: '/app/keyrflics', identites: '/app/identites' };
         const DEFAULT_CONTACTS = { snck: 'snck.ferroviaire@outlook.com', keyrville: 'keyrville.help@outlook.com' };
 
         // view = onglet qui charge /app/<view> dans une iframe ; null = pas encore disponible
@@ -982,6 +1015,9 @@
             { id: 'keyrvillimo', category: 'Keyrville', title: 'Keyrvillimo', desc: 'Achète/Loue un emplacement', view: 'keyrvilimo', icon: 'home', badgeBg: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', requiresAuth: false },
             { id: 'keyrposte', category: 'Keyrville', title: 'Keyrposte', desc: 'Suit tes colis', view: 'keyrposte', icon: 'package', badgeBg: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400', requiresAuth: false },
             { id: 'kvmessagerie', category: 'Keyrville', title: 'KVMess@gerie', desc: 'Envoie des messages à tes amis', view: 'kvmess', icon: 'mail', badgeBg: 'bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400', requiresAuth: false },
+            { id: 'keyrshop', category: 'Keyrville', title: 'Keyrshop', desc: 'Commande en ligne, retrait en magasin ou livraison', view: 'keyrshop', icon: 'shopping-bag', badgeBg: 'bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400', requiresAuth: false },
+            { id: 'identites', category: 'Keyrville', title: 'Keyrville Identités', desc: 'Ta carte d\'identité officielle, physique et numérique', view: 'identites', icon: 'id-card', badgeBg: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400', requiresAuth: false },
+            { id: 'keyrflics', category: 'Keyrville', title: 'Keyrflics', desc: 'Police et justice de Keyrville (accès réservé)', view: 'keyrflics', icon: 'shield-check', badgeBg: 'bg-slate-100 dark:bg-slate-500/10 text-slate-700 dark:text-slate-300', requiresAuth: false },
             { id: 'banquekr', category: 'Keyrville', title: 'Banque KR', desc: 'Gère tes finances', view: 'banque', icon: 'landmark', badgeBg: 'bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400', requiresAuth: false }
         ];
 
@@ -1118,7 +1154,7 @@
             if (t === 'connect' || t === 'keyrposte') loadFrame('f-' + t, APP_SRC[t]);
         }
         window.addEventListener('message', (ev) => {
-            const frames = ['f-sirius', 'f-banque', 'f-connect', 'f-keyrvilimo', 'f-keyrposte', 'f-kvmess'].map(i => $(i).contentWindow);
+            const frames = ['f-sirius', 'f-banque', 'f-connect', 'f-keyrvilimo', 'f-keyrposte', 'f-kvmess', 'f-keyrshop', 'f-keyrflics', 'f-identites'].map(i => $(i).contentWindow);
             if (!ev.data || frames.indexOf(ev.source) === -1) return;
             if (ev.data.type === 'hub-login') switchTab('connexion');
             else if (ev.data.type === 'hub-open-sync') { appState.activeSettingsSubtab = 'saisie-sync'; switchTab('parametres'); switchSettingsSubtab('saisie-sync'); }
