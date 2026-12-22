@@ -283,7 +283,9 @@ const BanqueKR = {
         // ==========================================
         // ÉTAT GLOBAL (VIERGE AU DÉMARRAGE : aucun billet / carte fictif)
         // ==========================================
-        const SPECIAL_FORM_URL = ''; // ← Collez ici l'URL d'intégration Google Forms (…/viewform?embedded=true)
+        const SPECIAL_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSeDoalesGBmJX3rLLM54PAT8reyaWDryY1ENzDBNNKVLltopQ/viewform?embedded=true';
+        // Compte qui encaisse les billets.
+        const COMPTE_ENCAISSEMENT = { numeroCarte: 'KR73 9216 4228', nomComplet: 'SNCK Connect' };
         const SPECIAL_EMAIL = 'snck.ferroviaire@outlook.com';
         const discountOptions = ['Aucune carte', 'Carte Avantage', 'Carte Jeune', 'Carte Senior'];
         const datesList = (() => {
@@ -317,6 +319,7 @@ const BanqueKR = {
             discountCard: discountOptions[0],
             activeFilter: 'all',
             boardStation: '',
+            boardLine: '',
             boardDirection: 'departure',
             selectedTrain: null,
             selectedClass: '2nde',
@@ -393,22 +396,284 @@ const BanqueKR = {
         // ==========================================
         // RÉCUPÉRATION UNIFIÉE DES TRAINS (HORAIRES EN GARE -> RECHERCHE)
         // ==========================================
-        function getTrainResults() {
-            return STATION_TIMETABLE.filter(
-                t => t.origin.toLowerCase() === state.origin.toLowerCase() &&
-                     t.destination.toLowerCase() === state.destination.toLowerCase()
-            ).map(train => ({ ...train, price2nd: PRIX_UNIQUE, price1st: PRIX_UNIQUE }));
+        // ==========================================
+        // RÉSEAU : LIGNES & GARES (depuis /api/db, indépendant des sillons)
+        // ==========================================
+        const API_DB_URL = 'https://snckkeyrville-space.netlify.app/api/db?id=5f2107f8-8672-454a-98cf-27112c7a53fd';
+        // Liste de secours (copie du réseau au 22/12/2026), utilisée tant que /api/db ne répond pas
+        const ligneSecours = (nom, gares) => ({ nom, gares: gares.map(n => ({ nom: n })) });
+        const RESEAU_SECOURS = {
+            alias: { 'ZC': 'Centre Ferroviaire de Keyrville', '*Dépot': 'K-04' },
+            lignes: [
+                ligneSecours('Ligne Fontaine - Ville', ['Fontaine', 'Mairie', 'Technicentre', 'Hôpital', '*Dépot', 'Ville']),
+                ligneSecours('Ligne Hôpital - Pavillon Noir', ['Hôpital', 'Ville', 'Zoo', 'ZC', 'Pavillon Noir']),
+                ligneSecours('Ligne Ville - Despew - Morticialy', ['Ville', 'Despew', 'Morticialy']),
+                ligneSecours('Morticialy • Charvenay', ['Morticialy', 'Les Roncières', 'Charvenay'])
+            ]
+        };
+        let RESEAU = safeRead('skc_reseau', RESEAU_SECOURS);
+        let reseauErreur = '';
+
+        const nomGare = v => (RESEAU.alias && RESEAU.alias[v]) || String(v || '');
+
+        // Lignes ouvertes, sans les gares supprimées ni les points techniques « * » sans nom public
+        function lignesReseau() {
+            return (RESEAU.lignes || [])
+                .filter(l => !/supprim/i.test(l.nom || ''))
+                .map(l => ({
+                    nom: l.nom || 'Ligne',
+                    gares: (l.gares || []).map(g => nomGare(g.nom)).filter(n => n && !n.startsWith('*') && !/supprim/i.test(n))
+                }))
+                .filter(l => l.gares.length);
         }
 
-        function bookTrainById(trainId) {
-            const found = STATION_TIMETABLE.find(t => t.id === trainId);
-            if (!found) return;
-            const discountMultiplier = state.discountCard.includes('Avantage') ? 0.7 : 1;
-            state.selectedTrain = {
-                ...found,
-                price2nd: PRIX_UNIQUE,
-                price1st: PRIX_UNIQUE
+        // Cherche l'objet { lignes, alias } quelle que soit son enveloppe dans la réponse
+        function trouverReseau(d, profondeur = 0) {
+            if (!d || typeof d !== 'object' || profondeur > 3) return null;
+            if (Array.isArray(d.lignes) && d.lignes.some(l => l && Array.isArray(l.gares))) return d;
+            for (const v of Object.values(d)) {
+                const r = trouverReseau(v, profondeur + 1);
+                if (r) return r;
+            }
+            return null;
+        }
+
+        async function lireReseau(url) {
+            const r = await fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+            if (!r.ok) throw new Error('erreur HTTP ' + r.status);
+            const reseau = trouverReseau(await r.json());
+            if (!reseau) throw new Error('aucune ligne dans la réponse');
+            return { lignes: reseau.lignes, alias: reseau.alias || {} };
+        }
+
+        async function chargerReseau() {
+            const avant = JSON.stringify(RESEAU) + reseauErreur;
+            // D'abord le même site que la page (comme /api/sillons), puis l'adresse complète
+            const urls = [API_DB_URL.replace(/^https:\/\/[^/]+/, ''), API_DB_URL];
+            const raisons = [];
+            for (const url of urls) {
+                try {
+                    RESEAU = await lireReseau(url);
+                    reseauErreur = '';
+                    try { localStorage.setItem('skc_reseau', JSON.stringify(RESEAU)); } catch (e) {}
+                    break;
+                } catch (e) {
+                    raisons.push((url.startsWith('/') ? 'même site : ' : 'adresse complète : ') + e.message);
+                    reseauErreur = raisons.join(' ; ');
+                }
+            }
+            if (JSON.stringify(RESEAU) + reseauErreur === avant) return;
+            const sheetOpen = !document.getElementById('bottom-sheet').classList.contains('hidden');
+            if (!sheetOpen && state.activeTab !== 'account' && !(state.activeTab === 'search' && state.searchStep === 'special')) renderApp();
+        }
+
+        const normGare = v => nomGare(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+        const memeGare = (a, b) => normGare(a) === normGare(b);
+
+        // Arrêts réellement desservis par un train (les arrêts supprimés sont ignorés)
+        function arretsDe(train) {
+            return (train.arrets || []).filter(a => !a.supprime && a.gare && a.gare !== '—');
+        }
+
+        // Portion « from → to » d'un train (null si le train ne fait pas ce trajet dans ce sens)
+        function makeTrip(train, from, to) {
+            const arrets = arretsDe(train);
+            const i = arrets.findIndex(a => memeGare(a.gare, from));
+            if (i < 0) return null;
+            const j = arrets.findIndex((a, k) => k > i && memeGare(a.gare, to));
+            if (j < 0) return null;
+            const a = arrets[i], b = arrets[j];
+            const depTime = a.dep || a.arr || '--:--';
+            const arrTime = b.arr || b.dep || '--:--';
+            const inter = j - i - 1;
+            return {
+                ...train,
+                full: train,
+                origin: nomGare(a.gare), destination: nomGare(b.gare),
+                originCode: memeGare(a.gare, train.origin) ? train.originCode : '',
+                destCode: memeGare(b.gare, train.destination) ? train.destCode : '',
+                depTime, arrTime,
+                duration: durationBetween(depTime, arrTime),
+                platform: a.voie ? 'Voie ' + a.voie : 'Voie —',
+                stops: inter ? inter + ' arrêt' + (inter > 1 ? 's' : '') : 'Direct',
+                price2nd: PRIX_UNIQUE, price1st: PRIX_UNIQUE
             };
+        }
+
+        function minutesOf(t) { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+        function durationBetween(a, b) {
+            const x = minutesOf(a), y = minutesOf(b);
+            if (x === null || y === null) return '';
+            const d = (y - x + 1440) % 1440;
+            return Math.floor(d / 60) + 'h' + String(d % 60).padStart(2, '0');
+        }
+
+        // Toutes les gares du réseau, sans doublon
+        function allStations() {
+            const seen = new Map();
+            lignesReseau().forEach(l => l.gares.forEach(n => {
+                if (!seen.has(normGare(n))) seen.set(normGare(n), n);
+            }));
+            return [...seen.values()];
+        }
+
+        function messageReseau() {
+            return reseauErreur ? 'Liste de gares enregistrée (mise à jour impossible : ' + reseauErreur + ')' : '';
+        }
+
+        function getTrainResults() {
+            return STATION_TIMETABLE
+                .map(t => makeTrip(t, state.origin, state.destination))
+                .filter(Boolean)
+                .sort((a, b) => (String(a.dateBrute) + a.depTime).localeCompare(String(b.dateBrute) + b.depTime));
+        }
+
+        // ==========================================
+        // MENU DÉTAILLÉ D'UN TRAIN (selon la gare choisie)
+        // ==========================================
+        function openTrainDetail(trainId, from, to) {
+            const train = STATION_TIMETABLE.find(t => t.id === trainId);
+            if (!train) { showToast('Ce train n’est plus disponible'); return; }
+            const arrets = arretsDe(train);
+            if (arrets.length < 2) { showToast('Desserte indisponible pour ce train'); return; }
+            let i = arrets.findIndex(a => memeGare(a.gare, from));
+            if (i < 0 || i >= arrets.length - 1) i = 0;
+            let j = arrets.findIndex((a, k) => k > i && memeGare(a.gare, to));
+            if (j < 0) j = arrets.length - 1;
+            state.detail = { train, from: i, to: j };
+            renderTrainDetail();
+        }
+
+        function setDetailStop(which, value) {
+            const d = state.detail;
+            if (!d) return;
+            d[which] = Number(value);
+            if (d.to <= d.from) d.to = arretsDe(d.train).length - 1;
+            renderTrainDetail();
+        }
+
+        function buildTrainSvg(carsCount) {
+            const count = Math.max(2, Math.min(carsCount, 12));
+            const roues = (a, b) => `<circle cx="${a}" cy="32.5" r="2.5" fill="#475569"/><circle cx="${b}" cy="32.5" r="2.5" fill="#475569"/>`;
+            let html = `<svg width="72" height="44" viewBox="0 0 72 44" fill="none" class="shrink-0">
+                <path d="M5 29 C5 15 16 5 31 5 L72 5 L72 31 L5 31 C5 30 5 29.5 5 29 Z" fill="#0F172A"/>
+                <path d="M12 22 C14 14 21 9 30 9 L36 9 L29 22 Z" fill="#E0E7FF"/>
+                <rect x="44" y="12" width="16" height="10" rx="2.5" fill="#F8FAFC"/>
+                <rect x="5" y="27" width="67" height="2.5" fill="#FF5A5F"/>${roues(20, 58)}
+                <text x="42" y="42" text-anchor="middle" fill="#64748B" font-size="9" font-weight="700">Motrice</text></svg>`;
+            for (let i = 1; i < count; i++) {
+                html += `<svg width="68" height="44" viewBox="0 0 68 44" fill="none" class="shrink-0">
+                    <rect x="0" y="5" width="68" height="26" rx="3" fill="#0F172A"/>
+                    <rect x="6" y="11" width="15" height="10" rx="2" fill="#F8FAFC"/>
+                    <rect x="26.5" y="11" width="15" height="10" rx="2" fill="#F8FAFC"/>
+                    <rect x="47" y="11" width="15" height="10" rx="2" fill="#F8FAFC"/>
+                    <rect x="0" y="27" width="68" height="2.5" fill="#FF5A5F"/>${roues(15, 53)}
+                    <text x="34" y="42" text-anchor="middle" fill="#475569" font-size="9" font-weight="700">V${i}</text></svg>`;
+            }
+            return html;
+        }
+
+        function renderTrainDetail() {
+            const d = state.detail;
+            if (!d) return;
+            const train = d.train, arrets = arretsDe(train);
+            const a = arrets[d.from], b = arrets[d.to];
+            const trip = makeTrip(train, a.gare, b.gare);
+            const supprime = train.status === 'Supprimé';
+            const badge = supprime ? 'bg-rose-50 text-rose-600'
+                        : train.statusType === 'delayed' ? 'bg-brand-goldLight text-amber-700'
+                        : 'bg-brand-emeraldLight text-emerald-700';
+            const cars = train.cars;
+            const label = cars <= 4 ? 'Rame courte' : cars >= 8 ? 'Rame longue' : 'Rame standard';
+            const select = (which, titre, min, max) => `
+                <label class="block">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${titre}</span>
+                    <select onchange="setDetailStop('${which}', this.value)" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold text-slate-900">
+                        ${arrets.map((s, k) => k >= min && k <= max ? `<option value="${k}" ${d[which] === k ? 'selected' : ''}>${esc(nomGare(s.gare))}</option>` : '').join('')}
+                    </select>
+                </label>`;
+
+            const frise = arrets.map((s, k) => {
+                const dehors = k < d.from || k > d.to;
+                const choisi = k === d.from ? 'Montée' : k === d.to ? 'Descente' : '';
+                const heure = k === d.to ? (s.arr || s.dep) : (s.dep || s.arr);
+                const attente = k > 0 && k < arrets.length - 1 && s.arr && s.dep ? (minutesOf(s.dep) - minutesOf(s.arr) + 1440) % 1440 : 0;
+                const last = k === arrets.length - 1;
+                return `
+                <div class="flex items-start ${last ? '' : 'pb-5'}">
+                    <div class="w-14 shrink-0 pr-2 text-right">
+                        <span class="${dehors ? 'bg-slate-400' : 'bg-brand-dark'} text-white text-[11px] font-bold px-2 py-0.5 rounded-full">${esc(heure || '--:--')}</span>
+                    </div>
+                    <div class="relative w-5 shrink-0 flex justify-center self-stretch">
+                        ${last ? '' : `<div class="absolute top-2 -bottom-5 w-1.5 rounded-full ${k >= d.from && k < d.to ? 'bg-brand-accent' : 'bg-slate-300'}"></div>`}
+                        <div class="relative z-10 mt-1 w-3 h-3 rounded-full bg-white border-[3px] ${dehors ? 'border-slate-400' : 'border-brand-accent'}"></div>
+                    </div>
+                    <div class="flex-1 min-w-0 pl-2">
+                        <p class="text-sm font-extrabold ${dehors ? 'text-slate-400' : 'text-slate-900'}">${esc(nomGare(s.gare))}
+                            ${choisi ? `<span class="ml-1 text-[10px] font-extrabold uppercase text-brand-accent bg-orange-50 px-2 py-0.5 rounded-full">${choisi}</span>` : ''}</p>
+                        <p class="text-[11px] font-semibold text-slate-500">
+                            ${s.voie ? 'Voie ' + esc(s.voie) : ''}${attente ? ' · ' + attente + ' min d’arrêt' : ''}${s.retard > 0 ? ` · <span class="text-amber-600">+${s.retard} min</span>` : ''}
+                        </p>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const sheet = document.getElementById('bottom-sheet');
+            const ancien = sheet.querySelector('#detail-scroll');
+            const position = ancien ? ancien.scrollTop : 0;
+
+            openBottomSheet(`
+                <div class="flex flex-col min-h-0">
+                    <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+                        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="font-display font-extrabold text-lg text-slate-900 truncate">Train ${esc(train.trainNum)}
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${badge}">${esc(train.status)}</span></h3>
+                                <p class="text-[11px] font-semibold text-slate-500 truncate">${esc(train.operator)} • ${esc(train.sillon)}</p>
+                            </div>
+                            <button onclick="closeBottomSheet()" class="p-2 rounded-full bg-slate-100 text-slate-500 shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div id="detail-scroll" class="p-5 overflow-y-auto no-scrollbar space-y-4 min-h-0">
+                        <div class="grid grid-cols-2 gap-2">
+                            ${select('from', 'Je pars de', 0, arrets.length - 2)}
+                            ${select('to', 'Je vais à', d.from + 1, arrets.length - 1)}
+                        </div>
+                        <div class="bg-brand-surface border border-slate-200/70 rounded-2xl p-4 flex items-center justify-between">
+                            <div><p class="text-[10px] font-bold uppercase text-slate-400">Départ</p><p class="font-display text-xl font-extrabold">${esc(trip.depTime)}</p></div>
+                            <div class="text-center">
+                                <p class="text-[11px] font-bold text-brand-accent">${trip.duration || '—'}</p>
+                                <p class="text-[10px] font-bold text-slate-500">${trip.stops} • ${esc(trip.platform)}</p>
+                            </div>
+                            <div class="text-right"><p class="text-[10px] font-bold uppercase text-slate-400">Arrivée</p><p class="font-display text-xl font-extrabold">${esc(trip.arrTime)}</p></div>
+                        </div>
+                        <div class="bg-white border border-slate-200/70 rounded-2xl p-4">
+                            <p class="text-sm font-extrabold text-slate-900">${label}</p>
+                            <p class="text-[11px] font-semibold text-slate-500 mb-2">${cars} voitures${train.materiel ? ' · ' + esc(train.materiel) : ''}</p>
+                            <div class="overflow-x-auto no-scrollbar"><div class="flex items-end gap-1.5 w-max">${buildTrainSvg(cars)}</div></div>
+                        </div>
+                        <div class="bg-white border border-slate-200/70 rounded-2xl p-4">
+                            <p class="text-sm font-extrabold text-slate-900 mb-4">Desserte et arrêts</p>
+                            ${frise}
+                        </div>
+                    </div>
+                    <div class="p-4 border-t border-slate-100 shrink-0">
+                        <button onclick="bookFromDetail()" ${supprime ? 'disabled' : ''} class="w-full ${supprime ? 'bg-slate-300' : 'bg-brand-accent hover:bg-brand-accentHover'} text-white font-display font-bold py-4 px-5 rounded-2xl flex items-center justify-between">
+                            <span>${supprime ? 'Train supprimé' : 'Choisir ce train'}</span>
+                            <span class="bg-white/20 text-sm font-extrabold px-3 py-1 rounded-xl">${PRIX_UNIQUE} KR</span>
+                        </button>
+                    </div>
+                </div>`);
+            const zone = sheet.querySelector('#detail-scroll');
+            if (zone) zone.scrollTop = position;
+        }
+
+        function bookFromDetail() {
+            const d = state.detail;
+            if (!d || d.train.status === 'Supprimé') return;
+            const arrets = arretsDe(d.train);
+            state.selectedTrain = makeTrip(d.train, arrets[d.from].gare, arrets[d.to].gare);
             state.selectedClass = '2nde';
             state.selectedSeat = '64';
             openSeatAndClassPicker();
@@ -466,7 +731,7 @@ const BanqueKR = {
                     <div class="px-5 pt-4 space-y-3.5">
                         ${trains.length === 0 ? '<div class="text-center py-12 text-sm text-slate-500 font-semibold">Aucun train trouvé pour ce trajet.<br><span class="text-xs">Vérifie la synchronisation (bouton « Code »).</span></div>' : ''}
                         ${trains.map(train => `
-                            <div onclick="bookTrainById('${train.id}')" class="bg-white rounded-[24px] p-4 shadow-soft border border-slate-100 hover:border-brand-accent/40 active:scale-[0.99] transition-all cursor-pointer space-y-3">
+                            <div onclick="openTrainDetail('${train.id}', state.origin, state.destination)" class="bg-white rounded-[24px] p-4 shadow-soft border border-slate-100 hover:border-brand-accent/40 active:scale-[0.99] transition-all cursor-pointer space-y-3">
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center space-x-2 min-w-0">
                                         <span class="${train.operatorBadge} text-[10px] font-extrabold px-2.5 py-1 rounded-lg tracking-wide uppercase shrink-0">${train.operator}</span>
@@ -515,15 +780,23 @@ const BanqueKR = {
         }
 
         function renderStationBoardScreen() {
-            const stations = [...new Set(STATION_TIMETABLE.flatMap(t => [t.origin, t.destination]))].filter(x => x && x !== '—').slice(0, 12);
+            const lignes = lignesReseau();
+            if (!lignes.some(l => l.nom === state.boardLine)) state.boardLine = '';
+            const stations = state.boardLine ? [...new Set(lignes.find(l => l.nom === state.boardLine).gares)] : allStations();
             if (!stations.includes(state.boardStation)) state.boardStation = stations[0] || '';
-            const filtered = STATION_TIMETABLE.filter(item => {
-                const matchesStation = state.boardDirection === 'departure'
-                    ? item.origin === state.boardStation
-                    : item.destination === state.boardStation;
-                return matchesStation;
-            });
-            const listToShow = filtered;
+            const puce = actif => 'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ' + (actif ? 'bg-brand-dark text-white' : 'bg-white text-slate-600 border border-slate-200');
+            const depart = state.boardDirection === 'departure';
+            const listToShow = STATION_TIMETABLE.map(t => {
+                const arrets = arretsDe(t);
+                const k = arrets.findIndex(a => memeGare(a.gare, state.boardStation));
+                if (k < 0 || (depart ? k === arrets.length - 1 : k === 0)) return null;
+                const trip = depart
+                    ? makeTrip(t, arrets[k].gare, arrets[arrets.length - 1].gare)
+                    : makeTrip(t, arrets[0].gare, arrets[k].gare);
+                if (!trip) return null;
+                if (!depart) trip.platform = arrets[k].voie ? 'Voie ' + arrets[k].voie : 'Voie —';
+                return trip;
+            }).filter(Boolean).sort((a, b) => (String(a.dateBrute) + (depart ? a.depTime : a.arrTime)).localeCompare(String(b.dateBrute) + (depart ? b.depTime : b.arrTime)));
 
             return `
                 <div class="px-5 pt-2 pb-8 space-y-4 animate-fade-in">
@@ -537,13 +810,15 @@ const BanqueKR = {
                         </div>
                     </div>
 
-                    <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar">
-                        ${stations.map(st => `
-                            <button onclick="state.boardStation='${st}'; renderApp();" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
-                                state.boardStation === st ? 'bg-brand-dark text-white' : 'bg-white text-slate-600 border border-slate-200'
-                            }">${st}</button>
-                        `).join('')}
+                    ${reseauErreur ? `<p class="text-[10px] font-semibold text-amber-700">${esc(messageReseau())}</p>` : ''}
+                    ${stations.length === 0 ? '' : `
+                    <div class="flex flex-wrap gap-1.5">
+                        <button data-line="" onclick="state.boardLine=this.dataset.line; renderApp();" class="${puce(!state.boardLine)}">Toutes les lignes</button>
+                        ${lignes.map(l => `<button data-line="${esc(l.nom)}" onclick="state.boardLine=this.dataset.line; renderApp();" class="${puce(state.boardLine === l.nom)}">${esc(l.nom)}</button>`).join('')}
                     </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${stations.map(st => `<button data-name="${esc(st)}" onclick="state.boardStation=this.dataset.name; renderApp();" class="${puce(state.boardStation === st)}">${esc(st)}</button>`).join('')}
+                    </div>`}
 
                     <div class="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-2xl">
                         <button onclick="state.boardDirection='departure'; renderApp();" class="py-2 rounded-xl text-xs font-extrabold transition-all ${state.boardDirection === 'departure' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}">
@@ -555,7 +830,7 @@ const BanqueKR = {
                     </div>
 
                     <div class="space-y-3">
-                        ${listToShow.length === 0 ? '<div class="text-center py-12 text-sm text-slate-500 font-semibold">Aucun train à afficher.<br><span class="text-xs">Saisis le code de synchronisation (bouton « Code »).</span></div>' : ''}
+                        ${listToShow.length === 0 ? '<div class="text-center py-12 text-sm text-slate-500 font-semibold">Aucun train à afficher pour cette gare.</div>' : ''}
                         ${listToShow.map(train => `
                             <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-2.5">
                                 <div class="flex items-center justify-between">
@@ -573,8 +848,8 @@ const BanqueKR = {
 
                                 <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
                                     <span class="text-xs font-extrabold text-brand-dark bg-slate-100 px-2.5 py-1 rounded-lg">${train.platform}</span>
-                                    <button onclick="bookTrainById('${train.id}')" class="bg-brand-accent hover:bg-brand-accentHover text-white text-xs font-bold px-3.5 py-1.5 rounded-xl active:scale-95 transition-all">
-                                        Réserver ce train
+                                    <button data-from="${esc(train.origin)}" data-to="${esc(train.destination)}" onclick="openTrainDetail('${train.id}', this.dataset.from, this.dataset.to)" class="bg-brand-accent hover:bg-brand-accentHover text-white text-xs font-bold px-3.5 py-1.5 rounded-xl active:scale-95 transition-all">
+                                        Détails & réserver
                                     </button>
                                 </div>
                             </div>
@@ -585,15 +860,10 @@ const BanqueKR = {
         }
         // Tiroir 1 : Sélection de gare rapide
         function openStationPicker(field) {
-            const seen = {};
-            STATION_TIMETABLE.forEach(t => {
-                if (t.origin && t.origin !== '—') seen[t.origin] = t.originCode || '';
-                if (t.destination && t.destination !== '—') seen[t.destination] = t.destCode || '';
-            });
-            const popularStations = Object.keys(seen).map(n => ({ name: n, code: seen[n], city: '' }));
+            const lignes = lignesReseau();
 
             openBottomSheet(`
-                <div class="p-5 space-y-4">
+                <div class="p-5 space-y-4 overflow-y-auto no-scrollbar min-h-0">
                     <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
                     <div class="flex items-center justify-between">
                         <h3 class="font-display font-extrabold text-lg text-slate-900">
@@ -601,16 +871,13 @@ const BanqueKR = {
                         </h3>
                         <button onclick="closeBottomSheet()" class="p-2 rounded-full bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
                     </div>
-                    <div class="space-y-1.5 max-h-72 overflow-y-auto no-scrollbar">
-                        ${popularStations.length === 0 ? '<p class="text-sm text-slate-500 font-semibold p-3">Aucune gare : synchronise d’abord les sillons (bouton « Code »).</p>' : ''}
-                        ${popularStations.map(st => `
-                            <button onclick="selectStation('${field}', '${st.name}')" class="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 text-left transition-colors">
-                                <div>
-                                    <p class="text-sm font-bold text-slate-900">${st.name}</p>
-                                    <p class="text-xs text-slate-400">${st.city}</p>
-                                </div>
-                                <span class="text-xs font-extrabold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">${st.code}</span>
-                            </button>
+                    <div class="space-y-4">
+                        ${reseauErreur ? `<p class="text-[10px] font-semibold text-amber-700 px-3">${esc(messageReseau())}</p>` : ''}
+                        ${lignes.map(l => `
+                            <div>
+                                <p class="text-[10px] font-extrabold uppercase tracking-wider text-brand-accent px-3 pb-1">${esc(l.nom)}</p>
+                                ${l.gares.map(n => `<button data-name="${esc(n)}" onclick="selectStation('${field}', this.dataset.name)" class="w-full p-3 rounded-2xl hover:bg-slate-50 text-left text-sm font-bold text-slate-900">${esc(n)}</button>`).join('')}
+                            </div>
                         `).join('')}
                     </div>
                 </div>
@@ -797,12 +1064,29 @@ const BanqueKR = {
             if (btn) btn.disabled = true;
             let res;
             try {
-                res = await BanqueKR.transaction({
-                    numeroCarte: document.getElementById('pay-card').value,
-                    nomComplet: document.getElementById('pay-name').value,
-                    montant: -Math.abs(totalPrice),
-                    justificatif: 'Billet SKConnect - ' + t.trainNum + ' ' + t.origin + ' > ' + t.destination + ' (' + state.dateLabel + ')'
-                });
+                const numeroCarte = document.getElementById('pay-card').value;
+                const nomComplet = document.getElementById('pay-name').value;
+                const justificatif = 'Billet SKConnect - ' + t.trainNum + ' ' + t.origin + ' > ' + t.destination + ' (' + state.dateLabel + ')';
+                const montant = Math.abs(totalPrice);
+                const normCarte = v => String(v).replace(/\s/g, '').toUpperCase();
+                if (normCarte(numeroCarte) === normCarte(COMPTE_ENCAISSEMENT.numeroCarte)) {
+                    res = { succes: false, message: 'Cette carte est celle qui encaisse : utilisez-en une autre.' };
+                } else {
+                    // 1) débit du voyageur
+                    res = await BanqueKR.transaction({ numeroCarte, nomComplet, montant: -montant, justificatif });
+                    if (res && res.succes) {
+                        // 2) crédit du compte d'encaissement
+                        const credit = await BanqueKR.transaction({ ...COMPTE_ENCAISSEMENT, montant, justificatif });
+                        if (!credit || !credit.succes) {
+                            // 3) échec du crédit : on rembourse le voyageur
+                            const retour = await BanqueKR.transaction({ numeroCarte, nomComplet, montant, justificatif: 'Remboursement - ' + justificatif });
+                            const raison = (credit && credit.message) || 'raison inconnue';
+                            res = { succes: false, message: retour && retour.succes
+                                ? 'Encaissement impossible (' + raison + '). Vous avez été remboursé.'
+                                : 'Encaissement impossible (' + raison + ') et remboursement échoué : contactez la SNCK.' };
+                        }
+                    }
+                }
             } finally {
                 payInProgress = false;
                 if (btn) btn.disabled = false;
@@ -915,7 +1199,7 @@ const BanqueKR = {
                 </div>
                 ${isForm ? (SPECIAL_FORM_URL ? `
                     <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-soft">
-                        <iframe src="${esc(SPECIAL_FORM_URL)}" width="100%" height="620" frameborder="0" loading="lazy" referrerpolicy="no-referrer" title="Formulaire trains spéciaux">Chargement…</iframe>
+                        <iframe src="${esc(SPECIAL_FORM_URL)}" width="100%" height="1063" frameborder="0" marginheight="0" marginwidth="0" loading="lazy" referrerpolicy="no-referrer" title="Formulaire trains spéciaux">Chargement…</iframe>
                     </div>
                     <a href="${esc(SPECIAL_FORM_URL.replace('?embedded=true',''))}" target="_blank" rel="noopener noreferrer" class="block text-center text-xs font-bold text-brand-accent">Ouvrir le formulaire dans un nouvel onglet</a>`
                 : `<div class="bg-brand-goldLight border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 font-medium">Le lien du formulaire n’est pas encore configuré (constante <code>SPECIAL_FORM_URL</code> dans le code). En attendant, utilisez l’onglet « Par e-mail ».</div>`)
@@ -1180,6 +1464,7 @@ const BanqueKR = {
         document.addEventListener('DOMContentLoaded', () => {
             tickClock(); setInterval(tickClock, 30000);
             renderApp();
+            chargerReseau(); setInterval(chargerReseau, 60000);
         });
     </script>
 <script>
@@ -1286,14 +1571,36 @@ window.ConnectSync = (function () {
     var origine = pick(s, ['origin', 'origine', 'gareDepart'], first.gare || base.origin || '—');
     var voie = String(pick(s, ['platform'], '') || first.voieDepart || first.voie || (s.voies && s.voies[origine]) || '').replace(/^voie\s*/i, '');
     var inter = h.slice(1, -1).filter(function (x) { return !x.supprime; }).length;
-    return {
-      id: 'sx-' + String(pick(s, ['id', 'sillon', 'numero'], Math.random())).replace(/\W/g, ''),
+            var voieDe = function (gare, x) { return String(x.voieDepart || x.voie || x.voieArrivee || (s.voies && s.voies[gare]) || '').replace(/^voie\s*/i, ''); };
+            var arrets = h.map(function (x, k) {
+                return {
+                    gare: String(x.gare || ''),
+                    arr: k === 0 ? '' : (hh(x.arriveeReelle) || hh(x.arriveePrevue)),
+                    dep: k === h.length - 1 ? '' : (hh(x.departReel) || hh(x.departPrevu)),
+                    voie: voieDe(x.gare, x),
+                    retard: Number(x.retard) || 0,
+                    supprime: !!x.supprime
+                };
+            });
+            var destination = pick(s, ['destination', 'terminus', 'gareArrivee'], last.gare || base.destination || '—');
+            if (arrets.length < 2) arrets = [
+                { gare: origine, arr: '', dep: hh(dep), voie: voie, retard: 0, supprime: false },
+                { gare: destination, arr: hh(arr), dep: '', voie: '', retard: 0, supprime: false }
+            ];
+            var nb = s.voitures || s.nbVoitures || s.nb_voitures;
+            var cars = Array.isArray(nb) ? nb.length : parseInt(nb, 10);
+            return {
+                arrets: arrets,
+                cars: cars >= 2 ? cars : 5,
+                materiel: comp,
+                dateBrute: String(s.dateBrute || ''),
+                id: 'sx-' + String(pick(s, ['id', 'sillon', 'numero'], Math.random())).replace(/\W/g, ''),
       sillon: /sillon/i.test(num) ? num : 'Sillon #' + num,
       operator: operator, operatorBadge: BADGES[operator] || 'bg-rose-600 text-white',
       trainNum: trainNum,
       origin: origine,
       originCode: pick(s, ['originCode', 'codeOrigine'], base.originCode || ''),
-      destination: pick(s, ['destination', 'terminus', 'gareArrivee'], last.gare || base.destination || '—'),
+      destination: destination,
       destCode: pick(s, ['destCode', 'codeDestination'], base.destCode || ''),
       direction: pick(s, ['direction'], 'departure'),
       depTime: dep, arrTime: arr,
@@ -1317,7 +1624,7 @@ window.ConnectSync = (function () {
     STATION_TIMETABLE = list.length ? list : STATIC;
     var sheetOpen = !document.getElementById('bottom-sheet').classList.contains('hidden');
     var typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
-    if (!sheetOpen && !typing && !(state.activeTab === 'account') && state.searchStep !== 'special') renderApp();
+    if (!sheetOpen && !typing && !(state.activeTab === 'account') && !(state.activeTab === 'search' && state.searchStep === 'special')) renderApp();
   }, function () { STATION_TIMETABLE = STATIC; }, 15000);
 })();
 </script>
