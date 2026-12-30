@@ -50,7 +50,9 @@
         .sv-gare{padding:6px 8px 6px 4px;min-width:0}
         .sv-gare b{font-weight:400;overflow-wrap:anywhere}
         .sv-gare small{display:block;font-size:.62em;color:var(--muted);line-height:1.3}
+        .sv-gare small .arret-modifie{color:#f3b256;font-weight:700}
         .sv-r-cur .sv-gare small{color:#ffe6c4}
+        .sv-r-cur .sv-gare small .arret-modifie{color:#ffbf73}
         .sv-tag{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid;margin-left:4px;font-size:.95em}
         .sv-tag-rose{color:#fb7185;border-color:#fb718555;background:#fb718522}
         .sv-tag-red{color:#f87171;border-color:#f8717155;background:#f8717122}
@@ -249,6 +251,7 @@ body{color:#0f172a}
 .sk-light .bg-snck-dark{background:#fff;border-color:#cbd5e1}
 .sk-light :is(input,select,textarea):focus{outline:none;box-shadow:0 0 0 2px #0ea5e9;border-color:#0ea5e9}
 .sk-light h3.text-xl{font-weight:800;color:#0f172a}
+#modal-gestion-arrets h3,#modal-regularite h3,#modal-prise-service h3{color:#0f172a}
 .sk-light #parc-count,.sk-light #sillons-count{background:#fff;border-color:#e2e8f0;font-weight:700;color:#475569}
 .sk-light #parc-btn-ajout{background:#0B132B;border-radius:.75rem}.sk-light #parc-btn-ajout:hover{background:#1C2541}
 .sk-light button.bg-blue-600{background:#0284c7;border-radius:.75rem}
@@ -3088,7 +3091,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
         // Tronçons tels que planifiés (sans arrêts exceptionnels)
         function baseTroncons(s) {
             if (s && s.ligne === 'trans' && Array.isArray(s.segments) && s.segments.length) return s.segments;
-            return [{ ligne: s.ligne, origine: s.origine, terminus: s.terminus, arretsInter: s.arretsInter || [], arretsDurees: s.arretsDurees || {}, voies: s.voies || {}, voieFontaine: s.voieFontaine, voieVille: s.voieVille }];
+            return [{ ligne: s.ligne, origine: s.origine, terminus: s.terminus, arretsInter: s.arretsInter || [], arretsDurees: s.arretsDurees || {}, arretsDureesInitiales: s.arretsDureesInitiales || {}, voies: s.voies || {}, voieFontaine: s.voieFontaine, voieVille: s.voieVille }];
         }
         // Tronçons effectifs : planifiés + arrêts exceptionnels (s.exceptionnels = { gare: minutes })
         function troncons(s) {
@@ -3860,13 +3863,13 @@ function etapeHtml(e, sillon, tel, c) {
     const rA = e.rArr, rD = e.rDep;
     const principal = e.idx0 ? rD : e.fin ? rA : (rA === rD ? rA : null); // null : arrivée et départ différents
     const retG = principal === null ? (rA || rD) : principal;
-    const arretTxt = e.sup ? '' : e.attente ? `${e.attente} min de correspondance` : (e.arretMin ? `${e.arretMin} min d'arrêt` : '');
+    const arretTxt = e.sup ? '' : e.attente ? `${e.attente} min de correspondance` : (e.arretMin || e.arretModifie ? `<span class="${e.arretModifie ? 'arret-modifie' : ''}">${e.arretMin} min d'arrêt</span>` : '');
     const dev = principal === null ? `arr. ${sgnMin(rA)}<br>dép. ${sgnMin(rD)}` : sgnMin(principal) + ' min';
     const etat = e.sup ? ['Supprimé', 'sv-red'] : e.cur ? [retG ? dev : "À l'heure", 'sv-cur'] : e.pass ? [retG ? dev : "À l'heure", 'sv-ok'] : retG ? [dev, 'sv-late'] : ['', ''];
     const arr = e.idx0 ? '–' : e.timeReel, dep = e.idx0 ? e.timeReel : e.fin ? '–' : (e.depReel || e.timeReel);
     const theo = e.timeTheo !== e.timeReel ? `<s>${e.timeTheo}</s>` : '';
     const theoDep = (!e.idx0 && !e.fin && rA !== rD && e.depTheo !== e.depReel) ? `<s>${e.depTheo}</s>` : '';
-    const sub = [e.voie, arretTxt, motifG].filter(Boolean).map(escapeHtml).join(' · ');
+    const sub = [e.voie && escapeHtml(e.voie), arretTxt, motifG && escapeHtml(motifG)].filter(Boolean).join(' · ');
     const tags = (e.exc && !e.sup ? '<span class="sv-tag sv-tag-rose">Arrêt exceptionnel</span>' : '') + (e.sup ? '<span class="sv-tag sv-tag-red">Arrêt supprimé</span>' : '');
     return `<div class="sv-row ${e.cur ? 'sv-r-cur' : ''}">
         <div class="sv-tl"><i class="sv-dot ${e.cur ? 'sv-d-cur' : e.pass ? 'sv-d-ok' : ''} ${e.idx0 && e.si === 0 ? 'sv-d-big' : ''}"></i></div>
@@ -3908,7 +3911,10 @@ function calculerEtapes(sillon) {
             const isOT = idx === 0 || idx === sous.length - 1;
             if (!(isOT || inter.includes(gare))) return;
             const sup = (sillon.arretsSupprimes || []).includes(gare);
-            const arretMin = (!isOT && durees[gare]) ? durees[gare] : 0;
+            const arretMin = (!isOT && durees[gare] !== undefined) ? Number(durees[gare]) || 0 : 0;
+            const arretMinInitial = (!isOT && durees[gare] !== undefined)
+                ? Number((seg.arretsDureesInitiales || {})[gare] ?? (sillon.exceptionnelsInitiales || {})[gare] ?? durees[gare])
+                : 0;
             const first = idx === 0, last = idx === sous.length - 1;
             const t = T[gare] || { arr: retardA(sillon, gare), dep: retardA(sillon, gare), appli: 'both' };
             const theoSec = baseSec + sec, att = sup ? 0 : arretMin;
@@ -3923,6 +3929,7 @@ function calculerEtapes(sillon) {
                 si, gare, isOT, attente, exc: !isOT && !!(sillon.exceptionnels && sillon.exceptionnels[gare] !== undefined), sup,
                 voie: determinerVoieGare(gare, seg),
                 arretMin,
+                arretModifie: arretMin !== arretMinInitial,
                 timeTheo: fmt(theoSec),
                 timeReel: fmt(refSec),
                 depTheo: fmt(theoSec + att * 60),
@@ -3941,13 +3948,15 @@ function horairesPourConnect(sillon) {
     etapes.forEach(e => {
         const prev = out[out.length - 1];
         if (e.idx0 && e.si > 0 && prev && prev.gare === e.gare) { // gare de correspondance : arrivée du 1er tronçon + départ du suivant
-            prev.departPrevu = e.timeTheo; prev.departReel = e.timeReel; prev.retardDepart = e.rDep; prev.voieDepart = e.voie || prev.voie; return;
+            prev.departPrevu = e.timeTheo; prev.departReel = e.timeReel; prev.retardDepart = e.rDep; prev.voieDepart = e.voie || prev.voie;
+            prev.dureeArret = Number(e.attente) || 0; prev.arretModifie = false; return;
         }
         out.push({
             gare: e.gare, supprime: !!e.sup, voie: e.voie || '', voieDepart: e.voie || '',
             arriveePrevue: e.idx0 ? null : e.timeTheo, arriveeReelle: e.idx0 ? null : e.timeReel,
             departPrevu: e.fin ? null : (e.idx0 ? e.timeTheo : e.depTheo), departReel: e.fin ? null : e.depReel,
             retardArrivee: e.idx0 ? null : e.rArr, retardDepart: e.fin ? null : e.rDep,
+            dureeArret: e.arretMin, arretModifie: e.arretModifie,
             application: e.appli
         });
     });
@@ -3970,6 +3979,7 @@ function etapesAffichees(etapes) {
             out[out.length - 1] = Object.assign({}, prev, {
                 fin: false, idx0: false, attente: 0,
                 arretMin: (prev.sup ? 0 : Number(e.attente) || 0),
+                arretModifie: false,
                 voie: prev.voie === e.voie || !e.voie ? prev.voie : (prev.voie ? prev.voie + ' ➔ ' + e.voie : e.voie),
                 depTheo: e.timeTheo, depReel: e.timeReel, rDep: e.rDep,
                 appli: e.appli, pass: e.pass, cur: !!(prev.cur || e.cur), tsDep: e.tsDep
@@ -4156,7 +4166,13 @@ function calculerHorairesParcours() {
             document.querySelectorAll('.exc-gare-row').forEach(row => {
                 if (row.querySelector('.exc-gare-on').checked) exc[row.dataset.gare] = Math.max(0, parseInt(row.querySelector('.exc-gare-duree').value, 10) || 0);
             });
+            const exceptionnelsAvant = s.exceptionnels || {}, exceptionnelsInitiales = { ...(s.exceptionnelsInitiales || {}) };
+            [...new Set([...Object.keys(exceptionnelsAvant), ...Object.keys(exc)])].forEach(gare => {
+                const avant = Number(exceptionnelsAvant[gare]) || 0, apres = Number(exc[gare]) || 0;
+                if (avant !== apres && !Object.prototype.hasOwnProperty.call(exceptionnelsInitiales, gare)) exceptionnelsInitiales[gare] = avant;
+            });
             s.exceptionnels = exc;
+            s.exceptionnelsInitiales = exceptionnelsInitiales;
             sauvegarderStorage(true);
             finControle(closeArretExcModal);
         }
@@ -4164,11 +4180,10 @@ function calculerHorairesParcours() {
         function openDureeArretModal() {
             const s = cibleControle(); if (!s) return;
             const gares = garesDesservies(s).slice(1, -1);
-            const durees = s.arretsDurees || {};
             document.getElementById('duree-arret-liste').innerHTML = gares.length ? gares.map(g => `
                 <label class="flex items-center justify-between gap-3 bg-snck-dark border border-snck-border rounded-xl p-3" data-gare="${escapeHtml(g)}">
                     <span class="text-sm font-semibold">${escapeHtml(nomG(g))}</span>
-                    <span class="flex items-center gap-2"><input type="number" min="0" max="240" step="1" class="duree-arret-min w-20 bg-snck-card border border-snck-border rounded-lg px-2 py-1.5 text-sm text-white text-center" value="${Math.max(0, Number(durees[g]) || 0)}"><span class="text-xs text-gray-400">min</span></span>
+                    <span class="flex items-center gap-2"><input type="number" min="0" max="240" step="1" class="duree-arret-min w-20 bg-snck-card border border-snck-border rounded-lg px-2 py-1.5 text-sm text-white text-center" value="${dwellDe(s, g)}"><span class="text-xs text-gray-400">min</span></span>
                 </label>`).join('') : '<div class="text-sm text-gray-400 text-center py-4">Aucune gare intermédiaire sur ce parcours.</div>';
             document.getElementById('modal-duree-arret').classList.remove('hidden');
         }
@@ -4180,8 +4195,12 @@ function calculerHorairesParcours() {
             document.querySelectorAll('#duree-arret-liste [data-gare]').forEach(row => {
                 const gare = row.dataset.gare, duree = Math.max(0, Math.min(240, parseInt(row.querySelector('.duree-arret-min').value, 10) || 0));
                 for (const segment of lignes) {
-                    const ordre = ligneDe(segment).ordre || [];
-                    if (!ordre.includes(gare) || gare === segment.origine || gare === segment.terminus) continue;
+                    if (!routeSeg(segment).slice(1, -1).includes(gare)) continue;
+                    const dureesInitiales = segment.arretsDureesInitiales || {};
+                    const dureeActuelle = Number((segment.arretsDurees || {})[gare] ?? (s.exceptionnels || {})[gare] ?? 0);
+                    if (dureeActuelle !== duree && !Object.prototype.hasOwnProperty.call(dureesInitiales, gare)) {
+                        segment.arretsDureesInitiales = { ...dureesInitiales, [gare]: dureeActuelle };
+                    }
                     segment.arretsInter = [...new Set([...(segment.arretsInter || []), gare])];
                     segment.arretsDurees = { ...(segment.arretsDurees || {}), [gare]: duree };
                 }

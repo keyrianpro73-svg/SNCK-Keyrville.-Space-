@@ -608,7 +608,13 @@ const BanqueKR = {
                 const dehors = k < d.from || k > d.to;
                 const choisi = k === d.from ? 'Montée' : k === d.to ? 'Descente' : '';
                 const heure = k === d.to ? (s.arr || s.dep) : (s.dep || s.arr);
-                const attente = k > 0 && k < arrets.length - 1 && s.arr && s.dep ? (minutesOf(s.dep) - minutesOf(s.arr) + 1440) % 1440 : 0;
+                const attenteCalculee = k > 0 && k < arrets.length - 1 && s.arr && s.dep ? (minutesOf(s.dep) - minutesOf(s.arr) + 1440) % 1440 : 0;
+                const attenteSillon = Number(s.dureeArret);
+                const dureeArretValide = s.dureeArret !== null && s.dureeArret !== undefined && Number.isFinite(attenteSillon);
+                const attente = dureeArretValide ? attenteSillon : attenteCalculee;
+                const attenteHtml = s.arretModifie && dureeArretValide
+                    ? ` · <span class="text-amber-600 font-bold">${attente} min d’arrêt</span>`
+                    : attente ? ' · ' + attente + ' min d’arrêt' : '';
                 const last = k === arrets.length - 1;
                 return `
                 <div class="flex items-start ${last ? '' : 'pb-5'}">
@@ -623,7 +629,7 @@ const BanqueKR = {
                         <p class="text-sm font-extrabold ${dehors ? 'text-slate-400' : 'text-slate-900'}">${esc(nomGare(s.gare))}
                             ${choisi ? `<span class="ml-1 text-[10px] font-extrabold uppercase text-brand-accent bg-orange-50 px-2 py-0.5 rounded-full">${choisi}</span>` : ''}</p>
                         <p class="text-[11px] font-semibold text-slate-500">
-                            ${s.voie ? 'Voie ' + esc(s.voie) : ''}${attente ? ' · ' + attente + ' min d’arrêt' : ''}${s.retard > 0 ? ` · <span class="text-amber-600">+${s.retard} min</span>` : ''}
+                            ${s.voie ? 'Voie ' + esc(s.voie) : ''}${attenteHtml}${s.retard > 0 ? ` · <span class="text-amber-600">+${s.retard} min</span>` : ''}
                         </p>
                     </div>
                 </div>`;
@@ -1576,6 +1582,8 @@ window.ConnectSync = (function () {
                     dep: k === h.length - 1 ? '' : hh(x.departPrevu),
                     depReel: k === h.length - 1 ? '' : (hh(x.departReel) !== hh(x.departPrevu) ? hh(x.departReel) : ''),
                     voie: voieDe(x.gare, x),
+                    dureeArret: x.dureeArret == null || !Number.isFinite(Number(x.dureeArret)) ? null : Number(x.dureeArret),
+                    arretModifie: x.arretModifie === true && x.dureeArret != null && Number.isFinite(Number(x.dureeArret)),
                     retard: Number(x.retard) || 0,
                     supprime: !!x.supprime
                 };
