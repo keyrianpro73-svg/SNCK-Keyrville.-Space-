@@ -399,7 +399,7 @@ const BanqueKR = {
         // ==========================================
         // RÉSEAU : LIGNES & GARES (depuis /api/db, indépendant des sillons)
         // ==========================================
-        const API_DB_URL = 'https://snckkeyrville-space.netlify.app/api/db?id=5f2107f8-8672-454a-98cf-27112c7a53fd';
+        const API_DB_URL = 'https://snckkeyrville-space.netlify.app/api/db?id=_session_';
         // Liste de secours (copie du réseau au 22/12/2026), utilisée tant que /api/db ne répond pas
         const ligneSecours = (nom, gares) => ({ nom, gares: gares.map(n => ({ nom: n })) });
         const RESEAU_SECOURS = {
@@ -1068,25 +1068,11 @@ const BanqueKR = {
                 const nomComplet = document.getElementById('pay-name').value;
                 const justificatif = 'Billet SKConnect - ' + t.trainNum + ' ' + t.origin + ' > ' + t.destination + ' (' + state.dateLabel + ')';
                 const montant = Math.abs(totalPrice);
-                const normCarte = v => String(v).replace(/\s/g, '').toUpperCase();
-                if (normCarte(numeroCarte) === normCarte(COMPTE_ENCAISSEMENT.numeroCarte)) {
-                    res = { succes: false, message: 'Cette carte est celle qui encaisse : utilisez-en une autre.' };
-                } else {
-                    // 1) débit du voyageur
-                    res = await BanqueKR.transaction({ numeroCarte, nomComplet, montant: -montant, justificatif });
-                    if (res && res.succes) {
-                        // 2) crédit du compte d'encaissement
-                        const credit = await BanqueKR.transaction({ ...COMPTE_ENCAISSEMENT, montant, justificatif });
-                        if (!credit || !credit.succes) {
-                            // 3) échec du crédit : on rembourse le voyageur
-                            const retour = await BanqueKR.transaction({ numeroCarte, nomComplet, montant, justificatif: 'Remboursement - ' + justificatif });
-                            const raison = (credit && credit.message) || 'raison inconnue';
-                            res = { succes: false, message: retour && retour.succes
-                                ? 'Encaissement impossible (' + raison + '). Vous avez été remboursé.'
-                                : 'Encaissement impossible (' + raison + ') et remboursement échoué : contactez la SNCK.' };
-                        }
-                    }
-                }
+                // débit et encaissement faits ensemble par le serveur
+                const r = await fetch('/api/bank', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'billet', numeroCarte, nomComplet, montant, justificatif }) });
+                res = await r.json();
+                if (!res.succes && !res.message) res.message = res.error;
+                if (res.succes) fetch('/api/trainalert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ train: String(t.trainNum), email: state.bookingForm.email }) }).catch(() => {});
             } finally {
                 payInProgress = false;
                 if (btn) btn.disabled = false;
@@ -1475,7 +1461,7 @@ window.ConnectSync = (function () {
   var PORTAL = ['snck_hub_code', 'snck_api_endpoint', 'snck_db_id'];
   var $ = function (i) { return document.getElementById(i); };
   var mode = '';
-  var ok = function (c) { return /^[\w-]{8,64}$/.test(c) && c !== '_session_'; };
+  var ok = function (c) { return /^SKKV\s*[•-]\s*\d{4}$/i.test(c); };
   function code() {
     var c = (localStorage.getItem(OWN) || '').trim();
     if (ok(c)) return { id: c, src: 'code' };

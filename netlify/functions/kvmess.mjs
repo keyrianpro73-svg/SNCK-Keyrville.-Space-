@@ -1,12 +1,14 @@
 // KVMess@gerie : comptes INDÉPENDANTS du portail, KV SMS, KV Mail, contacts, notifications, clés API (Netlify Blobs, store « kvmess »).
-// Session navigateur : cookie kvm_auth (HttpOnly). Programmes externes : en-tête  Authorization: Bearer kvk_...
+// Session navigateur : cookie kvm_auth (HttpOnly). Programmes externes : en-tête  Authorization: Bearer SKKV1234
 //  POST /api/kvmess/auth/login | auth/logout        GET /api/kvmess/sync (cookie)
 //  POST /api/kvmess/messages/send {recipient,type:"sms"|"mail",message,subject?}   GET /api/kvmess/messages?since=ts   (cookie OU clé API)
 //  GET  /api/kvmess/notifications   GET /api/kvmess/profile                          (cookie OU clé API)
 //  POST sms/send, sms/read, mail/send, mail/draft, mail/read, mail/delete, contacts/add, contacts/delete, notifications/readall,
 //       settings, password, keys/create, keys/revoke, admin/create, admin/toggle, admin/delete   (cookie)
+import { prefs } from "./_lib/notif.mjs";
+import { verifierCarte } from "./_lib/idsignup.mjs";
 import crypto from "node:crypto";
-import { S, json, hashPwd, throttle, safeEq, sleep, configOk, notConfigured } from "./_lib/core.mjs";
+import { S, json, hashPwd, newApiKey, throttle, safeEq, sleep, configOk, notConfigured } from "./_lib/core.mjs";
 import { update, newId, Err, signTok, readTok, getCookie, setCookie } from "./_lib/kr.mjs";
 
 const COOKIE = "kvm_auth", TTL = 7 * 24 * 3600, DOM = "keyrville.kv";
@@ -44,18 +46,22 @@ async function authCookie(req) {
   return u && u.status === "Actif" ? u : null;
 }
 async function authBearer(req) {
-  const m = (req.headers.get("authorization") || "").match(/^Bearer\s+(kvk_(KV-\d{4,})_[a-f0-9]{48})$/);
+  const m = (req.headers.get("authorization") || "").match(/^Bearer\s+(SKKV\d{4})$/i);
   if (!m) return null;
-  const keys = await get("keys_" + m[2], []), h = sha(m[1]);
-  if (!keys.some((k) => safeEq(k.hash, h))) return null;
-  const u = (await get("users", [])).find((x) => x.kvId === m[2]);
-  return u && u.status === "Actif" ? u : null;
+  const th = await throttle(req, "kvm-key", 10);
+  if (th.blocked) return null;
+  const h = sha(m[1].toUpperCase());
+  for (const u of await get("users", [])) {
+    if ((await get("keys_" + u.kvId, [])).some((k) => safeEq(k.hash, h))) return u.status === "Actif" ? u : null;
+  }
+  await th.fail();
+  return null;
 }
 const sessionCookie = (u) => setCookie(COOKIE, signTok({ u: u.kvId }, TTL), TTL);
 
 /* ---------- journal, notifications ---------- */
 const log = (line) => upd("logs", () => [], (a) => { a.unshift(`[${nowFr()}] ${line}`); if (a.length > 200) a.length = 200; return {}; }).catch(() => {});
-const notify = (kvId, type, title, desc) => upd("notifs_" + kvId, () => [], (a) => { a.unshift({ id: newId("n"), type, title, desc, ts: Date.now(), unread: true }); if (a.length > 100) a.length = 100; return {}; });
+const notify = async (kvId, type, title, desc) => (await prefs("kvmess", kvId)).off ? null : upd("notifs_" + kvId, () => [], (a) => { a.unshift({ id: newId("n"), type, title, desc, ts: Date.now(), unread: true }); if (a.length > 100) a.length = 100; return {}; });
 async function rate(req, me) {
   const th = await throttle(req, "kvm-send:" + me.kvId, 40, 60000);
   if (th.blocked) throw new Err("Trop de requêtes : réessaie dans une minute.", 429);
@@ -119,6 +125,29 @@ export default async (req) => {
       if (u.status !== "Actif") throw new Err("Ce compte est suspendu.", 403);
       await th.reset();
       return json({ ok: true, me: pubFull(u) }, 200, { "Set-Cookie": sessionCookie(u) });
+    }
+    if (POST && path === "auth/register") {
+      const th = await throttle(req, "kvm-register", 5);
+      if (th.blocked) throw new Err("Trop de créations de compte. Réessaie plus tard.", 429);
+      const carte = b.identite ? await verifierCarte(req, b.identite) : null;
+      const login = str(b.login, 32), name = carte ? carte.fullName : str(b.name, 60), password = String(b.password || "");
+      const handle = login.normalize("NFD").toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      if (login.length < 2 || !name || !handle) throw new Err("Identifiant et nom requis.");
+      if (password.length < 8) throw new Err("Mot de passe : 8 caractères minimum.");
+      await users();
+      let acc;
+      const r = await upd("users", () => [], async (a) => {
+        if (a.some((x) => x.login.toLowerCase() === login.toLowerCase() || x.kvMail === `${handle}@${DOM}`)) return { abort: true };
+        if (carte && a.some((x) => x.idNumber === carte.idNumber)) return { abort: true };
+        const n = String(Math.max(0, ...a.map((x) => Number(String(x.kvId).slice(3)) || 0), ...a.map((x) => Number(String(x.kvSms).slice(7)) || 0)) + 1).padStart(4, "0");
+        acc = await mkUser({ login, name, password, kvId: "KV-" + n, kvSms: "KV-SMS-" + n, handle, color: COLORS[a.length % COLORS.length] });
+        if (carte) acc.idNumber = carte.idNumber;
+        a.push(acc); return {};
+      });
+      if (r.abort) throw new Err("Un compte existe déjà avec cet identifiant ou cette carte.", 409);
+      await welcome(acc, acc);
+      await th.fail();
+      return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(acc) });
     }
     if (path === "auth/logout") return json({ ok: true }, 200, { "Set-Cookie": setCookie(COOKIE, "", 0) });
 
@@ -217,8 +246,11 @@ export default async (req) => {
 
     if (POST && path === "keys/create") {
       const keys = await get("keys_" + me.kvId, []); if (keys.length >= 10) throw new Err("10 clés maximum.");
-      const token = `kvk_${me.kvId}_${crypto.randomBytes(24).toString("hex")}`, label = str(b.label, 60) || `Clé Script #${keys.length + 1}`;
-      await upd("keys_" + me.kvId, () => [], (a) => { a.push({ id: newId("k"), label, hash: sha(token), preview: token.slice(0, 12) + "…" + token.slice(-4), created: Date.now() }); return {}; });
+      const prises = new Set();
+      for (const u of await get("users", [])) for (const k of await get("keys_" + u.kvId, [])) prises.add(k.hash);
+      let token; do { token = newApiKey(); } while (prises.has(sha(token)));
+      const label = str(b.label, 60) || `Clé Script #${keys.length + 1}`;
+      await upd("keys_" + me.kvId, () => [], (a) => { a.push({ id: newId("k"), label, hash: sha(token), preview: "SKKV•••" + token.slice(-1), created: Date.now() }); return {}; });
       return json({ ok: true, token }); // affiché UNE seule fois
     }
     if (POST && path === "keys/revoke") { await upd("keys_" + me.kvId, () => [], (a) => { const i = a.findIndex((k) => k.id === b.id); if (i >= 0) a.splice(i, 1); return {}; }); return json({ ok: true }); }

@@ -39,6 +39,8 @@
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
+<script src="/krv-signup.js"></script>
+<script src="/krv-notif.js" data-krv-app="keyrshop"></script>
 </head>
 <body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
 
@@ -587,7 +589,7 @@ async function submitCheckout(e) {
               <button type="submit" class="w-full py-2.5 rounded-lg bg-ks-navy hover:bg-slate-800 text-white text-sm font-semibold">Se connecter</button>
             </form>
 
-            <form onsubmit="registerClient(event)" class="bg-white rounded-xl border border-ks-border p-6 shadow-sm space-y-4">
+            <div><form id="cli-reg-form" onsubmit="registerClient(event)" class="bg-white rounded-xl border border-ks-border p-6 shadow-sm space-y-4">
               <h2 class="text-lg font-extrabold text-ks-emerald">Créer un compte client</h2>
               <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Identifiant *</label><input id="cli-reg-user" required type="text" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
               <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nom complet *</label><input id="cli-reg-name" required type="text" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
@@ -595,9 +597,10 @@ async function submitCheckout(e) {
               <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Adresse de livraison</label><input id="cli-reg-addr" type="text" placeholder="Keyrville" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
               <div><label class="block text-xs font-bold uppercase text-slate-500 mb-1">Carte KR Banque (optionnel)</label><input id="cli-reg-card" type="text" placeholder="KR73 0000 0001" class="w-full font-mono px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-sm outline-none" /></div>
               <button type="submit" class="w-full py-2.5 rounded-lg bg-ks-emerald hover:bg-ks-emeraldDark text-white text-sm font-semibold">Créer mon compte</button>
-            </form>
+            </form></div>
           </div>
         `;
+        KrvSignup.attach(document.getElementById('cli-reg-form'), document.getElementById('cli-reg-name'));
         return;
       }
 
@@ -655,7 +658,8 @@ async function submitCheckout(e) {
         const r = await api('register', {
           username: document.getElementById('cli-reg-user').value, fullName: document.getElementById('cli-reg-name').value,
           password: document.getElementById('cli-reg-pass').value, address: document.getElementById('cli-reg-addr').value,
-          bankCard: document.getElementById('cli-reg-card').value
+          bankCard: document.getElementById('cli-reg-card').value,
+          identite: KrvSignup.data(e.target)
         });
         currentClient = r.client; clientOrders = [];
         updateHeaderSession(); renderAccount(); toast(r.message, 'success');

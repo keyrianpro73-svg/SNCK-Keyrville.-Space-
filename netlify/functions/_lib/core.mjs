@@ -68,7 +68,10 @@ export const viewUser = (u) => ({ name: u.name, admin: u.admin, roles: u.roles, 
 
 // ---- Données du portail : code de synchro, description, annonces ----
 export const DESCRIPTION_DEFAUT = "SNCK & Keyrville Space est le portail central des services de la SNCK et de Keyrville : annonces, accès aux applications, comptes et synchronisation des données.";
-export const getPortal = async () => { const p = (await S().get("portal", { type: "json" })) || {}; return { syncCode: p.syncCode || null, syncAt: p.syncAt || null, description: p.description || DESCRIPTION_DEFAUT, announcements: Array.isArray(p.announcements) ? p.announcements : [] }; };
+export const normSync = (v) => { const m = /^\s*SKKV\s*[•-]\s*(\d{4})\s*$/i.exec(String(v || "")); return m ? `SKKV • ${m[1]}` : null; };
+export const newSyncCode = () => `SKKV • ${String(crypto.randomInt(10000)).padStart(4, "0")}`;
+export const newApiKey = () => `SKKV${String(crypto.randomInt(10000)).padStart(4, "0")}`;
+export const getPortal = async () => { const p = (await S().get("portal", { type: "json" })) || {}; return { syncCode: normSync(p.syncCode), syncAt: p.syncAt || null, description: p.description || DESCRIPTION_DEFAUT, announcements: Array.isArray(p.announcements) ? p.announcements : [] }; };
 export const putPortal = (p) => S().setJSON("portal", p);
 
 export const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -77,7 +80,10 @@ export const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.f
 export async function authorizeData(req, id) {
   if (id === SESSION_ID) return (await currentUser(req)) ? { ok: true } : { ok: false, status: 401, error: "Connexion requise." };
   const p = await getPortal();
-  if (!/^[\w-]{8,64}$/.test(id) || !p.syncCode || !safeEq(id, p.syncCode)) return { ok: false, status: 404, error: "Code de synchronisation invalide." };
+  const th = await throttle(req, "sync", 10);
+  if (th.blocked) return { ok: false, status: 429, error: "Trop de tentatives. Réessaie dans 15 minutes." };
+  const code = normSync(id);
+  if (!code || !p.syncCode || !safeEq(code, p.syncCode)) { if (code) await th.fail(); return { ok: false, status: 404, error: "Code de synchronisation invalide." }; }
   return { ok: true };
 }
 

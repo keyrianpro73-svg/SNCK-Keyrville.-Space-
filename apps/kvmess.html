@@ -1224,6 +1224,8 @@
       .hero-banner { flex-direction: column; align-items: flex-start; }
     }
   </style>
+<script src="/krv-signup.js"></script>
+<script src="/krv-notif.js" data-krv-app="kvmess"></script>
 </head>
 <body>
 
@@ -1239,7 +1241,7 @@
         <div class="brand-pill">
           <div class="brand-logo">KV</div>
           <strong>KVMess@gerie</strong>
-          <span class="badge badge-success">Portail v1.0</span>
+          <span class="badge badge-success">Portail v1.1 (30/12/2026)</span>
         </div>
 
         <h1>La messagerie officielle du réseau <span>Keyrville</span>.</h1>
@@ -1305,10 +1307,18 @@
             Se connecter
           </button>
         </form>
+<details style="margin-top:20px"><summary style="cursor:pointer;font-weight:700;text-align:center">Créer un compte</summary>
+<div style="margin-top:12px"><form onsubmit="kvRegister(event)">
+<input name="u" required placeholder="Identifiant" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:10px;color:#0f172a;background:#fff">
+<input name="n" required placeholder="Nom complet" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:10px;color:#0f172a;background:#fff">
+<input name="p" type="password" required minlength="8" placeholder="Mot de passe (8 caractères min.)" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:10px;color:#0f172a;background:#fff">
+<button type="submit" style="width:100%;padding:11px;border:0;border-radius:10px;background:#059669;color:#fff;font-weight:700;cursor:pointer">Créer mon compte</button>
+<p class="reg-err" style="color:#dc2626;font-size:13px"></p></form></div></details>
+
 
         <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
           <span>Aucun compte actif ?</span>
-          <strong style="color:var(--text-secondary);">Contactez l'administrateur KV</strong>
+          <strong style="color:var(--text-secondary);">Crée-le ci-dessus</strong>
         </div>
       </div>
     </div>
@@ -2729,5 +2739,13 @@ print(res.json())</pre>
       try { await refreshData({ silent: true }); openApp(); startPolling(); } catch (e) { /* non connecté : écran de connexion */ }
     });
   </script>
+<script>
+async function kvRegister(e) {
+  e.preventDefault(); const f = e.target;
+  try { const r = await fetch('/api/kvmess/auth/register', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: f.u.value, name: f.n.value, password: f.p.value, identite: KrvSignup.data(f) }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); location.reload(); }
+  catch (x) { f.querySelector('.reg-err').textContent = x.message; }
+}
+KrvSignup.attach(document.querySelector('form[onsubmit="kvRegister(event)"]'), document.querySelector('form[onsubmit="kvRegister(event)"] [name=n]'));
+</script>
 </body>
 </html>

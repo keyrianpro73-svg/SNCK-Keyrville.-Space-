@@ -175,7 +175,7 @@
                         <i data-lucide="log-out" class="w-4 h-4"></i>
                     </button>
                 </div>
-                <p class="text-center text-[11px] text-slate-400 dark:text-slate-500">V 1.0 (1/12/2026)</p>
+                <p class="text-center text-[11px] text-slate-400 dark:text-slate-500">V 1.1 (30/12/2026)</p>
             </div>
         </aside>
 
@@ -733,6 +733,14 @@
                             <button id="restore-run-btn" onclick="runRestore(false)" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-all">Importer la sauvegarde</button>
                         </div>
                         <p id="restore-msg" class="hidden text-sm"></p>
+                        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-sm space-y-2">
+                            <b>Sauvegardes automatiques (chaque jour, 14 conservées)</b>
+                            <div class="flex flex-wrap gap-2"><select id="auto-date" class="rounded-lg px-2 py-1 bg-white text-slate-900 border"></select>
+                            <button type="button" onclick="autoBackup('list')" class="underline">Actualiser</button>
+                            <button type="button" onclick="autoBackup('now')" class="underline">Sauvegarder maintenant</button>
+                            <button type="button" onclick="autoBackup('download')" class="underline">Télécharger</button>
+                            <button type="button" onclick="autoBackup('restore')" class="underline text-rose-600">Restaurer</button></div>
+                        </div>
                         <div id="restore-report" class="hidden space-y-3"></div>
                     </div>
                 </div>
@@ -1570,8 +1578,20 @@
             sirius: { titre: 'Sirius', ou: 'menu Conduite (sillons), perturbations, parc, journal', cles: { sillons: 'Sillons', perturbations: 'Perturbations', parc: 'Rames du parc', travaux: 'Journées travaux', activity: "Entrées du journal d'activité" } },
             banque: { titre: 'Banque KR', ou: 'comptes et transactions', cles: { comptesAjoutes: 'Comptes ajoutés', comptesMisAJour: 'Comptes mis à jour', comptesIgnores: 'Comptes déjà présents', transactionsAjoutees: 'Transactions ajoutées', transactionsIgnorees: 'Transactions déjà présentes' } },
             kvmess: { titre: 'KVMess@gerie', ou: 'comptes KV, SMS, mails, notifications', cles: { comptesAjoutes: 'Comptes ajoutés', comptesMisAJour: 'Comptes mis à jour', comptesIgnores: 'Comptes déjà présents', smsAjoutes: 'SMS ajoutés', mailsAjoutes: 'Mails reçus ajoutés', notificationsAjoutees: 'Notifications ajoutées', contactsAjoutes: 'Contacts ajoutés' } },
-            keyrposte: { titre: 'Keyrposte', ou: 'colis en circulation et historique', cles: { actifsAjoutes: 'Colis en circulation ajoutés', historiqueAjoute: "Colis d'historique ajoutés", remplaces: 'Remplacés', ignores: 'Déjà présents', invalides: 'Invalides ignorés' } }
+            keyrposte: { titre: 'Keyrposte', ou: 'colis en circulation et historique', cles: { actifsAjoutes: 'Colis en circulation ajoutés', historiqueAjoute: "Colis d'historique ajoutés", remplaces: 'Remplacés', ignores: 'Déjà présents', invalides: 'Invalides ignorés' } },
+            identites: { titre: 'Keyridentités', ou: 'cartes d\'identité', cles: { cartesAjoutees: 'Cartes ajoutées', cartesRemplacees: 'Cartes remplacées', cartesIgnorees: 'Cartes déjà présentes', photosImportees: 'Photos importées', invalides: 'Invalides ignorées' } }
         };
+        async function autoBackup(a) {
+            const sel = $('auto-date');
+            try {
+                if (a === 'download') { if (sel.value) location.href = '/api/backups?date=' + encodeURIComponent(sel.value); return; }
+                if (a === 'now') await post('/api/backups', { action: 'now' });
+                if (a === 'restore') { if (!sel.value || !confirm('Restaurer la sauvegarde ' + sel.value + ' ? Les données actuelles seront remplacées.')) return; await post('/api/backups', { action: 'restore', date: sel.value }); }
+                const d = await api('/api/backups');
+                sel.replaceChildren(...d.dates.map(x => new Option(x, x)));
+                if (a !== 'list') showToast('Fait.', 'success');
+            } catch (e) { showToast(e.message, 'error'); }
+        }
         function resetRestore() { $('restore-msg').classList.add('hidden'); $('restore-report').classList.add('hidden'); $('restore-report').innerHTML = ''; }
         async function lireFichierTexte(file) {
             const buf = new Uint8Array(await file.arrayBuffer());

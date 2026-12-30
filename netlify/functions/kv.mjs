@@ -2,6 +2,8 @@
 //  GET  /api/kv?action=sync        -> instantané des données visibles par l'utilisateur
 //  GET  /api/kv?photo=<clé>        -> image d'une annonce
 //  POST /api/kv {action:"register|login|logout|listing|owner_action|end_rental|start_conv|send_msg|read|pay"}
+import { notifier } from "./_lib/notif.mjs";
+import { verifierCarte } from "./_lib/idsignup.mjs";
 import crypto from "node:crypto";
 import { S, json, hashPwd, throttle, safeEq, configOk, notConfigured } from "./_lib/core.mjs";
 import { bankStore, ensureBank, updBank, applyTx, findUser, update, newId, round2, Err, signTok, readTok, getCookie, setCookie } from "./_lib/kr.mjs";
@@ -189,12 +191,13 @@ export default async (req) => {
     if (a === "register") {
       const th = await throttle(req, "kv-reg", 10);
       if (th.blocked) throw new Err("Trop de tentatives. Réessaie plus tard.", 429);
-      const name = str(b.name, 60), email = str(b.email, 120).toLowerCase(), pw = String(b.password || "");
+      const carte = b.identite ? await verifierCarte(req, b.identite) : null;
+      const name = carte ? carte.fullName : str(b.name, 60), email = str(b.email, 120).toLowerCase(), pw = String(b.password || "");
       if (name.length < 2) throw new Err("Indique ton nom et prénom.");
       if (!EMAIL.test(email)) throw new Err("Adresse e-mail invalide.");
       if (pw.length < 6) throw new Err("Mot de passe : 6 caractères minimum.");
-      const salt = crypto.randomBytes(16).toString("hex"), u = { id: newId("u"), name, email, salt, hash: await hashPwd(pw, salt), created: new Date().toISOString() };
-      const r = await upd("users", (arr) => { if (arr.some((x) => x.email === email)) return { abort: true }; arr.push(u); return {}; });
+      const salt = crypto.randomBytes(16).toString("hex"), u = { id: newId("u"), name, email, salt, hash: await hashPwd(pw, salt), created: new Date().toISOString(), ...(carte ? { idNumber: carte.idNumber } : {}) };
+      const r = await upd("users", (arr) => { if (arr.some((x) => x.email === email || (carte && x.idNumber === carte.idNumber))) return { abort: true }; arr.push(u); return {}; });
       if (r.abort) { await th.fail(); throw new Err("Un compte existe déjà avec cet e-mail."); }
       return json({ ok: true }, 200, { "Set-Cookie": setCookie(COOKIE, signTok({ u: u.id }, TTL), TTL) });
     }
@@ -285,6 +288,7 @@ export default async (req) => {
       const now = Date.now();
       await upd("msgs_" + c.id, (arr) => { arr.push({ from: me.id, text, date: now }); if (arr.length > 500) arr.splice(0, arr.length - 500); return {}; });
       await upd("convs", (arr) => { const x = arr.find((y) => y.id === c.id); if (x) { x.lastAt = now; x.reads = x.reads || {}; x.reads[me.id] = now; } return {}; });
+      await notifier({ app: "keyrvilimo", id: c.a === me.id ? c.b : c.a }, `Keyrvilimo : nouveau message (${c.listingTitle})`, text);
       return json({ ok: true });
     }
     if (a === "read") {

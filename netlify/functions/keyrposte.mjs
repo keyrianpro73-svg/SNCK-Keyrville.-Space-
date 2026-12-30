@@ -4,6 +4,7 @@
 //  POST /api/keyrposte {action:"login"|"logout"}                                 connexion (cookie)
 //  GET  /api/keyrposte?key=<clé API>          {active, history} complets (compte connecté ou clé API)
 //  POST /api/keyrposte {action:"create"|"save"|"archive", ...}                   gestion des colis (compte, ou clé si API_KEY_WRITE)
+import { notifier } from "./_lib/notif.mjs";
 import { json, S, throttle, safeEq, configOk, notConfigured } from "./_lib/core.mjs";
 import { update, Err, signTok, readTok, getCookie, setCookie } from "./_lib/kr.mjs";
 
@@ -90,6 +91,10 @@ const handler = async (req) => {
     if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
     const p = b.parcel && typeof b.parcel === "object" ? b.parcel : {};
 
+    const faites = (x) => (x && x.steps ? x.steps.filter((s) => s.completed).length : 0);
+    const pid = str(b.action === "archive" || b.action === "notif_email" ? b.id : p.id, 10).toUpperCase();
+    const ancien = fresh(await store().get(KEY, { type: "json" })).active.find((x) => x.id === pid);
+    const avant = faites(ancien), perturbAvant = (ancien && ancien.disruption) || "";
     const out = await update(store(), KEY, init, (doc) => {
       doc.active = Array.isArray(doc.active) ? doc.active : []; doc.history = Array.isArray(doc.history) ? doc.history : [];
       if (b.action === "create") {
@@ -109,6 +114,13 @@ const handler = async (req) => {
         Object.assign(cur, f);
         return { ok: true };
       }
+      if (b.action === "notif_email") {
+        const cur = doc.active.find((x) => x.id === str(b.id, 10).toUpperCase()), mail = str(b.email, 120).toLowerCase();
+        if (!cur) throw new Err("Colis introuvable.", 404);
+        if (mail && !/^[a-z0-9._-]+@keyrville\.kv$/.test(mail)) throw new Err("Adresse attendue : nom@keyrville.kv");
+        cur.notifEmail = mail;
+        return { ok: true };
+      }
       if (b.action === "archive") {
         const i = doc.active.findIndex((x) => x.id === str(b.id, 10).toUpperCase());
         if (i < 0) throw new Err("Colis introuvable (peut-être déjà archivé).", 404);
@@ -123,6 +135,10 @@ const handler = async (req) => {
       }
       throw new Err("Action inconnue.");
     }).then(async () => fresh(await store().get(KEY, { type: "json" })));
+    const colis = out.active.concat(out.history).find((x) => x.id === pid);
+    const dest = colis && (colis.notifEmail || colis.email);
+    if (colis && colis.disruption && colis.disruption !== perturbAvant) await notifier({ email: dest }, `Colis ${colis.id} : perturbation`, colis.disruption);
+    if (colis && faites(colis) > avant) await notifier({ email: dest }, `Colis ${colis.id} : nouvelle étape`, `Ton colis a avancé (étape ${faites(colis)} sur ${NSTEPS}).`);
     return json(out);
   } catch (e) {
     if (e instanceof Err) return json({ error: e.message }, e.status);

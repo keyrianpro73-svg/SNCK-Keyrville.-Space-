@@ -10,9 +10,10 @@
 import crypto from "node:crypto";
 import { S, json, currentUser, configOk, notConfigured, hashPwd, journal } from "./_lib/core.mjs";
 import { update, bankStore, ensureBank, newId, round2, Err } from "./_lib/kr.mjs";
+import { idStore, photoStore, randomAlnum } from "./_lib/idlookup.mjs";
 import { lireSauvegarde } from "./_lib/backup.mjs";
 
-const PARTS = ["sirius", "banque", "kvmess", "keyrposte"];
+const PARTS = ["sirius", "banque", "kvmess", "keyrposte", "identites"];
 const mdp = () => crypto.randomBytes(9).toString("base64url");
 const tab = (v) => (Array.isArray(v) ? v : []);
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -247,6 +248,35 @@ async function keyrposte(bk, mode, dry, warn) {
   return out.r;
 }
 
+/* ================= KEYRVILLE IDENTITÉS ================= */
+async function identites(bk, mode, dry, warn) {
+  const rap = { cartesAjoutees: 0, cartesRemplacees: 0, cartesIgnorees: 0, photosImportees: 0, invalides: 0 };
+  const photos = [];
+  const out = await update(idStore(), "cards", () => [], (cards) => {
+    const r = { ...rap }; photos.length = 0;
+    for (const x of tab(bk.identites)) {
+      const personalCode = str(x.personalCode, 10).toUpperCase();
+      const lastName = str(x.lastName, 60).toUpperCase(), firstName = str(x.firstName, 60), idNumber = str(x.idNumber, 20);
+      if (!/^[A-Z0-9]{10}$/.test(personalCode) || !lastName || !firstName || !idNumber) { r.invalides++; continue; }
+      const i = cards.findIndex((c) => c.personalCode === personalCode);
+      if (i >= 0 && mode !== "remplacer") { r.cartesIgnorees++; continue; }
+      const cur = i >= 0 ? cards[i] : null;
+      const card = {
+        ...(cur || { id: newId("card"), qrRef: "KRV-REF-" + randomAlnum(10), createdBy: "import", createdAt: Date.now() }),
+        idNumber, personalCode, lastName, firstName, dob: str(x.dob, 10) || (cur && cur.dob) || "",
+        issuedAt: str(x.issuedAt, 10), expiresAt: str(x.expiresAt, 10), status: x.status === "Invalide" ? "Invalide" : "Valide",
+      };
+      if (cur) { cards[i] = card; r.cartesRemplacees++; } else { cards.push(card); r.cartesAjoutees++; }
+      const ph = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(x.photo || ""));
+      if (ph && ph[1].length <= 600000) { photos.push([card.id, ph[1]]); r.photosImportees++; }
+    }
+    return dry ? { abort: true, r } : { r };
+  });
+  if (!dry) for (const [id, b64] of photos) await photoStore().set(id, b64);
+  if (out.r.invalides) warn.push(`Keyridentités : ${out.r.invalides} carte(s) ignorée(s) (données incomplètes).`);
+  return out.r;
+}
+
 /* ================= gestionnaire ================= */
 export default async (req) => {
   if (!configOk()) return notConfigured();
@@ -265,7 +295,7 @@ export default async (req) => {
     const only = Array.isArray(b.only) && b.only.length ? b.only.filter((x) => PARTS.includes(x)) : PARTS;
 
     const bk = lireSauvegarde(texte);
-    const trouve = { sirius: !!(bk.sirius || bk.sillons), banque: !!bk.banque, kvmess: bk.kvmess.length > 0, keyrposte: !!bk.keyrposte };
+    const trouve = { sirius: !!(bk.sirius || bk.sillons), banque: !!bk.banque, kvmess: bk.kvmess.length > 0, keyrposte: !!bk.keyrposte, identites: bk.identites.length > 0 };
     if (!Object.values(trouve).some(Boolean)) return json({ error: "Aucune donnée reconnue : ce fichier ne ressemble pas à une sauvegarde « MAXI BACKUP KEYRVILLE ».", ignores: bk.ignores }, 422);
 
     const rapport = {}, ident = [], warn = [];
@@ -274,6 +304,7 @@ export default async (req) => {
     await run("banque", () => banque(bk, mode, dry, ident));
     await run("kvmess", () => kvmess(bk, mode, dry, ident, warn));
     await run("keyrposte", () => keyrposte(bk, mode, dry, warn));
+    await run("identites", () => identites(bk, mode, dry, warn));
     if (!dry) {
       const faits = Object.keys(rapport).filter((k) => !rapport[k].erreur);
       if (faits.length) await journal(u.name, "admin_restauration", `Restauration d'une sauvegarde (${mode}) : ${faits.join(", ")}`);

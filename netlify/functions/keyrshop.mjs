@@ -10,6 +10,8 @@
 // Règles : prix, quantités, frais et total sont recalculés ICI ; le débit passe par le moteur Banque KR côté serveur avec une référence unique par commande
 // (impossible de débiter deux fois la même commande) ; les stocks ne baissent qu'après confirmation du paiement (une réservation de 5 minutes,
 // qui n'est pas une baisse de stock, empêche seulement que deux clients paient le dernier exemplaire en même temps).
+import { notifier } from "./_lib/notif.mjs";
+import { verifierCarte } from "./_lib/idsignup.mjs";
 import { S, json, wrap, readJson, str, makeStaff, parseJpeg, jpegResponse, throttle, update, Err, round2, newId, signTok, readTok, getCookie, setCookie, bankDebit } from "./_lib/hub.mjs";
 import { hashPwd, safeEq } from "./_lib/core.mjs";
 import { ensureBank } from "./_lib/kr.mjs";
@@ -174,7 +176,8 @@ async function clientAction(req, a, b) {
   if (a === "register") {
     const th = await throttle(req, "ks-register", 10);
     if (th.blocked) throw new Err("Trop de créations de compte. Réessaie plus tard.", 429);
-    const username = str(b.username, 32).toLowerCase(), fullName = str(b.fullName, 80), pwd = String(b.password || "");
+    const carte = b.identite ? await verifierCarte(req, b.identite) : null;
+    const username = str(b.username, 32).toLowerCase(), fullName = carte ? carte.fullName : str(b.fullName, 80), pwd = String(b.password || "");
     if (!/^[a-z0-9_.-]{3,32}$/.test(username)) throw new Err("Identifiant : 3 à 32 caractères (lettres, chiffres, point, tiret, underscore).");
     if (!fullName) throw new Err("Le nom complet est obligatoire.");
     if (pwd.length < 6) throw new Err("Le mot de passe doit contenir au moins 6 caractères.");
@@ -182,7 +185,8 @@ async function clientAction(req, a, b) {
     let c;
     await update(SHOP(), "clients", () => [], (arr) => {
       if (arr.some((x) => x.username === username)) throw new Err("Cet identifiant existe déjà.", 409);
-      c = { id: newId("cli"), username, fullName, salt, hash, address: str(b.address, 200), bankCard: str(b.bankCard, 40), createdAt: nowIso() };
+      if (carte && arr.some((x) => x.idNumber === carte.idNumber)) throw new Err("Un compte existe déjà pour cette carte.", 409);
+      c = { idNumber: carte ? carte.idNumber : undefined, id: newId("cli"), username, fullName, salt, hash, address: str(b.address, 200), bankCard: str(b.bankCard, 40), createdAt: nowIso() };
       arr.push(c);
     });
     await th.fail(); // compte comme une création (limite par IP)
@@ -273,7 +277,9 @@ async function managerAction(req, a, b) {
     return json({ ok: true, message: "Suivi mis à jour." });
   }
   if (a === "mgr_order_status") {
-    await mut((d) => { const o = order(d); if (/^Annulée/.test(o.status)) throw new Err("Commande annulée.", 409); o.status = o.mode === "delivery" ? "Livrée" : "Prête en magasin"; hist(d, who, "État commande", `${o.number} → ${o.status}`); });
+    let cmd;
+    await mut((d) => { const o = order(d); cmd = o; if (/^Annulée/.test(o.status)) throw new Err("Commande annulée.", 409); o.status = o.mode === "delivery" ? "Livrée" : "Prête en magasin"; hist(d, who, "État commande", `${o.number} → ${o.status}`); });
+    await notifier({ app: "keyrshop", id: cmd.clientId }, `Keyrshop : commande ${cmd.number}`, cmd.status);
     return json({ ok: true, message: "État de commande mis à jour." });
   }
   if (a === "mgr_refund") {
