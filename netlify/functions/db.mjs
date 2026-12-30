@@ -1,5 +1,6 @@
 // Base centrale Sirius : accès par session connectée (?id=_session_) ou par code de synchronisation.
 // Les comptes ne vivent PAS dans ce document : ils sont gérés par /api/accounts et ne sortent jamais d'ici.
+import { notifierRetards } from "./_lib/notif.mjs";
 import { json, S, authorizeData } from "./_lib/core.mjs";
 import { update } from "./_lib/kr.mjs";
 
@@ -17,6 +18,7 @@ export default async (req) => {
     delete body.accounts; // un client ne peut jamais écrire les comptes
     // Écriture avec contrôle de version + le journal d'activité écrit côté serveur (comptes, restauration) n'est jamais effacé par un PUT venu d'un client qui avait lu le document avant.
     const cle = (e) => `${e && e.t}|${e && e.by}|${e && e.detail}`;
+    const avant = (await store.get("central", { type: "json" })) || {};
     await update(store, "central", () => ({}), (doc) => {
       const mien = Array.isArray(body.activity) ? body.activity : [], vus = new Set(mien.map(cle));
       const extra = (Array.isArray(doc.activity) ? doc.activity : []).filter((e) => e && !vus.has(cle(e)));
@@ -25,6 +27,7 @@ export default async (req) => {
       Object.assign(doc, next);
       return {};
     });
+    await notifierRetards(avant, body);
     return json({ ok: true });
   }
   return json({ error: "Méthode non autorisée." }, 405);

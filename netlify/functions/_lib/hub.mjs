@@ -1,5 +1,6 @@
 // Briques communes aux services Keyrshop, Keyrflics et Keyrville Identités :
 // comptes responsables (mot de passe haché, session signée), lecture JSON, journaux mensuels, photos, paiement Banque KR idempotent.
+import { CONFIG } from "./config.mjs";
 import crypto from "node:crypto";
 import { S, json, hashPwd, safeEq, throttle, configOk, notConfigured } from "./core.mjs";
 import { update, updBank, ensureBank, applyTx, Err, round2, newId, signTok, readTok, getCookie, setCookie } from "./kr.mjs";
@@ -31,8 +32,8 @@ export const wrap = (name, handler) => async (req) => {
    Les mots de passe ne figurent jamais dans le code : ils viennent des variables Netlify (premier démarrage ou réinitialisation),
    puis sont conservés uniquement sous forme PBKDF2 (sel + hash). Un mot de passe changé depuis l'interface prime sur la variable. */
 const MIN_PWD = 6;
-const envPwd = (names) => { for (const n of names) { const v = process.env[n]; if (v && v.length >= MIN_PWD) return v; } return null; };
-const fingerprint = (pwd) => crypto.createHmac("sha256", process.env.AUTH_SECRET || "").update("staff-fp:" + pwd).digest("hex");
+const envPwd = (names) => { for (const n of names) { const v = CONFIG[n]; if (v && v.length >= MIN_PWD) return v; } return null; };
+const fingerprint = (pwd) => crypto.createHmac("sha256", CONFIG.AUTH_SECRET || "").update("staff-fp:" + pwd).digest("hex");
 
 export function makeStaff({ store, cookie, ttl = 8 * 3600, users }) {
   const st = () => S(store);

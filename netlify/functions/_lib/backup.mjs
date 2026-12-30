@@ -64,7 +64,7 @@ export function blocs(texte) {
 
 /* Classe les blocs par application. Résultat : { sirius, sillons, banque, kvmess:[{profil,notifications,messages}], keyrposte, ignores:[...] } */
 export function lireSauvegarde(texte) {
-  const res = { sirius: null, sillons: null, banque: null, kvmess: [], keyrposte: null, ignores: [] };
+  const res = { sirius: null, sillons: null, banque: null, kvmess: [], keyrposte: null, identites: [], ignores: [] };
   const comptes = new Map();
   const compteDe = (b) => { const k = b.compte || "?"; if (!comptes.has(k)) comptes.set(k, { compte: k }); return comptes.get(k); };
   for (const b of blocs(texte)) {
@@ -77,6 +77,7 @@ export function lireSauvegarde(texte) {
     else if (/KVMESS/.test(b.rubrique) && /NOTIFICATIONS/.test(b.titre)) compteDe(b).notifications = d;
     else if (/KVMESS/.test(b.rubrique) && /MESSAGES/.test(b.titre)) compteDe(b).messages = d;
     else if (/KEYRPOSTE/.test(b.rubrique)) res.keyrposte = d;
+    else if (/KEYRIDENTIT/.test(b.rubrique) && d.identity) res.identites.push({ ...d.identity, personalCode: b.titre.replace(/^IDENTITE\s+/, "") });
     else res.ignores.push(`${b.rubrique || "?"} / ${b.titre} : section non reconnue`);
   }
   res.kvmess = [...comptes.values()].filter((c) => c.profil && c.profil.kvId);

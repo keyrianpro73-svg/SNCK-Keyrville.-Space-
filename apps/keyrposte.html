@@ -1243,6 +1243,8 @@
                                     <span>Modifier les informations</span>
                                 </button>
 
+                                <button type="button" onclick="setNotifEmail('${escapeHtml(p.id)}')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700">✉️ E-mail de suivi${p.notifEmail ? ' ✓' : ''}</button>
+
                                 <!-- Bouton "Suivi du colis" juste en dessous -->
                                 <button type="button" onclick="openTrackingManagerModal('${escapeHtml(p.id)}')" class="w-full px-3.5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
                                     <i data-lucide="route" class="w-3.5 h-3.5"></i>
@@ -1295,6 +1297,15 @@
         }
 
         // Modale Modification Informations
+        async function setNotifEmail(id) {
+            const email = prompt('Adresse KV Mail qui recevra les étapes et perturbations (vide pour retirer) :');
+            if (email === null) return;
+            try {
+                await callApi(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'notif_email', id, email: email.trim() }) });
+                await refreshStaff(true); alert('Adresse enregistrée.');
+            } catch (e) { alert(e.message); }
+        }
+
         function openEditInfoModal(id) {
             const parcel = activeParcels.find(p => p.id === id);
             if (!parcel) return;

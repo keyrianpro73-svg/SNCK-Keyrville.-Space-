@@ -5,6 +5,7 @@
 //                             |"arrest_add"|"arrest_status"|"inv_add"|"inv_status"|"inv_attach"|"complaint_add"|"complaint_status"|"complaint_link"
 //                             |"fine_add"|"fine_pay"|"wanted_add"|"wanted_status"|"settings_save"}
 //  POST /api/keyrflics {action:"fine_pay_public", number, card}   règlement volontaire par l'habitant (avant la date limite, sans compte)
+import { notifier } from "./_lib/notif.mjs";
 import { S, json, wrap, readJson, str, today, DATE_RE, makeStaff, parseJpeg, jpegResponse, throttle, update, Err, round2, newId, bankDebit, appendMonthly, readMonthly } from "./_lib/hub.mjs";
 import { consultInternal } from "./_lib/idlookup.mjs";
 
@@ -229,6 +230,8 @@ async function action(req, me, a, b) {
     let f;
     await mut((d) => { need(d.persons, str(b.personId, 60), "Fiche"); f = { id: newId("amd"), number: nextNumber(d, "AMD"), personId: str(b.personId, 60), reason: req_(b.reason, "Motif", 200), description: str(b.description, 1000), initialAmount: amount, currentAmount: amount, issuedDate: today(), dueDate: due, status: "Impayée", paymentRef: null, issuedBy: actor, payments: [] }; d.fines.unshift(f); });
     await log(actor, "Création amende", `${f.number} (${personName(await getDb(), f.personId)})`, "Succès", `${amount} KR — ${f.reason}`);
+    const fiche = ((await getDb()).persons || []).find((x) => x.id === f.personId);
+    if (fiche) await notifier({ idNumber: fiche.idNumber }, `Keyrflics : amende ${f.number}`, `${amount} KR à payer avant le ${due}. Motif : ${f.reason}`);
     return done(me, `Amende ${f.number} émise.`);
   }
   if (a === "fine_pay") {
