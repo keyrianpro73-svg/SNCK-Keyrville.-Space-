@@ -1115,7 +1115,7 @@ body{color:#0f172a}
                     </h3>
                     
                     <form id="form-sillon" onsubmit="handleCreateSillon(event)" class="space-y-6">
-                        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6">
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-2">Type de train</label>
                                 <select id="sillon-type" onchange="genererNumeroSillon(false)" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white">
@@ -1141,6 +1141,10 @@ body{color:#0f172a}
                                 <label class="block text-sm font-medium text-gray-400 mb-2">Matériel</label>
                                 <select id="sillon-composition" required class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white"></select>
                                 <p id="sillon-materiel-msg" class="text-xs text-amber-400 mt-1 hidden"></p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-2">Prix du billet (KR)</label>
+                                <input type="number" id="sillon-prix" min="0" step="0.01" value="5" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white">
                             </div>
                         </div>
 
@@ -1348,13 +1352,11 @@ body{color:#0f172a}
                 <div id="pc-cabine-perturbations" class="sv-pert"></div>
                 <div class="sv-btns">
                     <button id="btn-commencer-pc" onclick="toggleCommencerConduite()" disabled class="btn-commencer-conduite sv-btn">Commencer le service (Attente heure départ)</button>
-                    <button onclick="openRetardModal()" class="sv-btn"><i class="fa-solid fa-clock"></i> Signaler retard / avance</button>
-                    <button onclick="openArretExcModal()" class="sv-btn"><i class="fa-solid fa-circle-exclamation"></i> Arrêt exceptionnel</button>
-                    <button onclick="openArretSupModal()" class="sv-btn"><i class="fa-solid fa-circle-xmark"></i> Supprimer un arrêt</button>
+                    <button onclick="openGestionArrets()" class="sv-btn"><i class="fa-solid fa-location-dot"></i> Gestion des arrêts</button>
+                    <button onclick="openRegularite()" class="sv-btn"><i class="fa-solid fa-gauge-high"></i> Régularité</button>
                 </div>
                 <div class="sv-btns sv-btns2">
                     <button id="pc-btn-fin-service" onclick="ouvrirFicheFinService()" disabled class="sv-btn sv-sm sv-end"><i class="fa-solid fa-flag-checkered"></i> Finir le service (<span class="fin-service-timer">En attente</span>)</button>
-                    <button onclick="supprimerService()" class="sv-btn sv-sm sv-del"><i class="fa-solid fa-trash"></i> Supprimer le Service</button>
                 </div>
             </div>
           </div>
@@ -1386,13 +1388,11 @@ body{color:#0f172a}
                 <div id="tel-cabine-perturbations" class="sv-pert"></div>
                 <div class="sv-btns">
                     <button id="btn-commencer-tel" onclick="toggleCommencerConduite()" disabled class="btn-commencer-conduite sv-btn"><i class="fa-solid fa-play"></i> Commencer</button>
-                    <button onclick="openRetardModal()" class="sv-btn"><i class="fa-solid fa-clock"></i> Avance / Retard</button>
-                    <button onclick="openArretExcModal()" class="sv-btn"><i class="fa-solid fa-circle-exclamation"></i> Arrêt exceptionnel</button>
-                    <button onclick="openArretSupModal()" class="sv-btn"><i class="fa-solid fa-circle-xmark"></i> Supprimer un arrêt</button>
+                    <button onclick="openGestionArrets()" class="sv-btn"><i class="fa-solid fa-location-dot"></i> Gestion des arrêts</button>
+                    <button onclick="openRegularite()" class="sv-btn"><i class="fa-solid fa-gauge-high"></i> Régularité</button>
                 </div>
                 <div class="sv-btns sv-btns2">
                     <button id="tel-btn-b3" onclick="ouvrirFicheFinService()" disabled class="sv-btn sv-sm sv-end"><i class="fa-solid fa-flag-checkered"></i> Finir (<span class="fin-service-timer">En attente</span>)</button>
-                    <button onclick="supprimerService()" class="sv-btn sv-sm sv-del"><i class="fa-solid fa-trash"></i> Supprimer le service</button>
                 </div>
             </div>
           </div>
@@ -1428,6 +1428,39 @@ body{color:#0f172a}
         </div>
     </div>
 
+    <div id="modal-gestion-arrets" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-snck-card border border-snck-border max-w-md w-full rounded-2xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-xl font-bold text-white"><i class="fa-solid fa-location-dot text-blue-400 mr-2"></i>Gestion des arrêts</h3>
+            <p class="text-sm text-gray-400">Gérer les arrêts prévus et ajouter un arrêt exceptionnel pendant le parcours.</p>
+            <button type="button" onclick="ouvrirDepuisMenuArrets(openArretExcModal)" class="w-full text-left p-4 rounded-xl bg-snck-dark border border-snck-border hover:border-rose-500/50">
+                <span class="block font-semibold text-rose-300">Arrêts exceptionnels</span><span class="block text-xs text-gray-400 mt-1">Ajouter ou retirer un arrêt exceptionnel et définir sa durée.</span>
+            </button>
+            <button type="button" onclick="ouvrirDepuisMenuArrets(openArretSupModal)" class="w-full text-left p-4 rounded-xl bg-snck-dark border border-snck-border hover:border-red-500/50">
+                <span class="block font-semibold text-red-300">Arrêts supprimés</span><span class="block text-xs text-gray-400 mt-1">Supprimer ou rétablir un arrêt commercial.</span>
+            </button>
+            <button type="button" onclick="ouvrirDepuisMenuArrets(openDureeArretModal)" class="w-full text-left p-4 rounded-xl bg-snck-dark border border-snck-border hover:border-blue-500/50">
+                <span class="block font-semibold text-blue-300">Temps d'arrêt en gare</span><span class="block text-xs text-gray-400 mt-1">Définir la durée prévue aux gares intermédiaires.</span>
+            </button>
+            <div class="flex justify-end"><button type="button" onclick="fermerMenuArrets()" class="px-4 py-2 rounded-xl bg-snck-dark border border-snck-border text-gray-300">Fermer</button></div>
+        </div>
+    </div>
+    <div id="modal-regularite" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-snck-card border border-snck-border max-w-md w-full rounded-2xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-xl font-bold text-white"><i class="fa-solid fa-gauge-high text-amber-400 mr-2"></i>Régularité</h3>
+            <p class="text-sm text-gray-400">Ajuster les horaires, les arrêts commerciaux ou le service.</p>
+            <button type="button" onclick="ouvrirDepuisMenuRegularite(openRetardModal)" class="w-full text-left p-4 rounded-xl bg-snck-dark border border-snck-border hover:border-amber-500/50">
+                <span class="block font-semibold text-amber-300">Retard / avance</span><span class="block text-xs text-gray-400 mt-1">Appliquer un écart global ou par gare.</span>
+            </button>
+            <button type="button" onclick="ouvrirDepuisMenuRegularite(openDureeArretModal)" class="w-full text-left p-4 rounded-xl bg-snck-dark border border-snck-border hover:border-blue-500/50">
+                <span class="block font-semibold text-blue-300">Temps d'arrêt en gare</span><span class="block text-xs text-gray-400 mt-1">Modifier la durée d'arrêt d'une gare sur le parcours.</span>
+            </button>
+            <button type="button" onclick="ouvrirDepuisMenuRegularite(supprimerService)" class="w-full text-left p-4 rounded-xl bg-snck-dark border border-snck-border hover:border-red-500/50">
+                <span class="block font-semibold text-red-300">Supprimer le service</span><span class="block text-xs text-gray-400 mt-1">Signaler la suppression de ce train.</span>
+            </button>
+            <div class="flex justify-end"><button type="button" onclick="fermerMenuRegularite()" class="px-4 py-2 rounded-xl bg-snck-dark border border-snck-border text-gray-300">Fermer</button></div>
+        </div>
+    </div>
+
     <!-- MODALE ARRÊT EXCEPTIONNEL -->
     <div id="modal-arret-exc" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-snck-card border border-snck-border max-w-md w-full rounded-2xl p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
@@ -1438,6 +1471,20 @@ body{color:#0f172a}
                 <div class="flex justify-end gap-3 pt-2">
                     <button type="button" onclick="closeArretExcModal()" class="px-4 py-2 rounded-xl bg-snck-dark border border-snck-border text-gray-300">Annuler</button>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold">Appliquer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-duree-arret" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-snck-card border border-snck-border max-w-md w-full rounded-2xl p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <h3 class="text-xl font-bold text-blue-300 flex items-center gap-2"><i class="fa-solid fa-stopwatch"></i> Temps d'arrêt en gare</h3>
+            <p class="text-xs text-gray-400">Modifie le temps d'arrêt prévu aux gares intermédiaires. Les horaires suivants seront recalculés.</p>
+            <form onsubmit="handleDureeArret(event)" class="space-y-4">
+                <div id="duree-arret-liste" class="space-y-2"></div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeDureeArretModal()" class="px-4 py-2 rounded-xl bg-snck-dark border border-snck-border text-gray-300">Annuler</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold">Appliquer</button>
                 </div>
             </form>
         </div>
@@ -1508,6 +1555,10 @@ body{color:#0f172a}
             <h3 id="mat-titre" class="text-xl font-bold"></h3>
             <div><label class="block text-sm text-gray-400 mb-1">Numéro du matériel *</label><input id="mat-numero" required class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></div>
             <div><label class="block text-sm text-gray-400 mb-1">Type de matériel</label><input id="mat-type" list="mat-types" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"><datalist id="mat-types"></datalist></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-sm text-gray-400 mb-1">Locomotives</label><input id="mat-locomotives" type="number" min="0" max="20" value="1" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></div>
+                <div><label class="block text-sm text-gray-400 mb-1">Voitures / wagons</label><input id="mat-voitures" type="number" min="0" max="100" value="5" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></div>
+            </div>
             <div><label class="block text-sm text-gray-400 mb-1">Nom ou surnom (facultatif)</label><input id="mat-nom" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></div>
             <div class="grid grid-cols-2 gap-3">
                 <div><label class="block text-sm text-gray-400 mb-1">Gare / installation actuelle</label><select id="mat-gare" onchange="majVoiesDatalist()" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></select></div>
@@ -1692,8 +1743,8 @@ function diffListe(avant, apres) {
     return { ajouts, retraits, modifs, total: ajouts.length + retraits.length + modifs.length };
 }
 // Vérification des autorisations (exécutée dans la couche d'accès aux données, pas dans l'interface)
-const CHAMPS_PLANNING = ['numero', 'ligne', 'dateBrute', 'dateJJMM', 'depart', 'origine', 'terminus', 'voieFontaine', 'voieVille', 'voies', 'segments'];
-const CHAMPS_MATERIEL = ['composition', 'materielId', 'materielNumero'];
+const CHAMPS_PLANNING = ['numero', 'ligne', 'dateBrute', 'dateJJMM', 'depart', 'origine', 'terminus', 'voieFontaine', 'voieVille', 'voies', 'segments', 'prixKR'];
+const CHAMPS_MATERIEL = ['composition', 'materielId', 'materielNumero', 'locomotives', 'voitures'];
 function verifierDroitsEtat(user, d) {
     if (user.admin) return;
     const has = r => user.roles.includes(r);
@@ -3410,9 +3461,14 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             const dateBrute = document.getElementById('sillon-date').value;
             const dateJJMM = formaterDateJJMM(dateBrute);
             const depart = document.getElementById('sillon-depart-heure').value;
+            const prixSaisi = document.getElementById('sillon-prix').value.trim();
+            const prixKR = prixSaisi === '' ? 5 : Number(prixSaisi);
+            if (!Number.isFinite(prixKR) || prixKR < 0) { alert('Le prix doit être un montant positif ou nul.'); return; }
             const mat = parcState.find(m => m.id === document.getElementById('sillon-composition').value);
             if (!mat || statutMateriel(mat) !== 'Disponible') { alert("Ce matériel n'est plus disponible. Choisissez-en un autre."); rafraichirParc(); return; }
             const composition = mat.numero + (mat.type ? ' - ' + mat.type : ''), materielId = mat.id, materielNumero = mat.numero;
+            const locomotives = Math.max(0, Number(mat.locomotives ?? mat.nbLocomotives ?? 1) || 0);
+            const voitures = Math.max(0, Number(mat.voitures ?? mat.wagons ?? mat.nbVoitures ?? 5) || 0);
             const origine = document.getElementById('sillon-origine').value;
             const terminus = document.getElementById('sillon-terminus').value;
             const voieFontaine = document.getElementById('voie-fontaine').value;
@@ -3425,7 +3481,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 if (sillonsState.some(x => String(x.numero).toLowerCase() === numero.toLowerCase() && x.dateBrute === dateBrute)) { alert('Un sillon avec ce numéro existe déjà à cette date.'); return; }
                 const segs = res.segments;
                 sillonsState.push({
-                    id: uuid(), numero, typeTrain: document.getElementById('sillon-type').value, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne: 'trans', dateBrute, dateJJMM, depart, composition, materielId, materielNumero,
+                    id: uuid(), numero, typeTrain: document.getElementById('sillon-type').value, prixKR, locomotives, voitures, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne: 'trans', dateBrute, dateJJMM, depart, composition, materielId, materielNumero,
                     origine: segs[0].origine, terminus: segs[segs.length - 1].terminus, voieFontaine: '', voieVille: '', voies: {},
                     segments: segs, exceptionnels: res.exceptionnels, arretsInter: [], arretsDurees: {}, statut: 'Libre', retard: 0, retardManuel: 0, isStarted: false, motifRetard: ''
                 });
@@ -3486,7 +3542,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             }
 
             sillonsState.push({
-                id: uuid(), numero, typeTrain: document.getElementById('sillon-type').value, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne, dateBrute, dateJJMM, depart, composition, materielId, materielNumero, origine, terminus, voieFontaine, voieVille, voies,
+                id: uuid(), numero, typeTrain: document.getElementById('sillon-type').value, prixKR, locomotives, voitures, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne, dateBrute, dateJJMM, depart, composition, materielId, materielNumero, origine, terminus, voieFontaine, voieVille, voies,
                 arretsInter, arretsDurees, exceptionnels, statut: 'Libre', retard: 0, retardManuel: 0, isStarted: false, motifRetard: ''
             });
 
@@ -3523,7 +3579,8 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                                 <span class="ml-2 font-semibold">Départ : ${escapeHtml(sillon.depart)}</span>
                                 <span class="ml-3 px-2 py-0.5 rounded text-xs border ${badge}">${escapeHtml(supprime ? 'Service supprimé' : sillon.statut)}</span>
                             </div>
-                            <div class="text-xs text-gray-400">Composition : ${escapeHtml(sillon.composition)}</div>
+                            <div class="text-xs text-gray-400">Composition : ${escapeHtml(sillon.composition)} · ${Math.max(0, Number(sillon.locomotives ?? 1) || 0)} loco · ${Math.max(0, Number(sillon.voitures ?? 5) || 0)} voitures/wagons</div>
+                            <div class="text-xs text-gray-400">Prix Connect : ${Math.max(0, Number(sillon.prixKR ?? 5) || 0)} KR / voyageur</div>
                             <div class="text-xs text-gray-400">Conducteur affecté : ${escapeHtml(sillon.conducteurAffecte || 'non affecté')}</div>
                             <div class="text-xs text-gray-400">Ligne : ${escapeHtml(nomLigneDe(sillon))}</div>
                             <div class="text-xs text-gray-400">Parcours : ${escapeHtml(parcoursTexte(sillon))}</div>
@@ -3532,9 +3589,8 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                             ${sup.length ? `<div class="text-xs text-red-500">Arrêt supprimé : ${escapeHtml(sup.map(nomG).join(', '))}</div>` : ''}
                         </div>
                         <div class="flex flex-wrap md:justify-end gap-2 md:max-w-sm">
-                            <button onclick="ouvrirControle(openRetardModal, ${index})" class="${btn}bg-amber-500/10 border-amber-500/20 text-amber-400 hover:bg-amber-500/20"><i class="fa-solid fa-clock mr-1"></i>Retard / avance</button>
-                            <button onclick="ouvrirControle(openArretExcModal, ${index})" class="${btn}bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20"><i class="fa-solid fa-circle-exclamation mr-1"></i>Arrêt exceptionnel</button>
-                            <button onclick="ouvrirControle(openArretSupModal, ${index})" class="${btn}bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"><i class="fa-solid fa-circle-xmark mr-1"></i>Supprimer un arrêt</button>
+                            <button onclick="ouvrirControle(openRegularite, ${index})" class="${btn}bg-amber-500/10 border-amber-500/20 text-amber-400 hover:bg-amber-500/20"><i class="fa-solid fa-gauge-high mr-1"></i>Régularité</button>
+                            <button onclick="ouvrirControle(openGestionArrets, ${index})" class="${btn}bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20"><i class="fa-solid fa-location-dot mr-1"></i>Gestion des arrêts</button>
                             ${supprime
                                 ? `<button onclick="retablirService(${index})" class="${btn}bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20"><i class="fa-solid fa-rotate-left mr-1"></i>Rétablir le service</button>`
                                 : `<button onclick="supprimerServiceListe(${index})" class="${btn}bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"><i class="fa-solid fa-ban mr-1"></i>Supprimer le service</button>`}
@@ -4042,6 +4098,18 @@ function calculerHorairesParcours() {
         let controleIndex = null;
         function cibleControle() { return controleIndex !== null ? (sillonsState[controleIndex] || null) : getActif(); }
         function ouvrirControle(fn, index) { controleIndex = index; fn(); if (cibleControle() === null) controleIndex = null; }
+        function openGestionArrets() { if (!cibleControle()) return; document.getElementById('modal-gestion-arrets').classList.remove('hidden'); }
+        function openRegularite() { if (!cibleControle()) return; document.getElementById('modal-regularite').classList.remove('hidden'); }
+        function ouvrirDepuisMenuArrets(fn) {
+            document.getElementById('modal-gestion-arrets').classList.add('hidden');
+            fn();
+        }
+        function ouvrirDepuisMenuRegularite(fn) {
+            document.getElementById('modal-regularite').classList.add('hidden');
+            fn();
+        }
+        function fermerMenuArrets() { document.getElementById('modal-gestion-arrets').classList.add('hidden'); controleIndex = null; }
+        function fermerMenuRegularite() { document.getElementById('modal-regularite').classList.add('hidden'); controleIndex = null; }
         function finControle(fermer) {
             const hors = controleIndex !== null && controleIndex !== activeSillonIndex;
             fermer();
@@ -4091,6 +4159,35 @@ function calculerHorairesParcours() {
             s.exceptionnels = exc;
             sauvegarderStorage(true);
             finControle(closeArretExcModal);
+        }
+
+        function openDureeArretModal() {
+            const s = cibleControle(); if (!s) return;
+            const gares = garesDesservies(s).slice(1, -1);
+            const durees = s.arretsDurees || {};
+            document.getElementById('duree-arret-liste').innerHTML = gares.length ? gares.map(g => `
+                <label class="flex items-center justify-between gap-3 bg-snck-dark border border-snck-border rounded-xl p-3" data-gare="${escapeHtml(g)}">
+                    <span class="text-sm font-semibold">${escapeHtml(nomG(g))}</span>
+                    <span class="flex items-center gap-2"><input type="number" min="0" max="240" step="1" class="duree-arret-min w-20 bg-snck-card border border-snck-border rounded-lg px-2 py-1.5 text-sm text-white text-center" value="${Math.max(0, Number(durees[g]) || 0)}"><span class="text-xs text-gray-400">min</span></span>
+                </label>`).join('') : '<div class="text-sm text-gray-400 text-center py-4">Aucune gare intermédiaire sur ce parcours.</div>';
+            document.getElementById('modal-duree-arret').classList.remove('hidden');
+        }
+        function closeDureeArretModal() { controleIndex = null; document.getElementById('modal-duree-arret').classList.add('hidden'); }
+        function handleDureeArret(e) {
+            e.preventDefault();
+            const s = cibleControle(); if (!s) return;
+            const lignes = Array.isArray(s.segments) && s.segments.length ? s.segments : [s];
+            document.querySelectorAll('#duree-arret-liste [data-gare]').forEach(row => {
+                const gare = row.dataset.gare, duree = Math.max(0, Math.min(240, parseInt(row.querySelector('.duree-arret-min').value, 10) || 0));
+                for (const segment of lignes) {
+                    const ordre = ligneDe(segment).ordre || [];
+                    if (!ordre.includes(gare) || gare === segment.origine || gare === segment.terminus) continue;
+                    segment.arretsInter = [...new Set([...(segment.arretsInter || []), gare])];
+                    segment.arretsDurees = { ...(segment.arretsDurees || {}), [gare]: duree };
+                }
+            });
+            sauvegarderStorage(true);
+            finControle(() => document.getElementById('modal-duree-arret').classList.add('hidden'));
         }
 
         function openRetardModal() {
@@ -4576,21 +4673,23 @@ function calculerHorairesParcours() {
         // Supprimer le Service depuis la Cabine
         function supprimerService() {
             if (!confirm('Supprimer ce service ? Le sillon restera visible jusqu\'à son heure d\'arrivée au terminus, mais sera marqué comme supprimé.')) return;
-
-            if (activeSillonIndex !== null) {
-                let sillon = sillonsState[activeSillonIndex];
-                // Marquer comme supprimé au lieu de le retirer
-                sillon.statut = 'Supprimé';
-                sillon.serviceSupprime = true;
-                ajouterHistorique('Service supprimé', sillon);
-                sauvegarderStorage();
+            const index = controleIndex !== null ? controleIndex : activeSillonIndex;
+            const sillon = index === null ? null : sillonsState[index];
+            if (!sillon) return;
+            sillon.statut = 'Supprimé';
+            sillon.serviceSupprime = true;
+            ajouterHistorique('Service supprimé', sillon);
+            sauvegarderStorage();
+            document.getElementById('modal-regularite').classList.add('hidden');
+            if (index === activeSillonIndex) {
                 activeSillonIndex = null;
+                document.getElementById('tel-btn-retour').style.display = 'flex';
+                document.getElementById('pc-btn-retour').style.display = 'flex';
+                openConduireModule(currentPlatform);
+            } else {
+                controleIndex = null;
+                renderSillons();
             }
-
-            // Réafficher les boutons retour
-            document.getElementById('tel-btn-retour').style.display = 'flex';
-            document.getElementById('pc-btn-retour').style.display = 'flex';
-            openConduireModule(currentPlatform);
         }
 
         // ============================================================
@@ -4632,7 +4731,7 @@ function calculerHorairesParcours() {
                     <div class="space-y-1 text-sm">
                         <div><span class="px-2.5 py-0.5 rounded bg-amber-500/10 text-amber-400 font-mono font-bold">${escapeHtml(m.numero)}</span>
                         <span class="ml-3 px-2 py-0.5 rounded text-xs border ${badge}">${escapeHtml(st)}</span></div>
-                        <div class="text-xs text-gray-400">${escapeHtml([m.type, m.nom].filter(Boolean).join(' • ') || '—')}</div>
+                        <div class="text-xs text-gray-400">${escapeHtml([m.type, m.nom].filter(Boolean).join(' • ') || '—')} · ${Math.max(0, Number(m.locomotives ?? m.nbLocomotives ?? 1) || 0)} loco · ${Math.max(0, Number(m.voitures ?? m.wagons ?? m.nbVoitures ?? 5) || 0)} voitures/wagons</div>
                         <div class="text-xs text-gray-400"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(m.gare ? m.gare + (m.voie ? ' — ' + m.voie : '') : 'Position non renseignée')}</div>
                     </div>
                     <div class="flex flex-wrap md:justify-end items-center gap-2">
@@ -4651,6 +4750,8 @@ function calculerHorairesParcours() {
             document.getElementById('mat-titre').textContent = lecture ? 'Fiche du matériel' : m ? 'Modifier le matériel' : 'Ajouter un matériel';
             document.getElementById('mat-numero').value = m ? m.numero : '';
             document.getElementById('mat-type').value = m ? m.type || '' : '';
+            document.getElementById('mat-locomotives').value = m ? Math.max(0, Number(m.locomotives ?? m.nbLocomotives ?? 1) || 0) : 1;
+            document.getElementById('mat-voitures').value = m ? Math.max(0, Number(m.voitures ?? m.wagons ?? m.nbVoitures ?? 5) || 0) : 5;
             document.getElementById('mat-nom').value = m ? m.nom || '' : '';
             document.getElementById('mat-gare').innerHTML = '<option value="">— Non renseignée —</option>' + GARES_PARC.map(g => `<option>${g}</option>`).join('');
             document.getElementById('mat-gare').value = m && GARES_PARC.includes(m.gare) ? m.gare : '';
@@ -4661,7 +4762,7 @@ function calculerHorairesParcours() {
             sel.innerHTML = STATUTS_MANUELS.map(x => `<option>${x}</option>`).join('') + `<option value="__auto" disabled>${sv ? escapeHtml('En fonction sur le ' + sv.numero) : 'En fonction sur le … (automatique)'}</option>`;
             sel.value = sv ? '__auto' : (m && STATUTS_MANUELS.includes(m.statut) ? m.statut : 'Disponible');
             document.getElementById('mat-info').textContent = sv ? 'Statut géré automatiquement par Sirius tant que le service est en cours.' : '';
-            ['mat-numero', 'mat-type', 'mat-nom', 'mat-gare', 'mat-voie'].forEach(i => document.getElementById(i).disabled = !!lecture);
+            ['mat-numero', 'mat-type', 'mat-locomotives', 'mat-voitures', 'mat-nom', 'mat-gare', 'mat-voie'].forEach(i => document.getElementById(i).disabled = !!lecture);
             sel.disabled = !!lecture || !!sv;
             document.getElementById('mat-enregistrer').style.display = lecture ? 'none' : '';
             document.getElementById('mat-annuler').textContent = lecture ? 'Fermer' : 'Annuler';
@@ -4674,15 +4775,26 @@ function calculerHorairesParcours() {
             if (!numero) return;
             if (parcState.some(x => x.id !== matEditId && String(x.numero).trim().toLowerCase() === numero.toLowerCase())) { alert('Un matériel portant le numéro ' + numero + ' existe déjà.'); return; }
             const type = document.getElementById('mat-type').value.trim(), nom = document.getElementById('mat-nom').value.trim(), st = document.getElementById('mat-statut').value;
+            const locomotives = Math.max(0, Math.min(20, parseInt(document.getElementById('mat-locomotives').value, 10) || 0));
+            const voitures = Math.max(0, Math.min(100, parseInt(document.getElementById('mat-voitures').value, 10) || 0));
             const gare = document.getElementById('mat-gare').value, voie = gare ? document.getElementById('mat-voie').value.trim() : '';
             const m = matEditId ? parcState.find(x => x.id === matEditId) : null;
             if (m) {
                 m.gare = gare; m.voie = voie;
-                const ancien = m.numero; m.numero = numero; m.type = type; m.nom = nom;
+                const ancienNumero = m.numero, ancienType = m.type, anciennesLocos = Number(m.locomotives ?? m.nbLocomotives ?? 1), anciennesVoitures = Number(m.voitures ?? m.wagons ?? m.nbVoitures ?? 5);
+                m.numero = numero; m.type = type; m.nom = nom; m.locomotives = locomotives; m.voitures = voitures;
                 if (STATUTS_MANUELS.includes(st)) m.statut = st;
-                if (ancien !== numero) sillonsState.forEach(x => { if (x.materielId === m.id) { x.materielNumero = numero; x.composition = numero + (type ? ' - ' + type : ''); } });
-                if (ancien !== numero) sauvegarderStorage(true);
-            } else parcState.push({ id: uuid(), numero, type, nom, gare, voie, statut: STATUTS_MANUELS.includes(st) ? st : 'Disponible' });
+                const ficheModifiee = ancienNumero !== numero || ancienType !== type || anciennesLocos !== locomotives || anciennesVoitures !== voitures;
+                if (ficheModifiee) sillonsState.forEach(x => {
+                    if (x.materielId === m.id) {
+                        x.materielNumero = numero;
+                        x.composition = numero + (type ? ' - ' + type : '');
+                        x.locomotives = locomotives;
+                        x.voitures = voitures;
+                    }
+                });
+                if (ficheModifiee) sauvegarderStorage(true);
+            } else parcState.push({ id: uuid(), numero, type, nom, gare, voie, locomotives, voitures, statut: STATUTS_MANUELS.includes(st) ? st : 'Disponible' });
             fermerMaterielModal(); sauvegarderParc();
         }
         function changerStatutMateriel(id, v) {

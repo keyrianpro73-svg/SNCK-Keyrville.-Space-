@@ -273,7 +273,7 @@ const BanqueKR = {
         // ==========================================
         // BASE UNIFIÉE DES HORAIRES EN GARE (SILLONS & TRAINS)
         // ==========================================
-        // Tarif unique : tous les trains (2nde et 1ère) coûtent 5 KR. Modifier ici pour changer.
+        // Tarif de secours si un ancien sillon n'a pas encore de prix défini dans Sirius.
         const PRIX_UNIQUE = 5;
         let STATION_TIMETABLE = []; // alimenté uniquement par l'API (/api/sillons)
 
@@ -333,6 +333,11 @@ const BanqueKR = {
         }
 
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function affichageHeure(prevue, reelle) {
+            var p = String(prevue || '').slice(0, 5), r = String(reelle || '').slice(0, 5);
+            if (r && p && r !== p) return '<span class="line-through text-slate-400">' + esc(p) + '</span><span class="ml-1.5 text-amber-600">' + esc(r) + '</span>';
+            return esc(r || p || '--:--');
+        }
 
 
         function persistState() {
@@ -493,10 +498,12 @@ const BanqueKR = {
                 originCode: memeGare(a.gare, train.origin) ? train.originCode : '',
                 destCode: memeGare(b.gare, train.destination) ? train.destCode : '',
                 depTime, arrTime,
+                depPrevu: a.dep || a.arr || depTime, depReel: a.depReel || '',
+                arrPrevu: b.arr || b.dep || arrTime, arrReel: b.arrReel || '',
                 duration: durationBetween(depTime, arrTime),
                 platform: a.voie ? 'Voie ' + a.voie : 'Voie —',
                 stops: inter ? inter + ' arrêt' + (inter > 1 ? 's' : '') : 'Direct',
-                price2nd: PRIX_UNIQUE, price1st: PRIX_UNIQUE
+                price2nd: Number(train.price2nd ?? PRIX_UNIQUE), price1st: Number(train.price1st ?? PRIX_UNIQUE)
             };
         }
 
@@ -552,16 +559,18 @@ const BanqueKR = {
             renderTrainDetail();
         }
 
-        function buildTrainSvg(carsCount) {
-            const count = Math.max(2, Math.min(carsCount, 12));
+        function buildTrainSvg(carsCount, locosCount = 1) {
+            const count = Math.max(0, Math.min(Number(carsCount) || 0, 40));
+            const locos = Math.max(0, Math.min(Number(locosCount) || 0, 10));
             const roues = (a, b) => `<circle cx="${a}" cy="32.5" r="2.5" fill="#475569"/><circle cx="${b}" cy="32.5" r="2.5" fill="#475569"/>`;
-            let html = `<svg width="72" height="44" viewBox="0 0 72 44" fill="none" class="shrink-0">
+            let html = '';
+            for (let i = 0; i < locos; i++) html += `<svg width="72" height="44" viewBox="0 0 72 44" fill="none" class="shrink-0">
                 <path d="M5 29 C5 15 16 5 31 5 L72 5 L72 31 L5 31 C5 30 5 29.5 5 29 Z" fill="#0F172A"/>
                 <path d="M12 22 C14 14 21 9 30 9 L36 9 L29 22 Z" fill="#E0E7FF"/>
                 <rect x="44" y="12" width="16" height="10" rx="2.5" fill="#F8FAFC"/>
                 <rect x="5" y="27" width="67" height="2.5" fill="#FF5A5F"/>${roues(20, 58)}
-                <text x="42" y="42" text-anchor="middle" fill="#64748B" font-size="9" font-weight="700">Motrice</text></svg>`;
-            for (let i = 1; i < count; i++) {
+                <text x="42" y="42" text-anchor="middle" fill="#64748B" font-size="9" font-weight="700">Loco ${i + 1}</text></svg>`;
+            for (let i = 0; i < count; i++) {
                 html += `<svg width="68" height="44" viewBox="0 0 68 44" fill="none" class="shrink-0">
                     <rect x="0" y="5" width="68" height="26" rx="3" fill="#0F172A"/>
                     <rect x="6" y="11" width="15" height="10" rx="2" fill="#F8FAFC"/>
@@ -580,10 +589,12 @@ const BanqueKR = {
             const a = arrets[d.from], b = arrets[d.to];
             const trip = makeTrip(train, a.gare, b.gare);
             const supprime = train.status === 'Supprimé';
+            const reservable = train.reservable !== false;
             const badge = supprime ? 'bg-rose-50 text-rose-600'
                         : train.statusType === 'delayed' ? 'bg-brand-goldLight text-amber-700'
                         : 'bg-brand-emeraldLight text-emerald-700';
             const cars = train.cars;
+            const locos = train.locos;
             const label = cars <= 4 ? 'Rame courte' : cars >= 8 ? 'Rame longue' : 'Rame standard';
             const select = (which, titre, min, max) => `
                 <label class="block">
@@ -601,8 +612,8 @@ const BanqueKR = {
                 const last = k === arrets.length - 1;
                 return `
                 <div class="flex items-start ${last ? '' : 'pb-5'}">
-                    <div class="w-14 shrink-0 pr-2 text-right">
-                        <span class="${dehors ? 'bg-slate-400' : 'bg-brand-dark'} text-white text-[11px] font-bold px-2 py-0.5 rounded-full">${esc(heure || '--:--')}</span>
+                    <div class="min-w-[76px] shrink-0 pr-2 text-right">
+                        <span class="${dehors ? 'bg-slate-400' : 'bg-brand-dark'} text-white text-[11px] font-bold px-2 py-0.5 rounded-full">${affichageHeure(k === d.to ? (s.arr || s.dep) : (s.dep || s.arr), k === d.to ? s.arrReel : s.depReel)}</span>
                     </div>
                     <div class="relative w-5 shrink-0 flex justify-center self-stretch">
                         ${last ? '' : `<div class="absolute top-2 -bottom-5 w-1.5 rounded-full ${k >= d.from && k < d.to ? 'bg-brand-accent' : 'bg-slate-300'}"></div>`}
@@ -641,17 +652,17 @@ const BanqueKR = {
                             ${select('to', 'Je vais à', d.from + 1, arrets.length - 1)}
                         </div>
                         <div class="bg-brand-surface border border-slate-200/70 rounded-2xl p-4 flex items-center justify-between">
-                            <div><p class="text-[10px] font-bold uppercase text-slate-400">Départ</p><p class="font-display text-xl font-extrabold">${esc(trip.depTime)}</p></div>
+                            <div><p class="text-[10px] font-bold uppercase text-slate-400">Départ</p><p class="font-display text-xl font-extrabold">${affichageHeure(trip.depPrevu, trip.depReel)}</p></div>
                             <div class="text-center">
                                 <p class="text-[11px] font-bold text-brand-accent">${trip.duration || '—'}</p>
                                 <p class="text-[10px] font-bold text-slate-500">${trip.stops} • ${esc(trip.platform)}</p>
                             </div>
-                            <div class="text-right"><p class="text-[10px] font-bold uppercase text-slate-400">Arrivée</p><p class="font-display text-xl font-extrabold">${esc(trip.arrTime)}</p></div>
+                            <div class="text-right"><p class="text-[10px] font-bold uppercase text-slate-400">Arrivée</p><p class="font-display text-xl font-extrabold">${affichageHeure(trip.arrPrevu, trip.arrReel)}</p></div>
                         </div>
                         <div class="bg-white border border-slate-200/70 rounded-2xl p-4">
                             <p class="text-sm font-extrabold text-slate-900">${label}</p>
-                            <p class="text-[11px] font-semibold text-slate-500 mb-2">${cars} voitures${train.materiel ? ' · ' + esc(train.materiel) : ''}</p>
-                            <div class="overflow-x-auto no-scrollbar"><div class="flex items-end gap-1.5 w-max">${buildTrainSvg(cars)}</div></div>
+                            <p class="text-[11px] font-semibold text-slate-500 mb-2">${locos} loco${locos > 1 ? 's' : ''} · ${cars} voiture${cars > 1 ? 's / wagons' : ' / wagon'}${train.materiel ? ' · ' + esc(train.materiel) : ''}</p>
+                            <div class="overflow-x-auto no-scrollbar"><div class="flex items-end gap-1.5 w-max">${buildTrainSvg(cars, locos)}</div></div>
                         </div>
                         <div class="bg-white border border-slate-200/70 rounded-2xl p-4">
                             <p class="text-sm font-extrabold text-slate-900 mb-4">Desserte et arrêts</p>
@@ -659,9 +670,9 @@ const BanqueKR = {
                         </div>
                     </div>
                     <div class="p-4 border-t border-slate-100 shrink-0">
-                        <button onclick="bookFromDetail()" ${supprime ? 'disabled' : ''} class="w-full ${supprime ? 'bg-slate-300' : 'bg-brand-accent hover:bg-brand-accentHover'} text-white font-display font-bold py-4 px-5 rounded-2xl flex items-center justify-between">
-                            <span>${supprime ? 'Train supprimé' : 'Choisir ce train'}</span>
-                            <span class="bg-white/20 text-sm font-extrabold px-3 py-1 rounded-xl">${PRIX_UNIQUE} KR</span>
+                        <button onclick="bookFromDetail()" ${supprime || !reservable ? 'disabled' : ''} class="w-full ${supprime || !reservable ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-accent hover:bg-brand-accentHover'} text-white font-display font-bold py-4 px-5 rounded-2xl flex items-center justify-between">
+                            <span>${supprime ? 'Train supprimé' : reservable ? 'Choisir ce train' : 'Train non réservable'}</span>
+                            ${reservable ? `<span class="bg-white/20 text-sm font-extrabold px-3 py-1 rounded-xl">${train.price2nd} KR</span>` : ''}
                         </button>
                     </div>
                 </div>`);
@@ -671,7 +682,7 @@ const BanqueKR = {
 
         function bookFromDetail() {
             const d = state.detail;
-            if (!d || d.train.status === 'Supprimé') return;
+            if (!d || d.train.status === 'Supprimé' || d.train.reservable === false) return;
             const arrets = arretsDe(d.train);
             state.selectedTrain = makeTrip(d.train, arrets[d.from].gare, arrets[d.to].gare);
             state.selectedClass = '2nde';
@@ -737,12 +748,12 @@ const BanqueKR = {
                                         <span class="${train.operatorBadge} text-[10px] font-extrabold px-2.5 py-1 rounded-lg tracking-wide uppercase shrink-0">${train.operator}</span>
                                         <span class="text-xs font-bold text-slate-500 truncate">${train.trainNum} • ${train.sillon}</span>
                                     </div>
-                                    ${train.tag ? `<span class="text-[10px] font-extrabold text-brand-accent bg-orange-50 px-2.5 py-0.5 rounded-full shrink-0">${train.tag}</span>` : ''}
+                                    ${train.reservable === false ? '<span class="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full shrink-0">Non réservable</span>' : train.tag ? `<span class="text-[10px] font-extrabold text-brand-accent bg-orange-50 px-2.5 py-0.5 rounded-full shrink-0">${train.tag}</span>` : ''}
                                 </div>
 
                                 <div class="flex items-center justify-between pt-0.5">
                                     <div>
-                                        <p class="font-display text-xl font-extrabold text-slate-900">${train.depTime}</p>
+                                        <p class="font-display text-xl font-extrabold text-slate-900">${affichageHeure(train.depTime, train.depReel)}</p>
                                         <p class="text-[11px] font-semibold text-slate-400">${train.originCode}</p>
                                     </div>
 
@@ -757,7 +768,7 @@ const BanqueKR = {
                                     </div>
 
                                     <div class="text-right">
-                                        <p class="font-display text-xl font-extrabold text-slate-900">${train.arrTime}</p>
+                                        <p class="font-display text-xl font-extrabold text-slate-900">${affichageHeure(train.arrTime, train.arrReel)}</p>
                                         <p class="text-[11px] font-semibold text-slate-400">${train.destCode}</p>
                                     </div>
                                 </div>
@@ -768,8 +779,8 @@ const BanqueKR = {
                                         ${train.wifi ? '<i data-lucide="wifi" class="w-3.5 h-3.5 text-slate-400"></i>' : ''}
                                     </div>
                                     <div class="text-right">
-                                        <span class="text-[10px] text-slate-400 block leading-none">dès</span>
-                                        <span class="font-display text-xl font-extrabold text-slate-900">${train.price2nd} KR</span>
+                                        ${train.reservable === false ? '<span class="text-[10px] text-slate-400 block leading-none">Service</span>' : '<span class="text-[10px] text-slate-400 block leading-none">Tarif fixe</span>'}
+                                        <span class="font-display text-xl font-extrabold text-slate-900">${train.reservable === false ? '—' : train.price2nd + ' KR'}</span>
                                     </div>
                                 </div>
                             </div>
@@ -835,7 +846,7 @@ const BanqueKR = {
                             <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-2.5">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center space-x-2">
-                                        <span class="font-display text-lg font-extrabold text-slate-900">${state.boardDirection === 'departure' ? train.depTime : train.arrTime}</span>
+                                        <span class="font-display text-lg font-extrabold text-slate-900">${state.boardDirection === 'departure' ? affichageHeure(train.depTime, train.depReel) : affichageHeure(train.arrTime, train.arrReel)}</span>
                                         <span class="${train.operatorBadge} text-[10px] font-extrabold px-2 py-0.5 rounded">${train.trainNum}</span>
                                     </div>
                                     <span class="font-mono text-[10px] font-extrabold bg-slate-100 text-slate-700 px-2 py-1 rounded-lg">${train.sillon}</span>
@@ -848,8 +859,8 @@ const BanqueKR = {
 
                                 <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
                                     <span class="text-xs font-extrabold text-brand-dark bg-slate-100 px-2.5 py-1 rounded-lg">${train.platform}</span>
-                                    <button data-from="${esc(train.origin)}" data-to="${esc(train.destination)}" onclick="openTrainDetail('${train.id}', this.dataset.from, this.dataset.to)" class="bg-brand-accent hover:bg-brand-accentHover text-white text-xs font-bold px-3.5 py-1.5 rounded-xl active:scale-95 transition-all">
-                                        Détails & réserver
+                                                        <button data-from="${esc(train.origin)}" data-to="${esc(train.destination)}" onclick="openTrainDetail('${train.id}', this.dataset.from, this.dataset.to)" class="${train.reservable === false ? 'bg-slate-300' : 'bg-brand-accent hover:bg-brand-accentHover'} text-white text-xs font-bold px-3.5 py-1.5 rounded-xl active:scale-95 transition-all">
+                                                            ${train.reservable === false ? 'Détails • non réservable' : 'Détails & réserver'}
                                     </button>
                                 </div>
                             </div>
@@ -1039,7 +1050,7 @@ const BanqueKR = {
 
                         <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/70 text-[11px] text-slate-600 space-y-1">
                             <p><strong class="text-slate-900">Train & Sillon :</strong> ${train.trainNum} • ${train.sillon}</p>
-                            <p><strong class="text-slate-900">Trajet :</strong> ${train.origin} → ${train.destination} (${train.depTime} - ${train.arrTime})</p>
+                            <p><strong class="text-slate-900">Trajet :</strong> ${train.origin} → ${train.destination} (${affichageHeure(train.depTime, train.depReel)} - ${affichageHeure(train.arrTime, train.arrReel)})</p>
                         </div>
 
                         <button type="submit" class="w-full bg-brand-accent hover:bg-brand-accentHover text-white font-display font-bold py-4 px-5 rounded-2xl shadow-lg flex items-center justify-between transition-all">
@@ -1098,13 +1109,13 @@ const BanqueKR = {
                 firstName: f.firstName, lastName: f.lastName, email: f.email,
                 sillon: t.sillon, trainNum: t.trainNum, operator: t.operator,
                 origin: t.origin, destination: t.destination,
-                depTime: t.depTime, arrTime: t.arrTime, platform: t.platform,
+                depTime: t.depTime, arrTime: t.arrTime, depReel: t.depReel || '', arrReel: t.arrReel || '', platform: t.platform,
                 dateLabel: state.dateLabel,
                 travelClass: state.selectedClass, seat: 'Voit. 04 • ' + state.selectedSeat,
                 passengers: state.passengers, totalPrice
             };
             ticket.payload = ['SKCONNECT', f.firstName + ' ' + f.lastName, ticket.sillon, 'Train ' + ticket.trainNum,
-                ticket.origin + ' > ' + ticket.destination, ticket.depTime + '-' + ticket.arrTime, ticket.dateLabel, ticket.id].join('|');
+                ticket.origin + ' > ' + ticket.destination, (ticket.depReel || ticket.depTime) + '-' + (ticket.arrReel || ticket.arrTime), ticket.dateLabel, ticket.id].join('|');
             state.tickets.unshift(ticket);
             persistState();
             closeBottomSheet();
@@ -1273,7 +1284,7 @@ const BanqueKR = {
                         </div>
                         <p class="font-display font-extrabold text-slate-900 text-sm">${esc(t.origin)} → ${esc(t.destination)}</p>
                         <div class="flex items-center justify-between text-xs text-slate-500 font-semibold">
-                            <span>${esc(t.dateLabel)} • ${esc(t.depTime)}</span>
+                            <span>${esc(t.dateLabel)} • ${affichageHeure(t.depTime, t.depReel)}</span>
                             <span class="flex items-center gap-1 text-slate-900"><i data-lucide="qr-code" class="w-4 h-4"></i>QR Code</span>
                         </div>
                     </button>`).join('')}</div>`}
@@ -1331,7 +1342,7 @@ const BanqueKR = {
                             <div class="p-4 space-y-1">
                                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-accent">${esc(t.operator)} • ${esc(t.trainNum)}</span>
                                 <p class="font-display font-extrabold text-slate-900">${esc(t.origin)} → ${esc(t.destination)}</p>
-                                <p class="text-xs text-slate-500 font-semibold">${esc(t.dateLabel)} • ${esc(t.depTime)} – ${esc(t.arrTime)} • ${esc(t.platform)}</p>
+                                <p class="text-xs text-slate-500 font-semibold">${esc(t.dateLabel)} • ${affichageHeure(t.depTime, t.depReel)} – ${affichageHeure(t.arrTime, t.arrReel)} • ${esc(t.platform)}</p>
                             </div>
                             <div class="ticket-cutout border-t border-dashed border-slate-300"></div>
                             <div class="p-4 flex items-center gap-4">
@@ -1534,7 +1545,6 @@ window.ConnectSync = (function () {
   function hh(t) { return (typeof t === 'string' && /^\d{1,2}:\d{2}/.test(t)) ? t.slice(0, 5) : ''; }
   function mins(t) { var m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; }
   function dur(a, b) { var x = mins(a), y = mins(b); if (x === null || y === null) return ''; var d = y - x; if (d < 0) d += 1440; return Math.floor(d / 60) + 'h' + String(d % 60).padStart(2, '0'); }
-
   function mapSillon(s, perts) {
     var num = String(pick(s, ['sillon', 'numero', 'num', 'id'], ''));
     var trainNum = String(pick(s, ['trainNum', 'train', 'numeroTrain', 'numero_train'], num));
@@ -1552,8 +1562,8 @@ window.ConnectSync = (function () {
     var delay = p ? pick(p, ['retard', 'delay', 'minutes'], 0) : pick(s, ['retard', 'delay'], 0);
     var delayed = supprime || Number(delay) > 0 || (p && /retard|supprim|perturb/i.test(String(pick(p, ['type', 'message', 'motif'], ''))));
     var crowd = pick(s, ['crowd', 'affluence'], base.crowd || 'Moyenne');
-    var dep = hh(pick(s, ['depTime', 'heureDepart', 'heure_depart'], '')) || hh(first.departReel) || hh(first.departPrevu) || hh(s.depart) || base.depTime || '--:--';
-    var arr = hh(pick(s, ['arrTime', 'heureArrivee', 'heure_arrivee'], '')) || hh(last.arriveeReelle) || hh(last.arriveePrevue) || base.arrTime || '--:--';
+    var dep = hh(pick(s, ['depTime', 'heureDepart', 'heure_depart'], '')) || hh(first.departPrevu) || hh(first.departReel) || hh(s.depart) || base.depTime || '--:--';
+    var arr = hh(pick(s, ['arrTime', 'heureArrivee', 'heure_arrivee'], '')) || hh(last.arriveePrevue) || hh(last.arriveeReelle) || base.arrTime || '--:--';
     var origine = pick(s, ['origin', 'origine', 'gareDepart'], first.gare || base.origin || '—');
     var voie = String(pick(s, ['platform'], '') || first.voieDepart || first.voie || (s.voies && s.voies[origine]) || '').replace(/^voie\s*/i, '');
     var inter = h.slice(1, -1).filter(function (x) { return !x.supprime; }).length;
@@ -1561,8 +1571,10 @@ window.ConnectSync = (function () {
             var arrets = h.map(function (x, k) {
                 return {
                     gare: String(x.gare || ''),
-                    arr: k === 0 ? '' : (hh(x.arriveeReelle) || hh(x.arriveePrevue)),
-                    dep: k === h.length - 1 ? '' : (hh(x.departReel) || hh(x.departPrevu)),
+                    arr: k === 0 ? '' : hh(x.arriveePrevue),
+                    arrReel: k === 0 ? '' : (hh(x.arriveeReelle) !== hh(x.arriveePrevue) ? hh(x.arriveeReelle) : ''),
+                    dep: k === h.length - 1 ? '' : hh(x.departPrevu),
+                    depReel: k === h.length - 1 ? '' : (hh(x.departReel) !== hh(x.departPrevu) ? hh(x.departReel) : ''),
                     voie: voieDe(x.gare, x),
                     retard: Number(x.retard) || 0,
                     supprime: !!x.supprime
@@ -1573,11 +1585,19 @@ window.ConnectSync = (function () {
                 { gare: origine, arr: '', dep: hh(dep), voie: voie, retard: 0, supprime: false },
                 { gare: destination, arr: hh(arr), dep: '', voie: '', retard: 0, supprime: false }
             ];
-            var nb = s.voitures || s.nbVoitures || s.nb_voitures;
+            var nb = s.voitures ?? s.wagons ?? s.nbVoitures ?? s.nb_voitures;
             var cars = Array.isArray(nb) ? nb.length : parseInt(nb, 10);
+            var locos = Number(s.locomotives ?? s.loco ?? s.nbLocomotives ?? s.nbLocos);
+            var typeTrain = String(s.typeTrain || '').toLocaleUpperCase('fr');
+            var reservable = typeTrain ? ['TGV', 'TER', 'TRAIN SPÉCIAL', 'TRAIN SPECIAL'].includes(typeTrain) : true;
+            var prix = Number(s.prixKR ?? s.prix ?? s.tarif);
+            if (!Number.isFinite(prix) || prix < 0) prix = PRIX_UNIQUE;
             return {
                 arrets: arrets,
-                cars: cars >= 2 ? cars : 5,
+                cars: Number.isFinite(cars) && cars >= 0 ? cars : 5,
+                locos: Number.isFinite(locos) && locos >= 0 ? locos : 1,
+                reservable: reservable,
+                typeTrain: s.typeTrain || '',
                 materiel: comp,
                 dateBrute: String(s.dateBrute || ''),
                 id: 'sx-' + String(pick(s, ['id', 'sillon', 'numero'], Math.random())).replace(/\W/g, ''),
@@ -1590,13 +1610,15 @@ window.ConnectSync = (function () {
       destCode: pick(s, ['destCode', 'codeDestination'], base.destCode || ''),
       direction: pick(s, ['direction'], 'departure'),
       depTime: dep, arrTime: arr,
+      depReel: hh(first.departReel) !== hh(first.departPrevu) ? hh(first.departReel) : '',
+      arrReel: hh(last.arriveeReelle) !== hh(last.arriveePrevue) ? hh(last.arriveeReelle) : '',
       duration: pick(s, ['duration', 'duree'], dur(dep, arr) || base.duration || ''),
       platform: voie ? 'Voie ' + voie : 'Voie —',
       status: supprime ? 'Supprimé' : delayed ? ('+' + (Number(delay) || '?') + ' min') : "À l'heure",
       statusType: delayed ? 'delayed' : 'ontime',
       stops: pick(s, ['stops', 'arrets'], h.length ? (inter ? inter + ' arrêt' + (inter > 1 ? 's' : '') : 'Direct') : (base.stops || 'Direct')),
-      price2nd: Number(pick(s, ['price2nd', 'prix2nde'], base.price2nd || 35)),
-      price1st: Number(pick(s, ['price1st', 'prix1ere'], base.price1st || 60)),
+      price2nd: prix,
+      price1st: prix,
       wifi: pick(s, ['wifi'], base.wifi !== false), power: pick(s, ['power', 'prises'], base.power !== false),
       crowd: crowd, crowdColor: CROWD[crowd] || CROWD['Moyenne'],
       eco: pick(s, ['eco'], base.eco || ''), tag: pick(s, ['tag'], base.tag || null),

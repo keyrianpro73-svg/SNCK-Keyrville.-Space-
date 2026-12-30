@@ -24,10 +24,8 @@ netlify/functions/
 ## Déploiement sur le nouveau compte Netlify
 1. Créer un dépôt GitHub et y envoyer tout le contenu de ce dossier (à la racine).
 2. Netlify > Add new site > Import from Git > choisir le dépôt. Aucune commande de build, répertoire de publication : `.`
-3. Site configuration > Environment variables, créer :
-   - `AUTH_SECRET` : chaîne aléatoire de 32 caractères minimum (ex. `openssl rand -hex 32`). Signe les sessions.
-   - `SIGNUP_CODE` : code d'autorisation demandé par « Créer un compte ».
-4. Deploys > Trigger deploy (les variables ne s'appliquent qu'après un nouveau déploiement).
+3. Renseigner les réglages serveur dans `netlify/functions/_lib/config.mjs` (`AUTH_SECRET`, `SIGNUP_CODE` et les mots de passe/clés utilisés par les applications).
+4. Deploys > Trigger deploy pour publier la configuration.
 5. Vérifier : `https://VOTRE-SITE.netlify.app/api/auth` doit répondre `{"error":"Non connecté."}` (401).
 
 ## Première utilisation
@@ -39,11 +37,13 @@ netlify/functions/
 ## Fonctionnement
 - **Connexion unique** : le cookie de session (HttpOnly, Secure, signé) est reconnu par le portail, Sirius et Connect. Sirius n'a plus de connexion propre.
 - **Synchronisation** : un utilisateur connecté utilise automatiquement la base centrale. Un visiteur saisit le code (Paramètres B). Le code est généré et vérifié par le serveur ; le renouveler invalide l'ancien.
+- **Sirius / Connect** : le prix Connect est défini sur chaque sillon (5 KR par défaut). La fiche de matériel précise les locomotives et voitures/wagons ; ces nombres et les horaires prévus/réels sont repris dans Connect. TGV, TER et trains spéciaux sont réservables ; FRET, INFRA et TTX restent consultables sans réservation.
+- **Régulation Sirius** : les arrêts exceptionnels, supprimés et leurs durées sont regroupés sous « Gestion des arrêts » et « Régularité ». Les modifications de retard et de durée recalculent les horaires publiés à Connect ; les boutons de début et fin de service restent dans la cabine.
 - **Remplacement du HTML** (Paramètres F, Admin) : le fichier est validé, l'ancienne version sauvegardée (10 conservées), le nouveau fichier est servi par `/app/<nom>`, puis le serveur vérifie qu'il est bien en ligne (sinon retour automatique à l'ancienne version). Aucune donnée ni compte n'est modifié ; l'autre application n'est pas touchée.
 - Un HTML importé dans Sirius doit conserver l'intégration au portail (connexion centrale) : partir du fichier téléchargé.
 
 ## Sécurité
-- Aucune clé ni code dans le dépôt : tout est dans les variables Netlify.
+- Les réglages applicatifs sont centralisés dans `_lib/config.mjs` et doivent être conservés comme des secrets côté serveur ; ne pas publier de vraies clés ou mots de passe dans un dépôt public.
 - Mots de passe hachés (PBKDF2 SHA-256, 150 000 itérations, sel aléatoire), jamais renvoyés. Les comptes ne sont pas lisibles via `/api/db`.
 - Droits vérifiés côté serveur à chaque requête ; compte désactivé = accès coupé immédiatement.
 - Anti-force-brute (connexion, code d'autorisation, code de synchro, changement de mot de passe).
