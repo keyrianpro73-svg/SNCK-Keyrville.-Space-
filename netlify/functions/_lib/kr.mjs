@@ -44,7 +44,8 @@ export const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; Htt
 /* ---------- banque ---------- */
 export async function freshBank() {
   const salt = crypto.randomBytes(16).toString("hex");
-  const pwd = process.env.BANK_ADMIN_PASSWORD || "241161"; // mot de passe d'origine : à changer dans « Mon compte »
+  const pwd = process.env.BANK_ADMIN_PASSWORD || "";
+  if (pwd.length < 6) throw new Err("Banque KR non configurée : variable BANK_ADMIN_PASSWORD (6 caractères minimum) manquante.", 503);
   return { users: [{ id: "u_keke73", username: "Keke73", fullName: "Keke 73", salt, hash: await hashPwd(pwd, salt), role: "admin", balance: 0, cardNumber: "KR73 0000 0001", createdAt: new Date().toLocaleDateString("fr-FR") }], transactions: [] };
 }
 export async function ensureBank() {

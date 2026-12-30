@@ -8,13 +8,13 @@ import { notifier } from "./_lib/notif.mjs";
 import { json, S, throttle, safeEq, configOk, notConfigured } from "./_lib/core.mjs";
 import { update, Err, signTok, readTok, getCookie, setCookie } from "./_lib/kr.mjs";
 
-// Compte administrateur unique (modifiable via les variables Netlify KEYRPOSTE_ADMIN_USER / KEYRPOSTE_ADMIN_PASSWORD).
+// Compte administrateur unique (variables Netlify KEYRPOSTE_ADMIN_USER / KEYRPOSTE_ADMIN_PASSWORD).
 const ADMIN_USER = process.env.KEYRPOSTE_ADMIN_USER || "Keke73";
-const ADMIN_PASSWORD = process.env.KEYRPOSTE_ADMIN_PASSWORD || "241161";
-// Accès des scripts / services externes : clé API (variable Netlify KEYRPOSTE_API_KEY, sinon la valeur ci-dessous).
+const ADMIN_PASSWORD = process.env.KEYRPOSTE_ADMIN_PASSWORD || "";
+// Accès des scripts / services externes : clé API (variable Netlify KEYRPOSTE_API_KEY).
 // Envoi de la clé : ?key=...  ou en-tête X-API-Key: ...  ou Authorization: Bearer ...
 // Sans clé valide ni compte connecté, la lecture complète et l'écriture sont refusées (401).
-const API_KEY = process.env.KEYRPOSTE_API_KEY || "6456782";
+const API_KEY = process.env.KEYRPOSTE_API_KEY || "";
 const API_KEY_WRITE = false; // false = la clé API est en lecture seule ; true = elle peut aussi créer / modifier / archiver des colis
 const COOKIE = "kp_auth", TTL = 12 * 3600;
 const store = () => S("keyrposte");
@@ -76,6 +76,7 @@ const handler = async (req) => {
     if (req.method === "POST" && b.action === "logout") return json({ ok: true }, 200, { "Set-Cookie": setCookie(COOKIE, "", 0) });
     if (req.method === "POST" && b.action === "login") {
       if (!configOk()) return notConfigured();
+      if (!ADMIN_PASSWORD) return json({ error: "Keyrposte non configuré : variable KEYRPOSTE_ADMIN_PASSWORD manquante." }, 503);
       const th = await throttle(req, "kp-login", 8);
       if (th.blocked) return json({ error: "Trop de tentatives. Réessaie dans 15 minutes." }, 429);
       const okU = safeEq(String(b.username || "").trim().toLowerCase(), ADMIN_USER.toLowerCase()), okP = safeEq(String(b.password || ""), ADMIN_PASSWORD);
