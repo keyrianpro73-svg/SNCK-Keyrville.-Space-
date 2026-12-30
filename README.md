@@ -1,4 +1,4 @@
-# SNCK & Keyrville Space — V 1.0 (1/12/2026)
+# SNCK & Keyrville Space — V 1.1 (30/12/2026)
 
 Portail central (présentation, annonces, liens, compte, paramètres, contact) + Sirius + Connect, avec comptes, annonces et synchronisation gérés par une API Netlify.
 

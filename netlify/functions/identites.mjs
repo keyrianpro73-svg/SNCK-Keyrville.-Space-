@@ -122,7 +122,9 @@ async function adminAction(req, a, b) {
   if (a === "apps") return json({ apps: (await ensureBuiltinApps()).map(appView) });
   if (a === "app_create") {
     const name = str(b.name, 60); if (name.length < 2) throw new Err("Nom d'application requis.");
-    const { key, keyHash, keyHint } = newKey();
+    let key, keyHash, keyHint;
+    const existantes = await ensureBuiltinApps();
+    do { ({ key, keyHash, keyHint } = newKey()); } while (existantes.some((x) => x.keyHash === keyHash));
     const app = { id: "app-" + randomAlnum(6).toLowerCase(), name, keyHash, keyHint, active: true, scopes: { dob: b.dob === true, photo: b.photo === true }, createdAt: Date.now(), createdBy: me.id };
     await update(idStore(), "apps", () => [], (arr) => { arr.push(app); });
     return json({ app: appView(app), key, message: `Clé API générée pour « ${name} ». Copiez-la maintenant : elle ne sera plus affichée.` });

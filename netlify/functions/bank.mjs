@@ -2,12 +2,16 @@
 //  GET  /api/bank?action=state                     -> état de l'utilisateur connecté (admin : tous les comptes)
 //  POST /api/bank {action:"login"|"logout"|"transfer"|"profile"|"password"|"admin_funds"|"central_transfer"|"admin_create"|"admin_delete"|"admin_setpwd"|"admin_reset"|"import"}
 //  POST /api/bank {action:"transaction", numeroCarte, nomComplet, montant, justificatif}   (équivalent serveur du module BanqueKR.transaction)
+import { notifier } from "./_lib/notif.mjs";
+import { verifierCarte } from "./_lib/idsignup.mjs";
 import crypto from "node:crypto";
+import { CONFIG } from "./_lib/config.mjs";
 import { json, hashPwd, throttle, safeEq, configOk, notConfigured } from "./_lib/core.mjs";
 import { bankStore, ensureBank, updBank, applyTx, newId, round2, Err, signTok, readTok, getCookie, setCookie } from "./_lib/kr.mjs";
 
+const ENCAISSEMENT = { numeroCarte: "KR73 9216 4228", nomComplet: "SNCK Connect" };
 const COOKIE = "kr_auth", TTL = 8 * 3600;
-const view = (u) => ({ id: u.id, username: u.username, fullName: u.fullName, cardNumber: u.cardNumber, balance: u.balance, role: u.role, createdAt: u.createdAt });
+const view = (u) => ({ id: u.id, username: u.username, fullName: u.fullName, cardNumber: u.cardNumber, balance: u.balance, role: u.role, createdAt: u.createdAt, canTransaction: u.canTransaction === true });
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : NaN; };
 
 async function meFrom(req, db) {
@@ -27,7 +31,22 @@ function cardUnique(users) {
 }
 const needAdmin = (me) => { if (me.role !== "admin") throw new Err("Réservé à l'administrateur.", 403); };
 
-export default async (req) => {
+async function avecNotifs(req) {
+  const avant = new Set(((await ensureBank()).transactions || []).map((t) => t.id));
+  const res = await traiter(req);
+  if (req.method === "POST" && res.ok) {
+    const db = await ensureBank();
+    const nouvelles = db.transactions.filter((t) => !avant.has(t.id));
+    if (nouvelles.length <= 4) for (const t of nouvelles) {
+      const u = db.users.find((x) => x.id === t.userId);
+      if (u) await notifier({ app: "banque", id: u.id, idNumber: u.idNumber }, `Banque KR : ${t.type === "credit" ? "+" : "-"}${t.amount} KR`, String(t.reason || "Opération sur ton compte"));
+    }
+  }
+  return res;
+}
+export default avecNotifs;
+
+async function traiter(req) {
   if (!configOk()) return notConfigured();
   try {
     let b = {};
@@ -36,7 +55,32 @@ export default async (req) => {
     const db0 = await ensureBank();
 
     /* --- module « Hub » : débit/crédit par N° de carte + nom (compatible BanqueKR.transaction) --- */
+    /* Billet Connect : débit voyageur et encaissement SNCK en une seule écriture */
+    if (action === "billet" && req.method === "POST") {
+      const th = await throttle(req, "bank-tx", 10);
+      if (th.blocked) return json({ succes: false, message: "Trop de tentatives. Réessaie dans 15 minutes." }, 429);
+      const prix = round2(num(b.montant));
+      const res = await updBank((db) => {
+        const non = (message) => ({ abort: true, r: { succes: false, message } });
+        if (!(prix > 0)) return non("Montant invalide.");
+        if (String(b.numeroCarte || "").replace(/\s/g, "") === ENCAISSEMENT.numeroCarte.replace(/\s/g, "")) return non("Cette carte est celle qui encaisse : utilisez-en une autre.");
+        const debit = applyTx(db, { numeroCarte: b.numeroCarte, nomComplet: b.nomComplet, montant: -prix, justificatif: b.justificatif });
+        if (!debit.succes) return { abort: true, r: debit };
+        const credit = applyTx(db, { ...ENCAISSEMENT, montant: prix, justificatif: b.justificatif });
+        if (!credit.succes) return non("Encaissement impossible : aucun débit effectué.");
+        return { r: debit };
+      });
+      if (!res.r.succes && /Vérification refusée/.test(res.r.message)) await th.fail();
+      const { userId, ...pub } = res.r; return json(pub);
+    }
+
     if (action === "transaction") {
+      // Ajouter de l'argent : admin, ou compte autorisé par l'admin (jamais sur sa propre carte)
+      if (Number(b.montant) > 0) {
+        const moi = await meFrom(req, db0), carte = (v) => String(v || "").replace(/\s/g, "").toUpperCase();
+        const ok = moi && (moi.role === "admin" || (moi.canTransaction === true && carte(b.numeroCarte) !== carte(moi.cardNumber)));
+        if (!ok) return json({ succes: false, message: "Tu n'es pas autorisé à créditer ce compte." }, 403);
+      }
       const th = await throttle(req, "bank-tx", 10);
       if (th.blocked) return json({ succes: false, message: "Trop de tentatives. Réessaie dans 15 minutes." }, 429);
       const res = await updBank((db) => {
@@ -56,7 +100,35 @@ export default async (req) => {
       await th.reset();
       return json({ ok: true }, 200, { "Set-Cookie": setCookie(COOKIE, signTok({ u: u.id }, TTL), TTL) });
     }
+    if (action === "register" && req.method === "POST") {
+      const th = await throttle(req, "bank-register", 5);
+      if (th.blocked) throw new Err("Trop de créations de compte. Réessaie plus tard.", 429);
+      const carte = b.identite ? await verifierCarte(req, b.identite) : null;
+      const username = String(b.username || "").trim(), fullName = carte ? carte.fullName : String(b.fullName || "").trim().slice(0, 80), pw = String(b.password || "").trim();
+      if (!/^[\p{L}\p{N}_.\-]{2,32}$/u.test(username)) throw new Err("Identifiant invalide (2 à 32 caractères, sans espace).");
+      if (!fullName) throw new Err("Le nom complet est obligatoire.");
+      if (pw.length < 6) throw new Err("Mot de passe : 6 caractères minimum.");
+      const salt = crypto.randomBytes(16).toString("hex"), hash = await hashPwd(pw, salt), id = newId("u");
+      await updBank((db) => {
+        if (db.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) throw new Err("Cet identifiant existe déjà.", 409);
+        if (carte && db.users.some((u) => u.idNumber === carte.idNumber)) throw new Err("Un compte Banque KR existe déjà pour cette carte.", 409);
+        db.users.push({ id, username, fullName, salt, hash, role: "client", balance: 0, cardNumber: cardUnique(db.users), createdAt: new Date().toLocaleDateString("fr-FR"), ...(carte ? { idNumber: carte.idNumber } : {}) });
+        return {};
+      });
+      await th.fail();
+      return json({ ok: true }, 200, { "Set-Cookie": setCookie(COOKIE, signTok({ u: id }, TTL), TTL) });
+    }
     if (action === "logout") return json({ ok: true }, 200, { "Set-Cookie": setCookie(COOKIE, "", 0) });
+
+    // Clé API (en-tête X-API-Key ou Authorization: Bearer) : lecture seule de l'état complet
+    const cle = (req.headers.get("x-api-key") || (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")).trim().toUpperCase();
+    if (cle && action === "state" && req.method === "GET") {
+      const th = await throttle(req, "bank-key", 10);
+      if (th.blocked) throw new Err("Trop de tentatives. Réessaie dans 15 minutes.", 429);
+      const admin = db0.users.find((u) => u.role === "admin");
+      if (!admin || !safeEq(cle, CONFIG.BANK_API_KEY)) { await th.fail(); throw new Err("Clé API invalide.", 401); }
+      return json(stateFor(db0, admin));
+    }
 
     const me = await meFrom(req, db0);
     if (!me) throw new Err("Connexion requise.", 401);
@@ -155,6 +227,12 @@ export default async (req) => {
         if (!t || t.username === "Keke73") bad("Ce compte ne peut pas être supprimé.");
         db.users = db.users.filter((u) => u.id !== t.id); db.transactions = db.transactions.filter((x) => x.userId !== t.id);
         msg = `Compte de ${t.fullName} supprimé.`;
+      } else if (action === "admin_settx") {
+        needAdmin(cur);
+        const t = db.users.find((u) => u.id === b.userId);
+        if (!t) bad("Compte introuvable.");
+        t.canTransaction = b.allowed === true;
+        msg = `Transactions ${t.canTransaction ? "autorisées" : "retirées"} pour ${t.fullName}.`;
       } else if (action === "admin_setpwd") {
         needAdmin(cur);
         const t = db.users.find((u) => u.id === b.userId), pw = String(b.password || "").trim();
@@ -185,5 +263,6 @@ export default async (req) => {
     if (e instanceof Err) return json({ error: e.message }, e.status);
     console.error("bank", e); return json({ error: "Erreur serveur." }, 500);
   }
-};
+}
+
 export const config = { path: "/api/bank" };

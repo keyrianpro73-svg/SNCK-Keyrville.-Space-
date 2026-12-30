@@ -91,6 +91,8 @@ th{color:var(--muted);font-weight:600}
 .notice{font-size:.82rem;color:var(--muted);border-left:3px solid var(--warn);padding:4px 10px;margin:10px 0}
 .empty{color:var(--muted);text-align:center;padding:30px 10px}
 </style>
+<script src="/krv-signup.js"></script>
+<script src="/krv-notif.js" data-krv-app="keyrvilimo"></script>
 </head>
 <body>
 <div id="hdr"></div>
@@ -146,8 +148,8 @@ async function refreshData(){
 }
 
 /* ---------- comptes ---------- */
-async function register(name,email,pw){
-  try{ await api('register',{name,email,password:pw}); await refreshData(); return {ok:true}; }catch(e){ return {error:e.message}; }
+async function register(name,email,pw,identite){
+  try{ await api('register',{name,email,password:pw,identite}); await refreshData(); return {ok:true}; }catch(e){ return {error:e.message}; }
 }
 async function login(email,pw){
   try{ await api('login',{email,password:pw}); await refreshData(); return {ok:true}; }catch(e){ return {error:e.message}; }
@@ -339,6 +341,7 @@ function vLogin(){
   <div class="f"><label>Mot de passe (6 caractères min.)</label><input name="pw" type="password" required minlength="6" autocomplete="new-password"></div>
   <div class="err" id="e-reg"></div><button class="btn green" style="width:100%">Créer mon compte</button></form></div>
   <p class="notice">Les comptes de Keyrvilimo sont stockés dans ce navigateur uniquement (pas de serveur).</p></div>`);
+  KrvSignup.attach($('#f-reg'), $('#f-reg input[name=name]'));
 }
 function afterAuth(){ const t=returnTo||'/account'; returnTo=''; go(t); }
 
@@ -606,7 +609,7 @@ async function init(){
     if(f.id==='f-login'){
       const r=await login(f.email.value,f.pw.value); if(r.error) $('#e-login').textContent=r.error; else afterAuth();
     }else if(f.id==='f-reg'){
-      const r=await register(f.name.value,f.email.value,f.pw.value); if(r.error) $('#e-reg').textContent=r.error; else afterAuth();
+      const r=await register(f.name.value,f.email.value,f.pw.value,KrvSignup.data(f)); if(r.error) $('#e-reg').textContent=r.error; else afterAuth();
     }else if(f.id==='f-listing') submitListing(f);
     else if(f.id==='f-msg') sendMsg(f);
     else if(f.id==='f-pmid'){

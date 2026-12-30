@@ -65,6 +65,8 @@
             background: #94a3b8;
         }
     </style>
+<script src="/krv-signup.js"></script>
+<script src="/krv-notif.js" data-krv-app="banque"></script>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
 
@@ -119,9 +121,17 @@
                         </svg>
                     </button>
                 </form>
+<details style="margin-top:20px"><summary style="cursor:pointer;font-weight:700;text-align:center">Créer un compte</summary>
+<div style="margin-top:12px"><form onsubmit="krRegister(event)">
+<input name="u" required placeholder="Identifiant" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:10px;color:#0f172a;background:#fff">
+<input name="n" required placeholder="Nom complet" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:10px;color:#0f172a;background:#fff">
+<input name="p" type="password" required minlength="6" placeholder="Mot de passe (6 caractères min.)" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:10px;color:#0f172a;background:#fff">
+<button type="submit" style="width:100%;padding:11px;border:0;border-radius:10px;background:#059669;color:#fff;font-weight:700;cursor:pointer">Créer mon compte</button>
+<p class="reg-err" style="color:#dc2626;font-size:13px"></p></form></div></details>
+
 
                 <p class="mt-6 text-center text-xs text-slate-400">
-                    Accès réservé aux membres titulaires d'un compte Banque KR.
+                    Connecte-toi ou crée ton compte Banque KR.
                 </p>
             </div>
         </div>
@@ -1163,7 +1173,7 @@
                         </td>
                         <td class="py-3.5 px-6 text-slate-700 font-medium">${escapeHtml(u.fullName)}</td>
                         <td class="py-3.5 px-6 font-mono text-xs text-blue-700 font-semibold">${escapeHtml(u.cardNumber)}</td>
-                        <td class="py-3.5 px-6"><button type="button" onclick="adminSetPassword('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Définir</button></td>
+                        <td class="py-3.5 px-6"><button type="button" onclick="adminSetTx('${u.id}')" class="mr-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${u.canTransaction ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${u.canTransaction ? 'Transactions ✓' : 'Transactions ✗'}</button><button type="button" onclick="adminSetPassword('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Définir</button></td>
                         <td class="py-3.5 px-6 text-right font-extrabold text-slate-900">${formatKR(u.balance)} KR</td>
                         <td class="py-3.5 px-6 text-center">
                             ${isRootAdmin
@@ -1177,6 +1187,12 @@
 
             // Génération du code d'intégration Hub prêt à copier
             document.getElementById('hub-integration-code').value = getHubIntegrationSnippet();
+        }
+
+        async function adminSetTx(userId) {
+            const u = appState.users.find(x => x.id === userId);
+            if (!u) return;
+            try { done(await bankApi('admin_settx', { userId, allowed: !u.canTransaction })); } catch (err) { fail(err); }
         }
 
         async function adminSetPassword(userId) {
@@ -1295,5 +1311,13 @@ const BanqueKR = {
         });
 
     </script>
+<script>
+async function krRegister(e) {
+  e.preventDefault(); const f = e.target;
+  try { const r = await fetch('/api/bank', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'register', username: f.u.value, fullName: f.n.value, password: f.p.value, identite: KrvSignup.data(f) }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); location.reload(); }
+  catch (x) { f.querySelector('.reg-err').textContent = x.message; }
+}
+KrvSignup.attach(document.querySelector('form[onsubmit="krRegister(event)"]'), document.querySelector('form[onsubmit="krRegister(event)"] [name=n]'));
+</script>
 </body>
 </html>

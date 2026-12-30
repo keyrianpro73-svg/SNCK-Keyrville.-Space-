@@ -1,5 +1,6 @@
 // Registre Keyrville Identités partagé : utilisé par /api/identites et, côté serveur, par Keyrflics.
 import crypto from "node:crypto";
+import { newApiKey } from "./core.mjs";
 import { S, update, today, sha256 } from "./hub.mjs";
 
 export const idStore = () => S("identites");
@@ -12,9 +13,9 @@ const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const randomAlnum = (n) => Array.from({ length: n }, () => ALPHA[crypto.randomInt(ALPHA.length)]).join("");
 export const maskCode = (c) => { const s = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10); return s ? s.slice(0, 2) + "*".repeat(Math.max(0, s.length - 2)) : "—"; };
 
-/* Applications autorisées : la clé n'est jamais conservée, seulement son empreinte SHA-256 (clé aléatoire de 120 bits). */
+/* Applications autorisées : la clé n'est jamais conservée, seulement son empreinte SHA-256 (format SKKV + 4 chiffres). */
 export const getApps = async () => (await idStore().get("apps", { type: "json" })) || [];
-export function newKey() { const key = "krv_live_" + randomAlnum(24).toLowerCase(); return { key, keyHash: sha256(key), keyHint: key.slice(0, 13) + "…" + key.slice(-3) }; }
+export function newKey() { const key = newApiKey(); return { key, keyHash: sha256(key), keyHint: "SKKV•••" + key.slice(-1) }; }
 export async function ensureBuiltinApps() {
   const apps = await getApps();
   if (apps.some((a) => a.id === BUILTIN_KEYRFLICS)) return apps;
@@ -25,7 +26,7 @@ export async function ensureBuiltinApps() {
 }
 export async function findAppByKey(key) {
   if (!key) return null;
-  const h = sha256(key), apps = await getApps();
+  const h = sha256(String(key).toUpperCase()), apps = await getApps();
   return apps.find((a) => a.keyHash && a.keyHash === h) || null;
 }
 

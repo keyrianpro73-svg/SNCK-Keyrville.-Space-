@@ -320,7 +320,7 @@ body{color:#0f172a}
                         <button type="button" onclick="if(window.parent!==window)parent.postMessage({type:'hub-home'},'*')" class="hub-back hidden sx-btn"><i class="fa-solid fa-arrow-left"></i> Hub</button>
                         <span class="sx-dot" aria-hidden="true"></span>
                         <div class="sx-tab">SNCK • Système SIRIUS</div>
-                        <span class="sx-ver">V1.2</span>
+                        <span class="sx-ver">V1.3 (30/12/2026)</span>
                     </div>
                     <span id="detected-device-label" class="sx-detected"></span>
                 </div>
@@ -381,7 +381,7 @@ body{color:#0f172a}
                 </section>
             </main>
 
-            <footer class="sx-foot">Système SIRIUS — V1.2 • SNCK exploitation</footer>
+            <footer class="sx-foot">Système SIRIUS — V1.3 (30/12/2026) • SNCK exploitation</footer>
         </div>
 
         <!-- 1.6. GESTION DU RÉSEAU (ADMIN) : lignes, gares et temps de parcours (style « Gestion du Réseau Ferroviaire ») -->
@@ -1567,8 +1567,8 @@ const BLOB = '/api/db';
 const ADMIN_NAME = 'Keke73';
 function dbBase() { return (localStorage.getItem('snck_db_id') || DB_ID).trim(); }
 (function () { // lien de partage : index.html#sync=CODE
-    const m = location.hash.match(/sync=([\w-]+)/);
-    if (m) { localStorage.setItem('snck_db_id', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+    const m = location.hash.match(/sync=([^&]+)/);
+    if (m) { localStorage.setItem('snck_db_id', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search); }
 })();
 const apiErr = (message, status) => { const e = new Error(message); e.status = status; return e; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1941,8 +1941,8 @@ async function route(path, method, body) {
 }
 
 // ---- Affichage de la base dans l'écran admin / connexion ----
-function urlApiSillons() { return dbBase() ? location.origin + BLOB + '?id=' + dbBase() : ''; }
-function lienSync() { return dbBase() ? location.href.split('#')[0] + '#sync=' + dbBase() : ''; }
+function urlApiSillons() { return dbBase() ? location.origin + BLOB + '?id=' + encodeURIComponent(dbBase()) : ''; }
+function lienSync() { return dbBase() ? location.href.split('#')[0] + '#sync=' + encodeURIComponent(dbBase()) : ''; }
 
 
 
