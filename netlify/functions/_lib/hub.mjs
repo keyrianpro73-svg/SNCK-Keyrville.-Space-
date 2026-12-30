@@ -3,6 +3,7 @@
 import crypto from "node:crypto";
 import { S, json, hashPwd, safeEq, throttle, configOk, notConfigured } from "./core.mjs";
 import { update, updBank, ensureBank, applyTx, Err, round2, newId, signTok, readTok, getCookie, setCookie } from "./kr.mjs";
+import { CONFIG } from "./config.mjs";
 
 export { S, json, safeEq, throttle, configOk, notConfigured, update, Err, round2, newId, signTok, readTok, getCookie, setCookie };
 
@@ -28,11 +29,11 @@ export const wrap = (name, handler) => async (req) => {
 };
 
 /* ============ Comptes responsables ============
-   Les mots de passe ne figurent jamais dans le code : ils viennent des variables Netlify (premier démarrage ou réinitialisation),
-   puis sont conservés uniquement sous forme PBKDF2 (sel + hash). Un mot de passe changé depuis l'interface prime sur la variable. */
+   Les mots de passe initiaux viennent de CONFIG, puis sont conservés sous forme PBKDF2 (sel + hash).
+   Un mot de passe changé depuis l'interface prime sur la valeur de configuration. */
 const MIN_PWD = 6;
-const envPwd = (names) => { for (const n of names) { const v = process.env[n]; if (v && v.length >= MIN_PWD) return v; } return null; };
-const fingerprint = (pwd) => crypto.createHmac("sha256", process.env.AUTH_SECRET || "").update("staff-fp:" + pwd).digest("hex");
+const envPwd = (names) => { for (const n of names) { const v = CONFIG[n]; if (v && v.length >= MIN_PWD) return v; } return null; };
+const fingerprint = (pwd) => crypto.createHmac("sha256", CONFIG.AUTH_SECRET).update("staff-fp:" + pwd).digest("hex");
 
 export function makeStaff({ store, cookie, ttl = 8 * 3600, users }) {
   const st = () => S(store);
@@ -53,7 +54,7 @@ export function makeStaff({ store, cookie, ttl = 8 * 3600, users }) {
       rec = await getRec(id);
       const env = envPwd(def.env);
       if (env && (!rec || (rec.src === "env" && rec.envFp !== fingerprint(env)))) rec = await putRec(id, env, "env", fingerprint(env));
-      if (!rec) throw new Err(`Compte non configuré sur le serveur : définir la variable Netlify ${def.env[0]} puis redéployer.`, 503);
+      if (!rec) throw new Err(`Compte non configuré sur le serveur : renseigner ${def.env[0]} dans CONFIG puis redéployer.`, 503);
       ok = safeEq(await hashPwd(String(pwd || ""), rec.salt), rec.hash);
     } else await hashPwd(String(pwd || ""), "00"); // même durée de réponse qu'un identifiant valide
     if (!ok) { await th.fail(); throw new Err("Identifiant ou mot de passe incorrect.", 401); }

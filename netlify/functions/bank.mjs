@@ -4,6 +4,7 @@
 //  POST /api/bank {action:"transaction", numeroCarte, nomComplet, montant, justificatif}   (équivalent serveur du module BanqueKR.transaction)
 import { notifier } from "./_lib/notif.mjs";
 import { verifierCarte } from "./_lib/idsignup.mjs";
+import { CONFIG } from "./_lib/config.mjs";
 import crypto from "node:crypto";
 import { json, hashPwd, throttle, safeEq, configOk, notConfigured } from "./_lib/core.mjs";
 import { bankStore, ensureBank, updBank, applyTx, newId, round2, Err, signTok, readTok, getCookie, setCookie } from "./_lib/kr.mjs";
@@ -125,7 +126,7 @@ async function traiter(req) {
       const th = await throttle(req, "bank-key", 10);
       if (th.blocked) throw new Err("Trop de tentatives. Réessaie dans 15 minutes.", 429);
       const admin = db0.users.find((u) => u.role === "admin");
-      if (!admin || !safeEq(cle, process.env.BANK_API_KEY || "")) { await th.fail(); throw new Err("Clé API invalide.", 401); }
+      if (!admin || !safeEq(cle, CONFIG.BANK_API_KEY)) { await th.fail(); throw new Err("Clé API invalide.", 401); }
       return json(stateFor(db0, admin));
     }
 

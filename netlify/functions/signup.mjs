@@ -1,15 +1,16 @@
 // POST /api/signup {code, check:true}  -> vérifie le code d'autorisation ; {code,name,password} -> crée le compte.
-// Le code attendu vit UNIQUEMENT dans la variable Netlify SIGNUP_CODE (jamais dans le code public).
+// Le code attendu est configuré côté serveur et n'est jamais renvoyé au client.
+import { CONFIG } from "./_lib/config.mjs";
 import { json, sleep, configOk, notConfigured, getAccounts, putAccounts, hexKey, newAccount, NOM_VALIDE, safeEq, sessionCookie, throttle, journal, rolesDe } from "./_lib/core.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
   if (!configOk()) return notConfigured();
-  if (!process.env.SIGNUP_CODE) return json({ error: "Création de compte non configurée (variable SIGNUP_CODE)." }, 503);
+  if (!CONFIG.SIGNUP_CODE) return json({ error: "Création de compte non configurée : SIGNUP_CODE manquant dans CONFIG." }, 503);
   const th = await throttle(req, "signup", 6);
   if (th.blocked) return json({ error: "Trop de tentatives. Réessaie dans 15 minutes." }, 429);
   let b = {}; try { b = await req.json(); } catch { /* invalide */ }
-  if (!safeEq(String(b.code || ""), process.env.SIGNUP_CODE)) { await th.fail(); await sleep(700); return json({ error: "Code d'autorisation incorrect." }, 403); }
+  if (!safeEq(String(b.code || ""), CONFIG.SIGNUP_CODE)) { await th.fail(); await sleep(700); return json({ error: "Code d'autorisation incorrect." }, 403); }
   if (b.check) return json({ ok: true });
 
   const name = String(b.name || "").trim(), pwd = String(b.password || "");

@@ -8,6 +8,7 @@
 //  « remplacer » : la sauvegarde l'emporte quand un même élément existe déjà ; rien n'est supprimé.
 //  dryRun : simule et renvoie le rapport sans rien écrire.
 import crypto from "node:crypto";
+import { CONFIG } from "./_lib/config.mjs";
 import { S, json, currentUser, configOk, notConfigured, hashPwd, journal } from "./_lib/core.mjs";
 import { update, bankStore, ensureBank, newId, round2, Err } from "./_lib/kr.mjs";
 import { idStore, photoStore, randomAlnum } from "./_lib/idlookup.mjs";
@@ -134,7 +135,7 @@ async function kvmess(bk, mode, dry, ident, warn) {
     }
     const conflit = finals.find((u) => String(u.login).toLowerCase() === String(p.login).toLowerCase() || u.kvSms === p.kvSms || u.kvMail === p.kvMail);
     if (conflit) { warn.push(`KVMess : le compte ${p.login} (${p.kvId}) entre en conflit avec ${conflit.login} (${conflit.kvId}) : ignoré.`); rap.comptesIgnores++; continue; }
-    const salt = crypto.randomBytes(16).toString("hex"), envPwd = process.env.KVMESS_ADMIN_PASSWORD || "";
+    const salt = crypto.randomBytes(16).toString("hex"), envPwd = CONFIG.KVMESS_ADMIN_PASSWORD;
     const pwd = p.isMaster && envPwd.length >= 8 ? envPwd : mdp();
     const nu = { kvId: p.kvId, login: str(p.login, 32), name: str(p.name, 60) || str(p.login, 32), salt, hash: await hashPwd(pwd, salt), kvSms: p.kvSms, kvMail: String(p.kvMail || "").toLowerCase(), role: p.role === "admin" ? "admin" : "user", status: p.status === "Suspendu" ? "Suspendu" : "Actif", color: p.color || COLORS[finals.length % COLORS.length], isMaster: p.isMaster === true, created: Date.now() };
     finals.push(nu); aEcrire.push(nu); rap.comptesAjoutes++;

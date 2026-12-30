@@ -1,6 +1,7 @@
 // Outils communs Banque KR + Keyrvilimo : écriture sans conflit, sessions, moteur de transaction.
 import crypto from "node:crypto";
 import { S, sleep, hashPwd } from "./core.mjs";
+import { CONFIG } from "./config.mjs";
 
 export const bankStore = () => S("kr");
 export const newId = (p) => p + "_" + Date.now().toString(36) + crypto.randomBytes(4).toString("hex");
@@ -25,7 +26,7 @@ export async function update(store, key, init, fn) {
 }
 
 /* ---------- sessions signées (cookie HttpOnly), mêmes secrets que le portail ---------- */
-const secret = () => process.env.AUTH_SECRET || "";
+const secret = () => CONFIG.AUTH_SECRET;
 export function signTok(payload, ttl) {
   const p = Buffer.from(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + ttl })).toString("base64url");
   return p + "." + crypto.createHmac("sha256", secret()).update(p).digest("base64url");
@@ -44,8 +45,8 @@ export const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; Htt
 /* ---------- banque ---------- */
 export async function freshBank() {
   const salt = crypto.randomBytes(16).toString("hex");
-  const pwd = process.env.BANK_ADMIN_PASSWORD || "";
-  if (pwd.length < 6) throw new Err("Banque KR non configurée : variable BANK_ADMIN_PASSWORD (6 caractères minimum) manquante.", 503);
+  const pwd = CONFIG.BANK_ADMIN_PASSWORD;
+  if (pwd.length < 6) throw new Err("Banque KR non configurée : BANK_ADMIN_PASSWORD (6 caractères minimum) manquant dans CONFIG.", 503);
   return { users: [{ id: "u_keke73", username: "Keke73", fullName: "Keke 73", salt, hash: await hashPwd(pwd, salt), role: "admin", balance: 0, cardNumber: "KR73 0000 0001", createdAt: new Date().toLocaleDateString("fr-FR") }], transactions: [] };
 }
 export async function ensureBank() {

@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { getStore } from "@netlify/blobs";
+import { CONFIG } from "./config.mjs";
 
 const pbkdf2 = promisify(crypto.pbkdf2);
 export const S = (name = "space") => getStore({ name, consistency: "strong" });
@@ -35,7 +36,7 @@ export const vueCompte = (a) => { const roles = rolesDe(a); return { id: a.id, a
 export const NOM_VALIDE = /^[\p{L}\p{N}_.\- ]{2,32}$/u;
 
 // ---- Session : cookie signé HMAC (HttpOnly, Secure, SameSite=Strict) ----
-const secret = () => process.env.AUTH_SECRET || "";
+const secret = () => CONFIG.AUTH_SECRET;
 export const configOk = () => secret().length >= 32;
 export function sign(payload, ttl = 8 * 3600) {
   const p = Buffer.from(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + ttl })).toString("base64url");
@@ -105,4 +106,4 @@ export async function journal(by, type, detail, target) {
     await S().setJSON("central", doc);
   } catch { /* le journal ne doit jamais bloquer l'action */ }
 }
-export const notConfigured = () => json({ error: "Serveur non configuré : variable AUTH_SECRET (32 caractères minimum) manquante." }, 503);
+export const notConfigured = () => json({ error: "Serveur non configuré : AUTH_SECRET (32 caractères minimum) manquant dans CONFIG." }, 503);

@@ -7,6 +7,7 @@
 //       settings, password, keys/create, keys/revoke, admin/create, admin/toggle, admin/delete   (cookie)
 import { prefs } from "./_lib/notif.mjs";
 import { verifierCarte } from "./_lib/idsignup.mjs";
+import { CONFIG } from "./_lib/config.mjs";
 import crypto from "node:crypto";
 import { S, json, hashPwd, newApiKey, throttle, safeEq, sleep, configOk, notConfigured } from "./_lib/core.mjs";
 import { update, newId, Err, signTok, readTok, getCookie, setCookie } from "./_lib/kr.mjs";
@@ -28,8 +29,8 @@ async function mkUser({ login, name, password, role = "user", kvId, kvSms, handl
 async function users() {
   const u = await get("users", null);
   if (u) return u;
-  const pw = process.env.KVMESS_ADMIN_PASSWORD || "";
-  if (pw.length < 8) throw new Err("KVMess non configuré : variable KVMESS_ADMIN_PASSWORD (8 caractères minimum) manquante.", 503);
+  const pw = CONFIG.KVMESS_ADMIN_PASSWORD;
+  if (pw.length < 8) throw new Err("KVMess non configuré : KVMESS_ADMIN_PASSWORD (8 caractères minimum) manquant dans CONFIG.", 503);
   const admin = await mkUser({ login: "Keke73", name: "Keke73", password: pw, role: "admin", kvId: "KV-0001", kvSms: "KV-SMS-0001", handle: "keke73", master: true, color: "avatar-indigo" });
   await upd("users", () => [admin], () => ({}));
   await welcome(admin, admin);
