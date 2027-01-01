@@ -53,6 +53,10 @@
         .sv-gare small .arret-modifie{color:#f3b256;font-weight:700}
         .sv-r-cur .sv-gare small{color:#ffe6c4}
         .sv-r-cur .sv-gare small .arret-modifie{color:#ffbf73}
+        .sv-t .sv-day{display:block;font-size:.52em;line-height:1.1;color:#aab3c4;font-weight:400}
+        .sv-t .sv-day s{display:inline;color:#8f98aa;margin-right:3px}
+        .sv-t .sv-day b{color:#f3b256;font-weight:600}
+        .sv-t .sv-day span{color:#f3b256}
         .sv-tag{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid;margin-left:4px;font-size:.95em}
         .sv-tag-rose{color:#fb7185;border-color:#fb718555;background:#fb718522}
         .sv-tag-red{color:#f87171;border-color:#f8717155;background:#f8717122}
@@ -1133,8 +1137,14 @@ body{color:#0f172a}
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-400 mb-2">Date (JJ/MM)</label>
-                                <input type="date" id="sillon-date" required class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white">
+                                <label class="block text-sm font-medium text-gray-400 mb-2">Date de départ</label>
+                                <input type="date" id="sillon-date" required onchange="majAmplitudeDates()" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white">
+                                <label class="flex items-center gap-2 text-xs text-gray-400 mt-2"><input id="sillon-amplitude" type="checkbox" onchange="toggleAmplitude()" class="rounded border-snck-border text-blue-500"> Amplitude quotidienne</label>
+                                <div id="sillon-amplitude-fin-wrap" class="hidden mt-2">
+                                    <label class="block text-xs font-medium text-gray-400 mb-1">Répéter jusqu'au (inclus)</label>
+                                    <input type="date" id="sillon-amplitude-fin" class="w-full bg-snck-dark border border-snck-border rounded-xl px-3 py-2 text-sm text-white">
+                                    <p class="text-[10px] text-gray-500 mt-1">Un sillon indépendant par jour, avec le même numéro et sans reporter retard ou régularité au lendemain.</p>
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-400 mb-2">Heure de départ</label>
@@ -1572,6 +1582,19 @@ body{color:#0f172a}
             <div class="flex justify-end gap-3 pt-2">
                 <button type="button" onclick="fermerMaterielModal()" id="mat-annuler" class="px-4 py-2 rounded-xl bg-snck-dark border border-snck-border text-gray-300 cursor-pointer">Annuler</button>
                 <button type="submit" id="mat-enregistrer" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+    <div id="modal-affecter-materiel-sillon" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <form onsubmit="enregistrerMaterielSillon(event)" class="bg-snck-card border border-snck-border max-w-md w-full rounded-2xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-xl font-bold text-slate-900">Modifier le matériel du sillon</h3>
+            <p id="materiel-sillon-info" class="text-sm text-gray-500"></p>
+            <label class="block text-sm font-medium text-gray-600">Matériel affecté
+                <select id="materiel-sillon-select" class="mt-2 w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white"></select>
+            </label>
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="fermerMaterielSillon()" class="px-4 py-2 rounded-xl bg-snck-dark border border-snck-border text-gray-600">Annuler</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold">Enregistrer</button>
             </div>
         </form>
     </div>
@@ -3411,6 +3434,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
         function openCreateSillonModule() {
             genererNumeroSillon(true);
             currentPlatform = 'pc';
+            toggleAmplitude();
             remplirMaterielsSillon();
             remplirConducteurs();
             switchScreen('screen-create-sillon');
@@ -3457,18 +3481,76 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             for (let i = 0; i < 100 && pris.has(n.toLowerCase()); i++) n = gen();
             inp.value = n;
         }
+        function toggleAmplitude() {
+            const active = document.getElementById('sillon-amplitude').checked;
+            const fin = document.getElementById('sillon-amplitude-fin');
+            document.getElementById('sillon-amplitude-fin-wrap').classList.toggle('hidden', !active);
+            fin.required = active;
+            majAmplitudeDates();
+        }
+        function majAmplitudeDates() {
+            const debut = document.getElementById('sillon-date').value;
+            const fin = document.getElementById('sillon-amplitude-fin');
+            fin.min = debut;
+            if (document.getElementById('sillon-amplitude').checked && debut && fin.value && fin.value < debut) fin.value = debut;
+        }
+        function datesAmplitudeSillon(debut, fin, active) {
+            if (!active) return [debut];
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(debut) || !/^\d{4}-\d{2}-\d{2}$/.test(fin) || fin < debut) return null;
+            const dateFin = Date.parse(fin + 'T00:00:00Z');
+            const dates = [];
+            for (let ts = Date.parse(debut + 'T00:00:00Z'); ts <= dateFin; ts += 86400000) dates.push(new Date(ts).toISOString().slice(0, 10));
+            return dates;
+        }
+        function intervalleSillon(sillon) {
+            if (!sillon || !sillon.dateBrute || !sillon.depart) return null;
+            try {
+                const etapes = calculerEtapes(sillon).etapes;
+                if (!etapes.length) return null;
+                const debut = etapes[0].tsDep, fin = etapes[etapes.length - 1].ts;
+                return Number.isFinite(debut) && Number.isFinite(fin) ? { debut, fin } : null;
+            } catch (err) { return null; }
+        }
+        function conflitHorairesMateriel(materielId, modele, dates, exclus = []) {
+            const ignorer = new Set(exclus);
+            const intervalles = sillonsState
+                .filter(s => s.materielId === materielId && !ignorer.has(s) && !s.serviceSupprime && s.statut !== 'Supprimé')
+                .map(intervalleSillon);
+            if (intervalles.includes(null)) return true;
+            for (const date of dates) {
+                const candidat = intervalleSillon({ ...JSON.parse(JSON.stringify(modele)), dateBrute: date });
+                if (!candidat || intervalles.some(i => candidat.debut < i.fin && candidat.fin > i.debut)) return true;
+                intervalles.push(candidat);
+            }
+            return false;
+        }
+        function ajouterSillonsDates(modele, dates) {
+            const amplitudeId = dates.length > 1 ? uuid() : null;
+            const ajoutes = dates.map(date => ({
+                ...JSON.parse(JSON.stringify(modele)), id: uuid(), dateBrute: date, dateJJMM: formaterDateJJMM(date),
+                ...(amplitudeId ? { amplitudeId, amplitudeDebut: dates[0], amplitudeFin: dates[dates.length - 1] } : {})
+            }));
+            sillonsState.push(...ajoutes);
+            ajoutes.forEach(sillon => ajouterHistorique('Créé', sillon));
+            return ajoutes;
+        }
         function handleCreateSillon(e) {
             e.preventDefault();
             if (!numeroCoherent(document.getElementById('sillon-type').value, document.getElementById('sillon-numero').value)) genererNumeroSillon(false);
             const numero = document.getElementById('sillon-numero').value.trim();
             const dateBrute = document.getElementById('sillon-date').value;
             const dateJJMM = formaterDateJJMM(dateBrute);
+            const datesSillon = datesAmplitudeSillon(dateBrute, document.getElementById('sillon-amplitude-fin').value, document.getElementById('sillon-amplitude').checked);
+            if (!datesSillon) { alert('La date de fin de l’amplitude doit être égale ou postérieure à la date de départ.'); return; }
+            if (datesSillon.some(date => sillonsState.some(x => String(x.numero).toLowerCase() === numero.toLowerCase() && x.dateBrute === date))) {
+                alert('Un sillon avec ce numéro existe déjà à au moins une date de cette amplitude.'); return;
+            }
             const depart = document.getElementById('sillon-depart-heure').value;
             const prixSaisi = document.getElementById('sillon-prix').value.trim();
             const prixKR = prixSaisi === '' ? 5 : Number(prixSaisi);
             if (!Number.isFinite(prixKR) || prixKR < 0) { alert('Le prix doit être un montant positif ou nul.'); return; }
             const mat = parcState.find(m => m.id === document.getElementById('sillon-composition').value);
-            if (!mat || statutMateriel(mat) !== 'Disponible') { alert("Ce matériel n'est plus disponible. Choisissez-en un autre."); rafraichirParc(); return; }
+            if (!mat || (mat.statut && mat.statut !== 'Disponible')) { alert("Ce matériel n'est pas disponible. Choisissez-en un autre."); rafraichirParc(); return; }
             const composition = mat.numero + (mat.type ? ' - ' + mat.type : ''), materielId = mat.id, materielNumero = mat.numero;
             const locomotives = Math.max(0, Number(mat.locomotives ?? mat.nbLocomotives ?? 1) || 0);
             const voitures = Math.max(0, Number(mat.voitures ?? mat.wagons ?? mat.nbVoitures ?? 5) || 0);
@@ -3481,16 +3563,16 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             if (combActive) {
                 const res = construireSegmentsTrans();
                 if (res.erreur) { alert(res.erreur); return; }
-                if (sillonsState.some(x => String(x.numero).toLowerCase() === numero.toLowerCase() && x.dateBrute === dateBrute)) { alert('Un sillon avec ce numéro existe déjà à cette date.'); return; }
                 const segs = res.segments;
-                sillonsState.push({
-                    id: uuid(), numero, typeTrain: document.getElementById('sillon-type').value, prixKR, locomotives, voitures, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne: 'trans', dateBrute, dateJJMM, depart, composition, materielId, materielNumero,
+                const modele = {
+                    numero, typeTrain: document.getElementById('sillon-type').value, prixKR, locomotives, voitures, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne: 'trans', dateBrute, dateJJMM, depart, composition, materielId, materielNumero,
                     origine: segs[0].origine, terminus: segs[segs.length - 1].terminus, voieFontaine: '', voieVille: '', voies: {},
                     segments: segs, exceptionnels: res.exceptionnels, arretsInter: [], arretsDurees: {}, statut: 'Libre', retard: 0, retardManuel: 0, isStarted: false, motifRetard: ''
-                });
+                };
+                if (conflitHorairesMateriel(materielId, modele, datesSillon)) { alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return; }
+                ajouterSillonsDates(modele, datesSillon);
                 sauvegarderStorage();
-                ajouterHistorique('Créé', sillonsState[sillonsState.length - 1]);
-                document.getElementById('form-sillon').reset(); genererNumeroSillon(false);
+                document.getElementById('form-sillon').reset(); toggleAmplitude(); genererNumeroSillon(false);
                 document.getElementById('sillon-ligne').value = ligne;
                 transSegs = [];
                 changerLigne();
@@ -3498,7 +3580,6 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 return;
             }
             if (origine === terminus) { alert("L'origine et le terminus doivent être différents."); return; }
-            if (sillonsState.some(x => String(x.numero).toLowerCase() === numero.toLowerCase() && x.dateBrute === dateBrute)) { alert('Un sillon avec ce numéro existe déjà à cette date.'); return; }
             const iO = ligneOrdre.indexOf(origine), iT = ligneOrdre.indexOf(terminus), lo = Math.min(iO, iT), hi = Math.max(iO, iT);
 
             const checkboxes = document.querySelectorAll('input[name="arret-inter"]:checked');
@@ -3544,14 +3625,15 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 });
             }
 
-            sillonsState.push({
-                id: uuid(), numero, typeTrain: document.getElementById('sillon-type').value, prixKR, locomotives, voitures, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne, dateBrute, dateJJMM, depart, composition, materielId, materielNumero, origine, terminus, voieFontaine, voieVille, voies,
+            const modele = {
+                numero, typeTrain: document.getElementById('sillon-type').value, prixKR, locomotives, voitures, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne, dateBrute, dateJJMM, depart, composition, materielId, materielNumero, origine, terminus, voieFontaine, voieVille, voies,
                 arretsInter, arretsDurees, exceptionnels, statut: 'Libre', retard: 0, retardManuel: 0, isStarted: false, motifRetard: ''
-            });
+            };
+            if (conflitHorairesMateriel(materielId, modele, datesSillon)) { alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return; }
+            ajouterSillonsDates(modele, datesSillon);
 
             sauvegarderStorage();
-            ajouterHistorique('Créé', sillonsState[sillonsState.length - 1]);
-                document.getElementById('form-sillon').reset(); genererNumeroSillon(false);
+            document.getElementById('form-sillon').reset(); toggleAmplitude(); genererNumeroSillon(false);
             document.getElementById('sillon-ligne').value = ligne;
             changerLigne();
             updateVoiesOptions();
@@ -3579,6 +3661,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                             <div>
                                 <span class="px-2.5 py-0.5 rounded bg-blue-500/10 text-blue-400 font-mono font-bold ${supprime ? 'line-through' : ''}">${escapeHtml(sillon.numero)}</span>
                                 <span class="ml-2 font-semibold text-indigo-300">[${escapeHtml(sillon.dateJJMM)}]</span>
+                                ${sillon.amplitudeId ? `<span class="ml-1 text-[11px] text-slate-500">jusqu'au ${escapeHtml(formaterDateJJMM(sillon.amplitudeFin))}</span>` : ''}
                                 <span class="ml-2 font-semibold">Départ : ${escapeHtml(sillon.depart)}</span>
                                 <span class="ml-3 px-2 py-0.5 rounded text-xs border ${badge}">${escapeHtml(supprime ? 'Service supprimé' : sillon.statut)}</span>
                             </div>
@@ -3592,6 +3675,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                             ${sup.length ? `<div class="text-xs text-red-500">Arrêt supprimé : ${escapeHtml(sup.map(nomG).join(', '))}</div>` : ''}
                         </div>
                         <div class="flex flex-wrap md:justify-end gap-2 md:max-w-sm">
+                            ${peut('gpsk') || peut('horairiste') ? `<button onclick="ouvrirMaterielSillon(${index})" class="${btn}bg-violet-500/10 border-violet-500/20 text-violet-500 hover:bg-violet-500/20"><i class="fa-solid fa-train mr-1"></i>Matériel</button>` : ''}
                             <button onclick="ouvrirControle(openRegularite, ${index})" class="${btn}bg-amber-500/10 border-amber-500/20 text-amber-400 hover:bg-amber-500/20"><i class="fa-solid fa-gauge-high mr-1"></i>Régularité</button>
                             <button onclick="ouvrirControle(openGestionArrets, ${index})" class="${btn}bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20"><i class="fa-solid fa-location-dot mr-1"></i>Gestion des arrêts</button>
                             ${supprime
@@ -3869,18 +3953,34 @@ function etapeHtml(e, sillon, tel, c) {
     const arr = e.idx0 ? '–' : e.timeReel, dep = e.idx0 ? e.timeReel : e.fin ? '–' : (e.depReel || e.timeReel);
     const theo = e.timeTheo !== e.timeReel ? `<s>${e.timeTheo}</s>` : '';
     const theoDep = (!e.idx0 && !e.fin && rA !== rD && e.depTheo !== e.depReel) ? `<s>${e.depTheo}</s>` : '';
+    const jour = (prevu, reel) => {
+        if (!e.multiJour) return '';
+        if (Number(prevu) === 0 && Number(reel) === 0) return '';
+        const prevuTxt = libelleJourSillon(sillon.dateBrute, prevu);
+        const reelTxt = libelleJourSillon(sillon.dateBrute, reel);
+        return `<small class="sv-day">${prevuTxt === reelTxt ? reelTxt : `<s>${prevuTxt}</s><b>${reelTxt}</b>`}</small>`;
+    };
     const sub = [e.voie && escapeHtml(e.voie), arretTxt, motifG && escapeHtml(motifG)].filter(Boolean).join(' · ');
     const tags = (e.exc && !e.sup ? '<span class="sv-tag sv-tag-rose">Arrêt exceptionnel</span>' : '') + (e.sup ? '<span class="sv-tag sv-tag-red">Arrêt supprimé</span>' : '');
     return `<div class="sv-row ${e.cur ? 'sv-r-cur' : ''}">
         <div class="sv-tl"><i class="sv-dot ${e.cur ? 'sv-d-cur' : e.pass ? 'sv-d-ok' : ''} ${e.idx0 && e.si === 0 ? 'sv-d-big' : ''}"></i></div>
         <div class="sv-gare"><b class="${e.sup ? 'line-through' : ''}">${escapeHtml(nomG(e.gare))}</b>${tags}${sub ? `<small>${sub}</small>` : ''}</div>
-        <div class="sv-t ${e.sup ? 'line-through' : ''}">${e.idx0 ? '–' : theo + arr}</div>
-        <div class="sv-t ${e.sup ? 'line-through' : ''}">${e.idx0 ? theo + dep : theoDep + dep}</div>
+        <div class="sv-t ${e.sup ? 'line-through' : ''}">${e.idx0 ? '–' : jour(e.jourArriveePrevu, e.jourArriveeReel) + theo + arr}</div>
+        <div class="sv-t ${e.sup ? 'line-through' : ''}">${e.idx0 ? jour(e.jourDepartPrevu, e.jourDepartReel) + theo + dep : e.fin ? '–' : jour(e.jourDepartPrevu, e.jourDepartReel) + theoDep + dep}</div>
         <div class="sv-etat ${etat[1]}">${etat[0]}</div>
     </div>`;
 }
 
 const fmtHeure = t => { t = ((t % 86400) + 86400) % 86400; return `${String(Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`; };
+function libelleJourSillon(date, decalage) {
+    const jour = Number(decalage) || 0;
+    const base = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? new Date(date + 'T00:00:00') : null;
+    if (base && !Number.isNaN(base.getTime())) {
+        base.setDate(base.getDate() + jour);
+        return `J${jour > 0 ? '+' : ''}${jour} · ${String(base.getDate()).padStart(2, '0')}/${String(base.getMonth() + 1).padStart(2, '0')}`;
+    }
+    return `J${jour > 0 ? '+' : ''}${jour}`;
+}
 // Étapes desservies avec horaires prévus / réels, arrivée et départ calculés séparément (aucun accès à l'interface)
 function calculerEtapes(sillon) {
     const [h, m] = sillon.depart.split(':').map(Number);
@@ -3930,6 +4030,10 @@ function calculerEtapes(sillon) {
                 voie: determinerVoieGare(gare, seg),
                 arretMin,
                 arretModifie: arretMin !== arretMinInitial,
+                jourArriveePrevu: Math.floor(theoSec / 86400),
+                jourArriveeReel: Math.floor(arrSec / 86400),
+                jourDepartPrevu: Math.floor((theoSec + att * 60) / 86400),
+                jourDepartReel: Math.floor(depSec / 86400),
                 timeTheo: fmt(theoSec),
                 timeReel: fmt(refSec),
                 depTheo: fmt(theoSec + att * 60),
@@ -3939,6 +4043,8 @@ function calculerEtapes(sillon) {
             });
         });
     });
+    const multiJour = etapes.some(e => e.jourArriveePrevu !== 0 || e.jourArriveeReel !== 0 || e.jourDepartPrevu !== 0 || e.jourDepartReel !== 0);
+    etapes.forEach(e => { e.multiJour = multiJour; });
     return { etapes, sec, baseSec, fmt, segs };
 }
 
@@ -3949,12 +4055,15 @@ function horairesPourConnect(sillon) {
         const prev = out[out.length - 1];
         if (e.idx0 && e.si > 0 && prev && prev.gare === e.gare) { // gare de correspondance : arrivée du 1er tronçon + départ du suivant
             prev.departPrevu = e.timeTheo; prev.departReel = e.timeReel; prev.retardDepart = e.rDep; prev.voieDepart = e.voie || prev.voie;
+            prev.jourDepartPrevu = e.jourDepartPrevu; prev.jourDepartReel = e.jourDepartReel;
             prev.dureeArret = Number(e.attente) || 0; prev.arretModifie = false; return;
         }
         out.push({
             gare: e.gare, supprime: !!e.sup, voie: e.voie || '', voieDepart: e.voie || '',
             arriveePrevue: e.idx0 ? null : e.timeTheo, arriveeReelle: e.idx0 ? null : e.timeReel,
             departPrevu: e.fin ? null : (e.idx0 ? e.timeTheo : e.depTheo), departReel: e.fin ? null : e.depReel,
+            jourArriveePrevu: e.jourArriveePrevu, jourArriveeReel: e.jourArriveeReel,
+            jourDepartPrevu: e.jourDepartPrevu, jourDepartReel: e.jourDepartReel,
             retardArrivee: e.idx0 ? null : e.rArr, retardDepart: e.fin ? null : e.rDep,
             dureeArret: e.arretMin, arretModifie: e.arretModifie,
             application: e.appli
@@ -3980,6 +4089,7 @@ function etapesAffichees(etapes) {
                 fin: false, idx0: false, attente: 0,
                 arretMin: (prev.sup ? 0 : Number(e.attente) || 0),
                 arretModifie: false,
+                jourDepartPrevu: e.jourDepartPrevu, jourDepartReel: e.jourDepartReel,
                 voie: prev.voie === e.voie || !e.voie ? prev.voie : (prev.voie ? prev.voie + ' ➔ ' + e.voie : e.voie),
                 depTheo: e.timeTheo, depReel: e.timeReel, rDep: e.rDep,
                 appli: e.appli, pass: e.pass, cur: !!(prev.cur || e.cur), tsDep: e.tsDep
@@ -4183,7 +4293,7 @@ function calculerHorairesParcours() {
             document.getElementById('duree-arret-liste').innerHTML = gares.length ? gares.map(g => `
                 <label class="flex items-center justify-between gap-3 bg-snck-dark border border-snck-border rounded-xl p-3" data-gare="${escapeHtml(g)}">
                     <span class="text-sm font-semibold">${escapeHtml(nomG(g))}</span>
-                    <span class="flex items-center gap-2"><input type="number" min="0" max="240" step="1" class="duree-arret-min w-20 bg-snck-card border border-snck-border rounded-lg px-2 py-1.5 text-sm text-white text-center" value="${dwellDe(s, g)}"><span class="text-xs text-gray-400">min</span></span>
+                    <span class="flex items-center gap-2"><input type="number" min="0" step="1" class="duree-arret-min w-20 bg-snck-card border border-snck-border rounded-lg px-2 py-1.5 text-sm text-white text-center" value="${dwellDe(s, g)}"><span class="text-xs text-gray-400">min</span></span>
                 </label>`).join('') : '<div class="text-sm text-gray-400 text-center py-4">Aucune gare intermédiaire sur ce parcours.</div>';
             document.getElementById('modal-duree-arret').classList.remove('hidden');
         }
@@ -4193,7 +4303,7 @@ function calculerHorairesParcours() {
             const s = cibleControle(); if (!s) return;
             const lignes = Array.isArray(s.segments) && s.segments.length ? s.segments : [s];
             document.querySelectorAll('#duree-arret-liste [data-gare]').forEach(row => {
-                const gare = row.dataset.gare, duree = Math.max(0, Math.min(240, parseInt(row.querySelector('.duree-arret-min').value, 10) || 0));
+                const gare = row.dataset.gare, duree = Math.max(0, parseInt(row.querySelector('.duree-arret-min').value, 10) || 0);
                 for (const segment of lignes) {
                     if (!routeSeg(segment).slice(1, -1).includes(gare)) continue;
                     const dureesInitiales = segment.arretsDureesInitiales || {};
@@ -4715,10 +4825,62 @@ function calculerHorairesParcours() {
         // GESTION DU PARC MATÉRIEL
         // ============================================================
         const STATUTS_MANUELS = ['Disponible', 'En réserve', 'En maintenance', 'Immobilisé'];
-        let parcPlatform = 'pc', matEditId = null;
+        let parcPlatform = 'pc', matEditId = null, materielSillonIndex = null;
         // Un matériel est "en fonction" tant qu'un service non supprimé (donc non terminé réellement) le détient : statut calculé, jamais écrasé.
-        function serviceDuMateriel(m) { return sillonsState.find(x => x.materielId === m.id && !x.serviceSupprime && x.statut !== 'Supprimé') || null; }
+        function servicesDuMateriel(m) { return sillonsState.filter(x => x.materielId === m.id && !x.serviceSupprime && x.statut !== 'Supprimé'); }
+        function serviceDuMateriel(m) { return servicesDuMateriel(m)[0] || null; }
         function statutMateriel(m) { const sv = serviceDuMateriel(m); return sv ? 'En fonction sur le ' + sv.numero : (STATUTS_MANUELS.includes(m.statut) ? m.statut : 'Disponible'); }
+        function ouvrirMaterielSillon(index) {
+            if (!peut('gpsk') && !peut('horairiste')) { alert('Modifier le matériel nécessite le rôle GPSK ou Horairiste.'); return; }
+            const sillon = sillonsState[index]; if (!sillon) return;
+            if (sillon.statut === 'En Service') { alert('Le matériel ne peut pas être modifié pendant la conduite du service.'); return; }
+            materielSillonIndex = index;
+            const disponibles = parcState.filter(m =>
+                (!m.statut || m.statut === 'Disponible') &&
+                !conflitHorairesMateriel(m.id, sillon, [sillon.dateBrute], [sillon])
+            );
+            const sel = document.getElementById('materiel-sillon-select');
+            sel.innerHTML = '<option value="">— Aucun matériel —</option>' + disponibles.map(m =>
+                `<option value="${escapeHtml(m.id)}">${escapeHtml(m.numero + (m.type ? ' — ' + m.type : '') + (m.nom ? ' (' + m.nom + ')' : ''))}</option>`
+            ).join('');
+            sel.value = sillon.materielId || '';
+            const amplitudeTxt = sillon.amplitudeId ? ' Les autres jours de l’amplitude restent indépendants.' : '';
+            document.getElementById('materiel-sillon-info').textContent = `Sillon ${sillon.numero} du ${sillon.dateJJMM}.${amplitudeTxt}`;
+            document.getElementById('modal-affecter-materiel-sillon').classList.remove('hidden');
+        }
+        function fermerMaterielSillon() {
+            document.getElementById('modal-affecter-materiel-sillon').classList.add('hidden');
+            materielSillonIndex = null;
+        }
+        function enregistrerMaterielSillon(e) {
+            e.preventDefault();
+            if (!peut('gpsk') && !peut('horairiste')) { alert('Modifier le matériel nécessite le rôle GPSK ou Horairiste.'); return; }
+            const sillon = sillonsState[materielSillonIndex];
+            if (!sillon) { fermerMaterielSillon(); return; }
+            if (sillon.statut === 'En Service') { alert('Le matériel ne peut pas être modifié pendant la conduite du service.'); return; }
+            const id = document.getElementById('materiel-sillon-select').value;
+            const mat = id ? parcState.find(m => m.id === id) : null;
+            if (id && !mat) { alert('Ce matériel n’existe plus dans le parc.'); rafraichirParc(); return; }
+            if (mat && mat.statut && mat.statut !== 'Disponible') {
+                alert('Ce matériel n’est pas disponible. Choisissez-en un autre.'); return;
+            }
+            if (mat && conflitHorairesMateriel(mat.id, sillon, [sillon.dateBrute], [sillon])) {
+                alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return;
+            }
+            const composition = mat ? mat.numero + (mat.type ? ' - ' + mat.type : '') : '— (non affecté)';
+            const locomotives = mat ? Math.max(0, Number(mat.locomotives ?? mat.nbLocomotives ?? 1) || 0) : 0;
+            const voitures = mat ? Math.max(0, Number(mat.voitures ?? mat.wagons ?? mat.nbVoitures ?? 5) || 0) : 0;
+            const ancien = sillon.materielNumero || sillon.composition || '—';
+            sillon.materielId = mat ? mat.id : null;
+            sillon.materielNumero = mat ? mat.numero : '';
+            sillon.composition = composition;
+            sillon.locomotives = locomotives;
+            sillon.voitures = voitures;
+            ajouterHistorique('Matériel modifié', sillon, `${ancien} → ${composition}`);
+            sauvegarderStorage(true);
+            fermerMaterielSillon();
+            renderSillons();
+        }
         function sauvegarderParc() { localStorage.setItem('snck_parc', JSON.stringify(parcState)); cloudSave(true); rafraichirParc(); }
         function openParcMenu(platform) { parcPlatform = platform; switchScreen('screen-parc-menu'); const l = document.getElementById('parc-retour-lbl'); if (l) l.textContent = platform === 'tel' ? 'Menu' : 'Menu PC'; majStatsMenus(); }
         function parcRetour() { switchScreen(parcPlatform === 'tel' ? 'screen-tel-menu' : 'screen-pc-menu'); }
@@ -4726,12 +4888,12 @@ function calculerHorairesParcours() {
         function rafraichirParc() { renderParc(); remplirMaterielsSillon(); renderPositions(); majStatsMenus(); }
         function remplirMaterielsSillon() {
             const sel = document.getElementById('sillon-composition'); if (!sel) return;
-            const prev = sel.value, dispo = parcState.filter(m => statutMateriel(m) === 'Disponible'), msg = document.getElementById('sillon-materiel-msg');
+            const prev = sel.value, dispo = parcState.filter(m => !m.statut || m.statut === 'Disponible'), msg = document.getElementById('sillon-materiel-msg');
             sel.innerHTML = '<option value="">' + (dispo.length ? '— Choisir un matériel —' : 'Aucun matériel disponible') + '</option>' +
-                dispo.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.numero + (m.type ? ' — ' + m.type : '') + (m.nom ? ' (' + m.nom + ')' : ''))}</option>`).join('');
+                dispo.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.numero + (m.type ? ' — ' + m.type : '') + (m.nom ? ' (' + m.nom + ')' : '') + (serviceDuMateriel(m) ? ' — horaires vérifiés à la création' : ''))}</option>`).join('');
             if (dispo.some(m => m.id === prev)) sel.value = prev;
             msg.classList.toggle('hidden', dispo.length > 0);
-            msg.textContent = parcState.length ? "Aucun matériel disponible : tous sont affectés à un service, en réserve, en maintenance ou immobilisés (Gestion du parc)." : "Le parc est vide : enregistrez d'abord un matériel dans Gestion du parc.";
+            msg.textContent = parcState.length ? "Aucun matériel disponible : les matériels en réserve, en maintenance ou immobilisés ne peuvent pas être affectés." : "Le parc est vide : enregistrez d'abord un matériel dans Gestion du parc.";
         }
         function renderParc() {
             const box = document.getElementById('parc-liste'); if (!box) return;
@@ -4743,7 +4905,7 @@ function calculerHorairesParcours() {
             }
             const btn = 'px-3 py-1.5 text-xs rounded-lg cursor-pointer border ';
             box.innerHTML = [...parcState].sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'fr', { numeric: true })).map(m => {
-                const sv = serviceDuMateriel(m), st = statutMateriel(m);
+                const services = servicesDuMateriel(m), sv = services[0], st = services.length > 1 ? `En fonction sur ${services.length} sillons` : statutMateriel(m);
                 const badge = sv ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : st === 'Disponible' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : st === 'En réserve' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20';
                 const id = escapeHtml(m.id);
                 return `<div class="bg-snck-card border border-snck-border rounded-2xl p-5 flex flex-col md:flex-row md:justify-between md:items-center gap-4">

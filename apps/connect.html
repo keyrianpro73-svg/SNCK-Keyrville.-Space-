@@ -297,6 +297,12 @@ const BanqueKR = {
             }
             return out;
         })();
+        function dateSelectionneeISO() {
+            const d = new Date();
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() + state.dateIndex);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
 
         function safeRead(key, fallback) {
             try {
@@ -500,6 +506,9 @@ const BanqueKR = {
                 depTime, arrTime,
                 depPrevu: a.dep || a.arr || depTime, depReel: a.depReel || '',
                 arrPrevu: b.arr || b.dep || arrTime, arrReel: b.arrReel || '',
+                depJourPrevu: Number(a.jourDepartPrevu) || 0, depJourReel: Number(a.jourDepartReel) || 0,
+                arrJourPrevu: Number(b.jourArriveePrevu) || 0, arrJourReel: Number(b.jourArriveeReel) || 0,
+                multiJour: arrets.slice(i, j + 1).some(x => [x.jourArriveePrevu, x.jourArriveeReel, x.jourDepartPrevu, x.jourDepartReel].some(day => Number(day) !== 0)),
                 duration: durationBetween(depTime, arrTime),
                 platform: a.voie ? 'Voie ' + a.voie : 'Voie —',
                 stops: inter ? inter + ' arrêt' + (inter > 1 ? 's' : '') : 'Direct',
@@ -513,6 +522,32 @@ const BanqueKR = {
             if (x === null || y === null) return '';
             const d = (y - x + 1440) % 1440;
             return Math.floor(d / 60) + 'h' + String(d % 60).padStart(2, '0');
+        }
+        function libelleJourTrain(date, decalage) {
+            const jour = Number(decalage) || 0;
+            const base = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? new Date(date + 'T00:00:00') : null;
+            if (base && !Number.isNaN(base.getTime())) {
+                base.setDate(base.getDate() + jour);
+                return `J${jour > 0 ? '+' : ''}${jour} · ${String(base.getDate()).padStart(2, '0')}/${String(base.getMonth() + 1).padStart(2, '0')}`;
+            }
+            return `J${jour > 0 ? '+' : ''}${jour}`;
+        }
+        function dateHeureTrainHtml(date, prevu, reel, multiJour) {
+            if (!multiJour || (Number(prevu) === 0 && Number(reel) === 0)) return '';
+            const p = libelleJourTrain(date, prevu), r = libelleJourTrain(date, reel);
+            return `<small class="block text-[9px] leading-tight text-slate-400">${p === r ? esc(r) : `<s>${esc(p)}</s> <span class="text-amber-600">${esc(r)}</span>`}</small>`;
+        }
+        function cleTriHoraire(train, cote) {
+            const depart = cote === 'departure';
+            const prefixe = depart ? 'dep' : 'arr';
+            const heure = train[prefixe + 'Reel'] || (depart ? train.depTime : train.arrTime);
+            const jour = train[prefixe + (train[prefixe + 'Reel'] ? 'JourReel' : 'JourPrevu')] || 0;
+            const minutes = minutesOf(heure);
+            const base = /^\d{4}-\d{2}-\d{2}$/.test(train.dateBrute || '') ? new Date(train.dateBrute + 'T00:00:00').getTime() : NaN;
+            return Number.isFinite(base) && minutes !== null ? base + Number(jour) * 86400000 + minutes * 60000 : Number.POSITIVE_INFINITY;
+        }
+        function comparerTrainsParHoraire(a, b, cote = 'departure') {
+            return cleTriHoraire(a, cote) - cleTriHoraire(b, cote);
         }
 
         // Toutes les gares du réseau, sans doublon
@@ -530,9 +565,10 @@ const BanqueKR = {
 
         function getTrainResults() {
             return STATION_TIMETABLE
+                .filter(t => t.dateBrute === dateSelectionneeISO())
                 .map(t => makeTrip(t, state.origin, state.destination))
                 .filter(Boolean)
-                .sort((a, b) => (String(a.dateBrute) + a.depTime).localeCompare(String(b.dateBrute) + b.depTime));
+                .sort((a, b) => comparerTrainsParHoraire(a, b));
         }
 
         // ==========================================
@@ -596,6 +632,7 @@ const BanqueKR = {
             const cars = train.cars;
             const locos = train.locos;
             const label = cars <= 4 ? 'Rame courte' : cars >= 8 ? 'Rame longue' : 'Rame standard';
+            const multiJour = arrets.some(s => [s.jourArriveePrevu, s.jourArriveeReel, s.jourDepartPrevu, s.jourDepartReel].some(j => Number(j) > 0));
             const select = (which, titre, min, max) => `
                 <label class="block">
                     <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${titre}</span>
@@ -615,11 +652,17 @@ const BanqueKR = {
                 const attenteHtml = s.arretModifie && dureeArretValide
                     ? ` · <span class="text-amber-600 font-bold">${attente} min d’arrêt</span>`
                     : attente ? ' · ' + attente + ' min d’arrêt' : '';
+                const estArrivee = k === d.to;
+                const jourPrevu = estArrivee ? s.jourArriveePrevu : s.jourDepartPrevu;
+                const jourReel = estArrivee ? s.jourArriveeReel : s.jourDepartReel;
+                const jourHtml = multiJour
+                    ? dateHeureTrainHtml(train.dateBrute, jourPrevu, jourReel, true)
+                    : '';
                 const last = k === arrets.length - 1;
                 return `
                 <div class="flex items-start ${last ? '' : 'pb-5'}">
                     <div class="min-w-[76px] shrink-0 pr-2 text-right">
-                        <span class="${dehors ? 'bg-slate-400' : 'bg-brand-dark'} text-white text-[11px] font-bold px-2 py-0.5 rounded-full">${affichageHeure(k === d.to ? (s.arr || s.dep) : (s.dep || s.arr), k === d.to ? s.arrReel : s.depReel)}</span>
+                        ${jourHtml}<span class="${dehors ? 'bg-slate-400' : 'bg-brand-dark'} text-white text-[11px] font-bold px-2 py-0.5 rounded-full">${affichageHeure(k === d.to ? (s.arr || s.dep) : (s.dep || s.arr), k === d.to ? s.arrReel : s.depReel)}</span>
                     </div>
                     <div class="relative w-5 shrink-0 flex justify-center self-stretch">
                         ${last ? '' : `<div class="absolute top-2 -bottom-5 w-1.5 rounded-full ${k >= d.from && k < d.to ? 'bg-brand-accent' : 'bg-slate-300'}"></div>`}
@@ -759,7 +802,7 @@ const BanqueKR = {
 
                                 <div class="flex items-center justify-between pt-0.5">
                                     <div>
-                                        <p class="font-display text-xl font-extrabold text-slate-900">${affichageHeure(train.depTime, train.depReel)}</p>
+                                        ${dateHeureTrainHtml(train.dateBrute, train.depJourPrevu, train.depJourReel, train.multiJour)}<p class="font-display text-xl font-extrabold text-slate-900">${affichageHeure(train.depTime, train.depReel)}</p>
                                         <p class="text-[11px] font-semibold text-slate-400">${train.originCode}</p>
                                     </div>
 
@@ -774,7 +817,7 @@ const BanqueKR = {
                                     </div>
 
                                     <div class="text-right">
-                                        <p class="font-display text-xl font-extrabold text-slate-900">${affichageHeure(train.arrTime, train.arrReel)}</p>
+                                        ${dateHeureTrainHtml(train.dateBrute, train.arrJourPrevu, train.arrJourReel, train.multiJour)}<p class="font-display text-xl font-extrabold text-slate-900">${affichageHeure(train.arrTime, train.arrReel)}</p>
                                         <p class="text-[11px] font-semibold text-slate-400">${train.destCode}</p>
                                     </div>
                                 </div>
@@ -803,7 +846,7 @@ const BanqueKR = {
             if (!stations.includes(state.boardStation)) state.boardStation = stations[0] || '';
             const puce = actif => 'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ' + (actif ? 'bg-brand-dark text-white' : 'bg-white text-slate-600 border border-slate-200');
             const depart = state.boardDirection === 'departure';
-            const listToShow = STATION_TIMETABLE.map(t => {
+            const listToShow = STATION_TIMETABLE.filter(t => t.dateBrute === dateSelectionneeISO()).map(t => {
                 const arrets = arretsDe(t);
                 const k = arrets.findIndex(a => memeGare(a.gare, state.boardStation));
                 if (k < 0 || (depart ? k === arrets.length - 1 : k === 0)) return null;
@@ -813,7 +856,7 @@ const BanqueKR = {
                 if (!trip) return null;
                 if (!depart) trip.platform = arrets[k].voie ? 'Voie ' + arrets[k].voie : 'Voie —';
                 return trip;
-            }).filter(Boolean).sort((a, b) => (String(a.dateBrute) + (depart ? a.depTime : a.arrTime)).localeCompare(String(b.dateBrute) + (depart ? b.depTime : b.arrTime)));
+            }).filter(Boolean).sort((a, b) => comparerTrainsParHoraire(a, b, depart ? 'departure' : 'arrival'));
 
             return `
                 <div class="px-5 pt-2 pb-8 space-y-4 animate-fade-in">
@@ -825,6 +868,7 @@ const BanqueKR = {
                             </p>
                             <h1 class="font-display text-xl font-extrabold text-slate-900">Horaires en gare</h1>
                         </div>
+                        <button onclick="openDateSelector()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">${esc(state.dateLabel)} <i data-lucide="chevron-down" class="inline w-3 h-3"></i></button>
                     </div>
 
                     ${reseauErreur ? `<p class="text-[10px] font-semibold text-amber-700">${esc(messageReseau())}</p>` : ''}
@@ -852,7 +896,7 @@ const BanqueKR = {
                             <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-2.5">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center space-x-2">
-                                        <span class="font-display text-lg font-extrabold text-slate-900">${state.boardDirection === 'departure' ? affichageHeure(train.depTime, train.depReel) : affichageHeure(train.arrTime, train.arrReel)}</span>
+                                        <div>${dateHeureTrainHtml(train.dateBrute, state.boardDirection === 'departure' ? train.depJourPrevu : train.arrJourPrevu, state.boardDirection === 'departure' ? train.depJourReel : train.arrJourReel, train.multiJour)}<span class="font-display text-lg font-extrabold text-slate-900">${state.boardDirection === 'departure' ? affichageHeure(train.depTime, train.depReel) : affichageHeure(train.arrTime, train.arrReel)}</span></div>
                                         <span class="${train.operatorBadge} text-[10px] font-extrabold px-2 py-0.5 rounded">${train.trainNum}</span>
                                     </div>
                                     <span class="font-mono text-[10px] font-extrabold bg-slate-100 text-slate-700 px-2 py-1 rounded-lg">${train.sillon}</span>
@@ -1581,6 +1625,10 @@ window.ConnectSync = (function () {
                     arrReel: k === 0 ? '' : (hh(x.arriveeReelle) !== hh(x.arriveePrevue) ? hh(x.arriveeReelle) : ''),
                     dep: k === h.length - 1 ? '' : hh(x.departPrevu),
                     depReel: k === h.length - 1 ? '' : (hh(x.departReel) !== hh(x.departPrevu) ? hh(x.departReel) : ''),
+                    jourArriveePrevu: x.jourArriveePrevu == null ? 0 : Number(x.jourArriveePrevu),
+                    jourArriveeReel: x.jourArriveeReel == null ? 0 : Number(x.jourArriveeReel),
+                    jourDepartPrevu: x.jourDepartPrevu == null ? 0 : Number(x.jourDepartPrevu),
+                    jourDepartReel: x.jourDepartReel == null ? 0 : Number(x.jourDepartReel),
                     voie: voieDe(x.gare, x),
                     dureeArret: x.dureeArret == null || !Number.isFinite(Number(x.dureeArret)) ? null : Number(x.dureeArret),
                     arretModifie: x.arretModifie === true && x.dureeArret != null && Number.isFinite(Number(x.dureeArret)),
@@ -1620,6 +1668,11 @@ window.ConnectSync = (function () {
       depTime: dep, arrTime: arr,
       depReel: hh(first.departReel) !== hh(first.departPrevu) ? hh(first.departReel) : '',
       arrReel: hh(last.arriveeReelle) !== hh(last.arriveePrevue) ? hh(last.arriveeReelle) : '',
+      depJourPrevu: Number(first.jourDepartPrevu) || 0,
+      depJourReel: Number(first.jourDepartReel) || 0,
+      arrJourPrevu: Number(last.jourArriveePrevu) || 0,
+      arrJourReel: Number(last.jourArriveeReel) || 0,
+      multiJour: arrets.some(function (x) { return [x.jourArriveePrevu, x.jourArriveeReel, x.jourDepartPrevu, x.jourDepartReel].some(function (day) { return Number(day) !== 0; }); }),
       duration: pick(s, ['duration', 'duree'], dur(dep, arr) || base.duration || ''),
       platform: voie ? 'Voie ' + voie : 'Voie —',
       status: supprime ? 'Supprimé' : delayed ? ('+' + (Number(delay) || '?') + ' min') : "À l'heure",
