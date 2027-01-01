@@ -1538,7 +1538,7 @@ window.ConnectSync = (function () {
     var r = await fetch(BASE + '/api/sillons?id=' + encodeURIComponent(id), { cache: 'no-store', credentials: 'same-origin' });
     var d = await r.json().catch(function () { return {}; });
     if (!r.ok) { var e = new Error(d.error || ('Erreur ' + r.status)); e.status = r.status; throw e; }
-    return { sillons: d.sillons || [], perturbations: d.perturbations || [] };
+    return { sillons: d.sillons || [], perturbations: d.perturbations || [], materiels: d.materiels || [] };
   }
   async function load() {
     var c = code();
@@ -1595,7 +1595,7 @@ window.ConnectSync = (function () {
   function hh(t) { return (typeof t === 'string' && /^\d{1,2}:\d{2}/.test(t)) ? t.slice(0, 5) : ''; }
   function mins(t) { var m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; }
   function dur(a, b) { var x = mins(a), y = mins(b); if (x === null || y === null) return ''; var d = y - x; if (d < 0) d += 1440; return Math.floor(d / 60) + 'h' + String(d % 60).padStart(2, '0'); }
-  function mapSillon(s, perts) {
+  function mapSillon(s, perts, materiels) {
     var num = String(pick(s, ['sillon', 'numero', 'num', 'id'], ''));
     var trainNum = String(pick(s, ['trainNum', 'train', 'numeroTrain', 'numero_train'], num));
     var h = Array.isArray(s.horairesCalcules) ? s.horairesCalcules : [];
@@ -1641,9 +1641,10 @@ window.ConnectSync = (function () {
                 { gare: origine, arr: '', dep: hh(dep), voie: voie, retard: 0, supprime: false },
                 { gare: destination, arr: hh(arr), dep: '', voie: '', retard: 0, supprime: false }
             ];
-            var nb = s.voitures ?? s.wagons ?? s.nbVoitures ?? s.nb_voitures;
+            var materiel = s.materielId == null ? {} : ((materiels || []).find(function (m) { return String(m.id) === String(s.materielId); }) || {});
+            var nb = materiel.voitures ?? materiel.wagons ?? materiel.nbVoitures ?? s.voitures ?? s.wagons ?? s.nbVoitures ?? s.nb_voitures;
             var cars = Array.isArray(nb) ? nb.length : parseInt(nb, 10);
-            var locos = Number(s.locomotives ?? s.loco ?? s.nbLocomotives ?? s.nbLocos);
+            var locos = Number(materiel.locomotives ?? materiel.nbLocomotives ?? s.locomotives ?? s.loco ?? s.nbLocomotives ?? s.nbLocos);
             var typeTrain = String(s.typeTrain || '').toLocaleUpperCase('fr');
             var reservable = typeTrain ? ['TGV', 'TER', 'TRAIN SPÉCIAL', 'TRAIN SPECIAL'].includes(typeTrain) : true;
             var prix = Number(s.prixKR ?? s.prix ?? s.tarif);
@@ -1688,7 +1689,7 @@ window.ConnectSync = (function () {
   }
 
   window.ConnectSync.job = window.ConnectSync.start(function (d) {
-    var list = (d.sillons || []).map(function (s) { return mapSillon(s, d.perturbations || []); });
+    var list = (d.sillons || []).map(function (s) { return mapSillon(s, d.perturbations || [], d.materiels || []); });
     list.sort(function (a, b) { return a._tri < b._tri ? -1 : a._tri > b._tri ? 1 : 0; });
     STATION_TIMETABLE = list.length ? list : STATIC;
     var sheetOpen = !document.getElementById('bottom-sheet').classList.contains('hidden');

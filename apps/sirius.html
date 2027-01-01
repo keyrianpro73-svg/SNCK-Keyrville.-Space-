@@ -1137,13 +1137,15 @@ body{color:#0f172a}
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-400 mb-2">Date de départ</label>
+                                <label id="sillon-date-label" class="block text-sm font-medium text-gray-400 mb-2">Date de départ</label>
                                 <input type="date" id="sillon-date" required onchange="majAmplitudeDates()" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white">
                                 <label class="flex items-center gap-2 text-xs text-gray-400 mt-2"><input id="sillon-amplitude" type="checkbox" onchange="toggleAmplitude()" class="rounded border-snck-border text-blue-500"> Amplitude quotidienne</label>
-                                <div id="sillon-amplitude-fin-wrap" class="hidden mt-2">
-                                    <label class="block text-xs font-medium text-gray-400 mb-1">Répéter jusqu'au (inclus)</label>
-                                    <input type="date" id="sillon-amplitude-fin" class="w-full bg-snck-dark border border-snck-border rounded-xl px-3 py-2 text-sm text-white">
-                                    <p class="text-[10px] text-gray-500 mt-1">Un sillon indépendant par jour, avec le même numéro et sans reporter retard ou régularité au lendemain.</p>
+                                <div id="sillon-amplitude-fin-wrap" class="hidden mt-2 space-y-2">
+                                    <label class="block text-xs font-medium text-gray-400">Plage 1</label>
+                                    <div><span class="block text-[10px] text-gray-500 mb-1">Au (inclus)</span><input id="sillon-amplitude-fin" type="date" onchange="majAmplitudeDates()" class="w-full bg-snck-dark border border-snck-border rounded-xl px-2 py-2 text-xs text-white"></div>
+                                    <div id="sillon-amplitude-zones" class="space-y-2"></div>
+                                    <button type="button" onclick="ajouterPlageAmplitude()" class="text-xs font-semibold text-blue-600 hover:text-blue-700"><i class="fa-solid fa-plus mr-1"></i>Ajouter une plage de dates</button>
+                                    <p class="text-[10px] text-gray-500">Un sillon indépendant par jour, avec le même numéro et matériel. Les plages ne peuvent pas contenir les mêmes dates.</p>
                                 </div>
                             </div>
                             <div>
@@ -3481,26 +3483,85 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             for (let i = 0; i < 100 && pris.has(n.toLowerCase()); i++) n = gen();
             inp.value = n;
         }
+        let amplitudeZoneSeq = 0;
         function toggleAmplitude() {
             const active = document.getElementById('sillon-amplitude').checked;
             const fin = document.getElementById('sillon-amplitude-fin');
+            document.getElementById('sillon-date-label').textContent = active ? 'Début de la plage 1' : 'Date de départ';
             document.getElementById('sillon-amplitude-fin-wrap').classList.toggle('hidden', !active);
             fin.required = active;
+            document.querySelectorAll('#sillon-amplitude-zones [data-amplitude-start],#sillon-amplitude-zones [data-amplitude-end]').forEach(input => {
+                input.required = active;
+                if (!active) input.setCustomValidity('');
+            });
+            if (!active) fin.setCustomValidity('');
             majAmplitudeDates();
+        }
+        function ajouterPlageAmplitude() {
+            const index = ++amplitudeZoneSeq;
+            document.getElementById('sillon-amplitude-zones').insertAdjacentHTML('beforeend', `
+                <div class="rounded-xl border border-snck-border bg-white/70 p-2 space-y-2" data-amplitude-range="${index}">
+                    <div class="flex items-center justify-between"><label class="text-xs font-semibold text-gray-500">Plage ${index + 1}</label><button type="button" onclick="retirerPlageAmplitude(${index})" class="text-xs text-red-500 hover:text-red-700" aria-label="Supprimer cette plage"><i class="fa-solid fa-xmark"></i></button></div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="block text-[10px] text-gray-500 mb-1">Du</span><input type="date" data-amplitude-start="${index}" required onchange="majAmplitudeDates()" class="w-full bg-snck-dark border border-snck-border rounded-xl px-2 py-2 text-xs text-white"></div>
+                        <div><span class="block text-[10px] text-gray-500 mb-1">Au (inclus)</span><input type="date" data-amplitude-end="${index}" required onchange="majAmplitudeDates()" class="w-full bg-snck-dark border border-snck-border rounded-xl px-2 py-2 text-xs text-white"></div>
+                    </div>
+                </div>`);
+        }
+        function retirerPlageAmplitude(index) {
+            const row = document.querySelector(`#sillon-amplitude-zones [data-amplitude-range="${index}"]`);
+            if (row) row.remove();
+            majAmplitudeDates();
+        }
+        function plagesAmplitudeSillon() {
+            return [
+                { debut: document.getElementById('sillon-date').value, fin: document.getElementById('sillon-amplitude-fin').value },
+                ...[...document.querySelectorAll('#sillon-amplitude-zones [data-amplitude-range]')].map(row => ({
+                    debut: row.querySelector('[data-amplitude-start]').value,
+                    fin: row.querySelector('[data-amplitude-end]').value
+                }))
+            ];
         }
         function majAmplitudeDates() {
             const debut = document.getElementById('sillon-date').value;
             const fin = document.getElementById('sillon-amplitude-fin');
+            const active = document.getElementById('sillon-amplitude').checked;
             fin.min = debut;
-            if (document.getElementById('sillon-amplitude').checked && debut && fin.value && fin.value < debut) fin.value = debut;
+            document.querySelectorAll('#sillon-amplitude-zones [data-amplitude-range]').forEach(row => {
+                const start = row.querySelector('[data-amplitude-start]'), end = row.querySelector('[data-amplitude-end]');
+                end.min = start.value;
+                const zoneInvalid = active && start.value && end.value && end.value < start.value;
+                start.setCustomValidity('');
+                end.setCustomValidity(zoneInvalid ? 'La date de fin doit être égale ou postérieure à la date de début.' : '');
+            });
+            const plages = plagesAmplitudeSillon();
+            const toutesRenseignees = plages.every(p => p.debut && p.fin);
+            const dates = active && toutesRenseignees ? datesAmplitudeSillon(debut, plages, true) : [];
+            const invalides = active && toutesRenseignees && !dates;
+            fin.setCustomValidity(invalides ? 'Les plages doivent être valides et ne pas contenir deux fois les mêmes dates.' : '');
         }
-        function datesAmplitudeSillon(debut, fin, active) {
+        function datesAmplitudeSillon(debut, plages, active) {
             if (!active) return [debut];
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(debut) || !/^\d{4}-\d{2}-\d{2}$/.test(fin) || fin < debut) return null;
-            const dateFin = Date.parse(fin + 'T00:00:00Z');
-            const dates = [];
-            for (let ts = Date.parse(debut + 'T00:00:00Z'); ts <= dateFin; ts += 86400000) dates.push(new Date(ts).toISOString().slice(0, 10));
-            return dates;
+            const dates = new Set();
+            for (const plage of plages) {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(plage.debut || '') || !/^\d{4}-\d{2}-\d{2}$/.test(plage.fin || '') || plage.fin < plage.debut) return null;
+                const dateFin = Date.parse(plage.fin + 'T00:00:00Z');
+                for (let ts = Date.parse(plage.debut + 'T00:00:00Z'); ts <= dateFin; ts += 86400000) {
+                    const date = new Date(ts).toISOString().slice(0, 10);
+                    if (dates.has(date)) return null;
+                    dates.add(date);
+                }
+            }
+            return [...dates].sort();
+        }
+        function reinitialiserAmplitude() {
+            document.getElementById('sillon-amplitude-zones').innerHTML = '';
+            amplitudeZoneSeq = 0;
+            toggleAmplitude();
+        }
+        function resumePlagesAmplitude(sillon) {
+            const plages = sillon.amplitudePlages || [{ debut: sillon.amplitudeDebut, fin: sillon.amplitudeFin }];
+            return plages.map(p => `${formaterDateJJMM(p.debut)}–${formaterDateJJMM(p.fin)}`).join(', ');
         }
         function intervalleSillon(sillon) {
             if (!sillon || !sillon.dateBrute || !sillon.depart) return null;
@@ -3526,11 +3587,11 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             }
             return false;
         }
-        function ajouterSillonsDates(modele, dates) {
-            const amplitudeId = dates.length > 1 ? uuid() : null;
+        function ajouterSillonsDates(modele, dates, plages = []) {
+            const amplitudeId = plages.length ? uuid() : null;
             const ajoutes = dates.map(date => ({
                 ...JSON.parse(JSON.stringify(modele)), id: uuid(), dateBrute: date, dateJJMM: formaterDateJJMM(date),
-                ...(amplitudeId ? { amplitudeId, amplitudeDebut: dates[0], amplitudeFin: dates[dates.length - 1] } : {})
+                ...(amplitudeId ? { amplitudeId, amplitudeDates: [...dates], amplitudePlages: JSON.parse(JSON.stringify(plages)), amplitudeDebut: dates[0], amplitudeFin: dates[dates.length - 1] } : {})
             }));
             sillonsState.push(...ajoutes);
             ajoutes.forEach(sillon => ajouterHistorique('Créé', sillon));
@@ -3542,8 +3603,10 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             const numero = document.getElementById('sillon-numero').value.trim();
             const dateBrute = document.getElementById('sillon-date').value;
             const dateJJMM = formaterDateJJMM(dateBrute);
-            const datesSillon = datesAmplitudeSillon(dateBrute, document.getElementById('sillon-amplitude-fin').value, document.getElementById('sillon-amplitude').checked);
-            if (!datesSillon) { alert('La date de fin de l’amplitude doit être égale ou postérieure à la date de départ.'); return; }
+            const amplitudeActive = document.getElementById('sillon-amplitude').checked;
+            const plagesSillon = amplitudeActive ? plagesAmplitudeSillon() : [];
+            const datesSillon = datesAmplitudeSillon(dateBrute, plagesSillon, amplitudeActive);
+            if (!datesSillon) { alert('Les plages de dates doivent être valides et ne pas se chevaucher.'); return; }
             if (datesSillon.some(date => sillonsState.some(x => String(x.numero).toLowerCase() === numero.toLowerCase() && x.dateBrute === date))) {
                 alert('Un sillon avec ce numéro existe déjà à au moins une date de cette amplitude.'); return;
             }
@@ -3572,9 +3635,9 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                     segments: segs, exceptionnels: res.exceptionnels, arretsInter: [], arretsDurees: {}, statut: 'Libre', retard: 0, retardManuel: 0, isStarted: false, motifRetard: ''
                 };
                 if (conflitHorairesMateriel(materielId, modele, datesSillon)) { alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return; }
-                ajouterSillonsDates(modele, datesSillon);
+                ajouterSillonsDates(modele, datesSillon, plagesSillon);
                 sauvegarderStorage();
-                document.getElementById('form-sillon').reset(); toggleAmplitude(); genererNumeroSillon(false);
+                document.getElementById('form-sillon').reset(); reinitialiserAmplitude(); genererNumeroSillon(false);
                 document.getElementById('sillon-ligne').value = ligne;
                 transSegs = [];
                 changerLigne();
@@ -3632,10 +3695,10 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 arretsInter, arretsDurees, exceptionnels, statut: 'Libre', retard: 0, retardManuel: 0, isStarted: false, motifRetard: ''
             };
             if (conflitHorairesMateriel(materielId, modele, datesSillon)) { alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return; }
-            ajouterSillonsDates(modele, datesSillon);
+            ajouterSillonsDates(modele, datesSillon, plagesSillon);
 
             sauvegarderStorage();
-            document.getElementById('form-sillon').reset(); toggleAmplitude(); genererNumeroSillon(false);
+            document.getElementById('form-sillon').reset(); reinitialiserAmplitude(); genererNumeroSillon(false);
             document.getElementById('sillon-ligne').value = ligne;
             changerLigne();
             updateVoiesOptions();
@@ -3663,7 +3726,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                             <div>
                                 <span class="px-2.5 py-0.5 rounded bg-blue-500/10 text-blue-400 font-mono font-bold ${supprime ? 'line-through' : ''}">${escapeHtml(sillon.numero)}</span>
                                 <span class="ml-2 font-semibold text-indigo-300">[${escapeHtml(sillon.dateJJMM)}]</span>
-                                ${sillon.amplitudeId ? `<span class="ml-1 text-[11px] text-slate-500">jusqu'au ${escapeHtml(formaterDateJJMM(sillon.amplitudeFin))}</span>` : ''}
+                                ${sillon.amplitudeId ? `<span class="ml-1 text-[11px] text-slate-500">plages : ${escapeHtml(resumePlagesAmplitude(sillon))}</span>` : ''}
                                 <span class="ml-2 font-semibold">Départ : ${escapeHtml(sillon.depart)}</span>
                                 <span class="ml-3 px-2 py-0.5 rounded text-xs border ${badge}">${escapeHtml(supprime ? 'Service supprimé' : sillon.statut)}</span>
                             </div>
