@@ -3513,6 +3513,9 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
         }
         function conflitHorairesMateriel(materielId, modele, dates, exclus = []) {
             const ignorer = new Set(exclus);
+            if (modele.amplitudeId) {
+                sillonsState.filter(s => s.amplitudeId === modele.amplitudeId).forEach(s => ignorer.add(s));
+            }
             const intervalles = sillonsState
                 .filter(s => s.materielId === materielId && !ignorer.has(s) && !s.serviceSupprime && s.statut !== 'Supprimé')
                 .map(intervalleSillon);
@@ -3520,7 +3523,6 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             for (const date of dates) {
                 const candidat = intervalleSillon({ ...JSON.parse(JSON.stringify(modele)), dateBrute: date });
                 if (!candidat || intervalles.some(i => candidat.debut < i.fin && candidat.fin > i.debut)) return true;
-                intervalles.push(candidat);
             }
             return false;
         }
@@ -3666,6 +3668,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                                 <span class="ml-3 px-2 py-0.5 rounded text-xs border ${badge}">${escapeHtml(supprime ? 'Service supprimé' : sillon.statut)}</span>
                             </div>
                             <div class="text-xs text-gray-400">Composition : ${escapeHtml(sillon.composition)} · ${Math.max(0, Number(sillon.locomotives ?? 1) || 0)} loco · ${Math.max(0, Number(sillon.voitures ?? 5) || 0)} voitures/wagons</div>
+                            ${sillon.amplitudeId ? '<div class="text-[10px] text-slate-500">Occurrence indépendante : retards, arrêts, matériel et service pour cette date seulement.</div>' : ''}
                             <div class="text-xs text-gray-400">Prix Connect : ${Math.max(0, Number(sillon.prixKR ?? 5) || 0)} KR / voyageur</div>
                             <div class="text-xs text-gray-400">Conducteur affecté : ${escapeHtml(sillon.conducteurAffecte || 'non affecté')}</div>
                             <div class="text-xs text-gray-400">Ligne : ${escapeHtml(nomLigneDe(sillon))}</div>
