@@ -4218,6 +4218,7 @@ function dwellDe(s, gare) {
 }
 const sgnMin = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 const fmtEcart = n => (n > 0 ? '+' : '') + n + ' min';
+const libelleEcartHoraire = n => n > 0 ? `+${n} min de retard` : n < 0 ? `${Math.abs(n)} min d’avance` : "À l'heure";
 
 const SECTIONS_PERTURBATION = {
     'Section Fontaine - Mairie': ['Fontaine', 'Mairie'],
@@ -4276,11 +4277,11 @@ function etapeHtml(e, sillon, tel, c) {
     const principal = e.idx0 ? rD : e.fin ? rA : (rA === rD ? rA : null); // null : arrivée et départ différents
     const retG = principal === null ? (rA || rD) : principal;
     const arretTxt = e.sup ? '' : e.attente ? `${e.attente} min de correspondance` : (e.arretMin || e.arretModifie ? `<span class="${e.arretModifie ? 'arret-modifie' : ''}">${e.arretMin} min d'arrêt</span>` : '');
-    const dev = principal === null ? `arr. ${sgnMin(rA)}<br>dép. ${sgnMin(rD)}` : sgnMin(principal) + ' min';
+    const dev = principal === null ? `arr. ${libelleEcartHoraire(rA)}<br>dép. ${libelleEcartHoraire(rD)}` : libelleEcartHoraire(principal);
     const etat = e.sup ? ['Supprimé', 'sv-red'] : e.cur ? [retG ? dev : "À l'heure", 'sv-cur'] : e.pass ? [retG ? dev : "À l'heure", 'sv-ok'] : retG ? [dev, 'sv-late'] : ['', ''];
     const arr = e.idx0 ? '–' : e.timeReel, dep = e.idx0 ? e.timeReel : e.fin ? '–' : (e.depReel || e.timeReel);
     const theo = e.timeTheo !== e.timeReel ? `<s>${e.timeTheo}</s>` : '';
-    const theoDep = (!e.idx0 && !e.fin && rA !== rD && e.depTheo !== e.depReel) ? `<s>${e.depTheo}</s>` : '';
+    const theoDep = (!e.idx0 && !e.fin && e.depTheo !== e.depReel) ? `<s>${e.depTheo}</s>` : '';
     const jour = (prevu, reel) => {
         if (!e.multiJour) return '';
         if (Number(prevu) === 0 && Number(reel) === 0) return '';
@@ -4318,7 +4319,7 @@ function calculerEtapes(sillon) {
     const T = tableRetards(sillon), arrReelSec = {};
 
     // Étapes desservies, tronçon par tronçon (un sillon Trans-Lignes en a plusieurs)
-    let sec = 0;
+    let sec = 0, secPrevu = 0;
     const etapes = [];
     segs.forEach((seg, si) => {
         const L = ligneDe(seg), ordre = L.ordre, temps = tempsLigne(L, sillon.typeTrain);
@@ -4330,11 +4331,22 @@ function calculerEtapes(sillon) {
             let attente = 0;
             if (idx > 0) {
                 const prev = sous[idx - 1];
-                sec += temps[direction === 1 ? `${prev}->${gare}` : `${gare}->${prev}`] || 0;
-                if (inter.includes(prev)) sec += (durees[prev] || 0) * 60;
+                const tempsTrajet = temps[direction === 1 ? `${prev}->${gare}` : `${gare}->${prev}`] || 0;
+                sec += tempsTrajet;
+                secPrevu += tempsTrajet;
+                if (inter.includes(prev)) {
+                    sec += (durees[prev] || 0) * 60;
+                    const dureePrevue = (seg.arretsDureesInitiales || {})[prev]
+                        ?? (sillon.exceptionnelsInitiales || {})[prev]
+                        ?? (seg.arretsDurees || {})[prev]
+                        ?? durees[prev]
+                        ?? 0;
+                    secPrevu += (Number(dureePrevue) || 0) * 60;
+                }
             } else if (si > 0) {
                 attente = Number(seg.attenteOrigine) || 0; // correspondance à la gare de changement de ligne
                 sec += attente * 60;
+                secPrevu += attente * 60;
             }
             const isOT = idx === 0 || idx === sous.length - 1;
             if (!(isOT || inter.includes(gare))) return;
@@ -4345,9 +4357,13 @@ function calculerEtapes(sillon) {
                 : 0;
             const first = idx === 0, last = idx === sous.length - 1;
             const t = T[gare] || { arr: retardA(sillon, gare), dep: retardA(sillon, gare), appli: 'both' };
-            const theoSec = baseSec + sec, att = sup ? 0 : arretMin;
-            const arrSec = theoSec + t.arr * 60;
-            let depSec = theoSec + att * 60 + t.dep * 60;
+            const theoSec = baseSec + secPrevu, reelBaseSec = baseSec + sec, att = sup ? 0 : arretMin;
+            const dureePrevue = (!isOT && durees[gare] !== undefined)
+                ? Number((seg.arretsDureesInitiales || {})[gare] ?? (sillon.exceptionnelsInitiales || {})[gare] ?? (seg.arretsDurees || {})[gare] ?? durees[gare]) || 0
+                : 0;
+            const arrSec = reelBaseSec + t.arr * 60;
+            let depSec = reelBaseSec + att * 60 + t.dep * 60;
+            const depTheoSec = theoSec + dureePrevue * 60;
             // Un train ne peut pas partir avant d'être arrivé (y compris à une gare de correspondance)
             if (!first) depSec = Math.max(depSec, arrSec);
             else if (si > 0 && arrReelSec[gare] !== undefined) depSec = Math.max(depSec, arrReelSec[gare]);
@@ -4364,9 +4380,9 @@ function calculerEtapes(sillon) {
                 jourDepartReel: Math.floor(depSec / 86400),
                 timeTheo: fmt(theoSec),
                 timeReel: fmt(refSec),
-                depTheo: fmt(theoSec + att * 60),
+                depTheo: fmt(depTheoSec),
                 depReel: fmt(depSec),
-                rArr: t.arr, rDep: t.dep, appli: t.appli,
+                rArr: Math.round((arrSec - theoSec) / 60), rDep: Math.round((depSec - depTheoSec) / 60), appli: t.appli,
                 idx0: first, fin: last, ts: departTs(sillon) + (refSec - baseSec) * 1000, tsDep: departTs(sillon) + (depSec - baseSec) * 1000
             });
         });
@@ -4382,7 +4398,7 @@ function horairesPourConnect(sillon) {
     etapes.forEach(e => {
         const prev = out[out.length - 1];
         if (e.idx0 && e.si > 0 && prev && prev.gare === e.gare) { // gare de correspondance : arrivée du 1er tronçon + départ du suivant
-            prev.departPrevu = e.timeTheo; prev.departReel = e.timeReel; prev.retardDepart = e.rDep; prev.voieDepart = e.voie || prev.voie;
+            prev.departPrevu = e.depTheo; prev.departReel = e.depReel; prev.retardDepart = e.rDep; prev.voieDepart = e.voie || prev.voie;
             prev.jourDepartPrevu = e.jourDepartPrevu; prev.jourDepartReel = e.jourDepartReel;
             prev.dureeArret = Number(e.attente) || 0; prev.arretModifie = false; return;
         }
