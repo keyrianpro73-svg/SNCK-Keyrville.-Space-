@@ -1306,6 +1306,22 @@ body{color:#0f172a}
                             </div>
                         </div>
 
+                        <div class="border-t border-snck-border pt-4">
+                            <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                <input id="sillon-apercu-toggle" type="checkbox" onchange="toggleApercuSillon()" class="rounded border-snck-border text-blue-500">
+                                Afficher la prévisualisation des horaires et voies
+                            </label>
+                            <div id="sillon-apercu" class="hidden mt-3 rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <p class="text-xs text-slate-600">Aperçu indicatif du parcours saisi, sans enregistrer le sillon.</p>
+                                    <button type="button" onclick="actualiserApercuSillon()" class="px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-blue-700 text-xs font-semibold hover:bg-blue-100 cursor-pointer">
+                                        <i class="fa-solid fa-rotate mr-1"></i>Actualiser l'aperçu
+                                    </button>
+                                </div>
+                                <div id="sillon-apercu-contenu" class="text-sm text-slate-600">Cliquez sur « Actualiser l'aperçu » pour calculer les horaires.</div>
+                            </div>
+                        </div>
+
                         <div class="flex justify-end">
                             <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-6 py-2.5 rounded-xl cursor-pointer">
                                 <i class="fa-solid fa-check mr-2"></i> Enregistrer le sillon
@@ -3587,6 +3603,100 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             }
             return false;
         }
+        function toggleApercuSillon() {
+            const visible = document.getElementById('sillon-apercu-toggle').checked;
+            document.getElementById('sillon-apercu').classList.toggle('hidden', !visible);
+            if (visible) actualiserApercuSillon();
+        }
+        function modeleApercuSillon() {
+            const dateBrute = document.getElementById('sillon-date').value;
+            const depart = document.getElementById('sillon-depart-heure').value;
+            if (!dateBrute || !depart) return { erreur: 'Renseignez la date et l’heure de départ pour calculer l’aperçu.' };
+            const ligne = document.getElementById('sillon-ligne').value;
+            const typeTrain = document.getElementById('sillon-type').value;
+            if (combActive) {
+                const res = construireSegmentsTrans();
+                if (res.erreur) return res;
+                const segments = res.segments;
+                return {
+                    ligne: 'trans', typeTrain, dateBrute, depart, origine: segments[0].origine, terminus: segments[segments.length - 1].terminus,
+                    segments, exceptionnels: res.exceptionnels, arretsInter: [], arretsDurees: {}, retard: 0, retardManuel: 0
+                };
+            }
+            const ordre = ligneDe({ ligne }).ordre;
+            const origine = document.getElementById('sillon-origine').value;
+            const terminus = document.getElementById('sillon-terminus').value;
+            const iO = ordre.indexOf(origine), iT = ordre.indexOf(terminus);
+            if (iO < 0 || iT < 0 || iO === iT) return { erreur: 'Choisissez une origine et un terminus différents.' };
+            const lo = Math.min(iO, iT), hi = Math.max(iO, iT);
+            const arretsInter = [...document.querySelectorAll('input[name="arret-inter"]:checked')]
+                .map(cb => cb.value).filter(g => { const i = ordre.indexOf(g); return i > lo && i < hi; });
+            const arretsDurees = {};
+            arretsInter.forEach(g => { arretsDurees[g] = Math.max(0, parseInt(document.getElementById(`arret-duree-${g}`).value, 10) || 0); });
+            const exceptionnels = {};
+            document.querySelectorAll('input[name="arret-exc"]:checked').forEach(cb => {
+                const i = ordre.indexOf(cb.value);
+                if (i > lo && i < hi && !arretsInter.includes(cb.value)) {
+                    exceptionnels[cb.value] = Math.max(0, parseInt(document.getElementById(`arret-exc-duree-${cb.value}`).value, 10) || 0);
+                }
+            });
+            const voies = {};
+            if (ligne === 'pavillon') Object.keys(VOIES_PAVILLON).forEach(g => {
+                const i = ordre.indexOf(g); if (i >= lo && i <= hi) voies[g] = document.getElementById('voie-pav-' + g).value;
+            });
+            if (LIGNES[ligne] && LIGNES[ligne].custom) document.querySelectorAll('#container-voies-custom select[data-voie-gare]').forEach(sel => {
+                const i = ordre.indexOf(sel.dataset.voieGare); if (i >= lo && i <= hi) voies[sel.dataset.voieGare] = sel.value;
+            });
+            if (ligne === 'morticialy') Object.keys(VOIES_MORT).forEach(g => {
+                const i = ordre.indexOf(g); if (i >= lo && i <= hi) voies[g] = document.getElementById('voie-mort-' + g).value;
+            });
+            if (ligne === 'despew') Object.keys(VOIES_DESP).forEach(g => {
+                const i = ordre.indexOf(g); if (i >= lo && i <= hi) voies[g] = document.getElementById('voie-desp-' + g).value;
+            });
+            return {
+                ligne, typeTrain, dateBrute, depart, origine, terminus, voieFontaine: document.getElementById('voie-fontaine').value,
+                voieVille: document.getElementById('voie-ville').value, voies, arretsInter, arretsDurees, exceptionnels,
+                retard: 0, retardManuel: 0
+            };
+        }
+        function actualiserApercuSillon() {
+            const contenu = document.getElementById('sillon-apercu-contenu');
+            const modele = modeleApercuSillon();
+            if (modele.erreur) {
+                contenu.innerHTML = `<p class="text-amber-700">${escapeHtml(modele.erreur)}</p>`;
+                return;
+            }
+            try {
+                const horaires = horairesPourConnect(modele);
+                if (!horaires.length) throw new Error('Le parcours ne contient aucune gare desservie.');
+                const heureAvecJour = (heure, jour) => {
+                    if (!heure) return '—';
+                    const decalage = Number(jour) || 0;
+                    return escapeHtml(heure) + (decalage ? `<small class="block text-[10px] text-slate-500">${escapeHtml(libelleJourSillon(modele.dateBrute, decalage))}</small>` : '');
+                };
+                contenu.innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[520px] text-left text-xs">
+                    <thead><tr class="border-b border-blue-200 text-slate-500"><th class="py-2 pr-3">Gare</th><th class="py-2 px-2">Arrivée</th><th class="py-2 px-2">Départ</th><th class="py-2 px-2">Voie</th><th class="py-2 pl-2">Arrêt</th></tr></thead>
+                    <tbody>${horaires.map(etape => {
+                        const arret = Math.max(0, Number(etape.dureeArret) || 0);
+                        const exceptionnel = modele.exceptionnels && modele.exceptionnels[etape.gare] !== undefined;
+                        return `<tr class="border-b border-blue-100/80 last:border-0">
+                            <td class="py-2 pr-3 font-semibold text-slate-800">${escapeHtml(nomG(etape.gare))}${exceptionnel ? '<small class="block text-rose-600">Arrêt exceptionnel</small>' : ''}</td>
+                            <td class="py-2 px-2 text-slate-700">${heureAvecJour(etape.arriveePrevue, etape.jourArriveePrevu)}</td>
+                            <td class="py-2 px-2 text-slate-700">${heureAvecJour(etape.departPrevu, etape.jourDepartPrevu)}</td>
+                            <td class="py-2 px-2 text-slate-700">${escapeHtml(etape.voie || '—')}</td>
+                            <td class="py-2 pl-2 text-slate-700">${arret ? `${arret} min` : '—'}</td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table></div>`;
+            } catch (error) {
+                contenu.innerHTML = `<p class="text-amber-700">${escapeHtml(error.message || 'Impossible de calculer cet aperçu.')}</p>`;
+            }
+        }
+        function reinitialiserApercuSillon() {
+            document.getElementById('sillon-apercu-toggle').checked = false;
+            document.getElementById('sillon-apercu').classList.add('hidden');
+            document.getElementById('sillon-apercu-contenu').textContent = 'Cliquez sur « Actualiser l’aperçu » pour calculer les horaires.';
+        }
         function ajouterSillonsDates(modele, dates, plages = []) {
             const amplitudeId = plages.length ? uuid() : null;
             const ajoutes = dates.map(date => ({
@@ -3637,7 +3747,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 if (conflitHorairesMateriel(materielId, modele, datesSillon)) { alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return; }
                 ajouterSillonsDates(modele, datesSillon, plagesSillon);
                 sauvegarderStorage();
-                document.getElementById('form-sillon').reset(); reinitialiserAmplitude(); genererNumeroSillon(false);
+                document.getElementById('form-sillon').reset(); reinitialiserAmplitude(); reinitialiserApercuSillon(); genererNumeroSillon(false);
                 document.getElementById('sillon-ligne').value = ligne;
                 transSegs = [];
                 changerLigne();
@@ -3698,7 +3808,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             ajouterSillonsDates(modele, datesSillon, plagesSillon);
 
             sauvegarderStorage();
-            document.getElementById('form-sillon').reset(); reinitialiserAmplitude(); genererNumeroSillon(false);
+            document.getElementById('form-sillon').reset(); reinitialiserAmplitude(); reinitialiserApercuSillon(); genererNumeroSillon(false);
             document.getElementById('sillon-ligne').value = ligne;
             changerLigne();
             updateVoiesOptions();
@@ -4899,7 +5009,6 @@ function calculerHorairesParcours() {
         function ouvrirMaterielSillon(index) {
             if (!peut('gpsk') && !peut('horairiste')) { alert('Modifier le matériel nécessite le rôle GPSK ou Horairiste.'); return; }
             const sillon = sillonsState[index]; if (!sillon) return;
-            if (sillon.statut === 'En Service') { alert('Le matériel ne peut pas être modifié pendant la conduite du service.'); return; }
             materielSillonIndex = index;
             const disponibles = parcState.filter(m =>
                 (!m.statut || m.statut === 'Disponible') &&
@@ -4911,7 +5020,8 @@ function calculerHorairesParcours() {
             ).join('');
             sel.value = sillon.materielId || '';
             const amplitudeTxt = sillon.amplitudeId ? ' Les autres jours de l’amplitude restent indépendants.' : '';
-            document.getElementById('materiel-sillon-info').textContent = `Sillon ${sillon.numero} du ${sillon.dateJJMM}.${amplitudeTxt}`;
+            const serviceTxt = sillon.statut === 'En Service' ? ' Le changement est possible pendant le service et ne modifie que cette occurrence.' : '';
+            document.getElementById('materiel-sillon-info').textContent = `Sillon ${sillon.numero} du ${sillon.dateJJMM}.${serviceTxt}${amplitudeTxt}`;
             document.getElementById('modal-affecter-materiel-sillon').classList.remove('hidden');
         }
         function fermerMaterielSillon() {
@@ -4923,7 +5033,6 @@ function calculerHorairesParcours() {
             if (!peut('gpsk') && !peut('horairiste')) { alert('Modifier le matériel nécessite le rôle GPSK ou Horairiste.'); return; }
             const sillon = sillonsState[materielSillonIndex];
             if (!sillon) { fermerMaterielSillon(); return; }
-            if (sillon.statut === 'En Service') { alert('Le matériel ne peut pas être modifié pendant la conduite du service.'); return; }
             const id = document.getElementById('materiel-sillon-select').value;
             const mat = id ? parcState.find(m => m.id === id) : null;
             if (id && !mat) { alert('Ce matériel n’existe plus dans le parc.'); rafraichirParc(); return; }
