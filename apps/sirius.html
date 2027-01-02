@@ -369,7 +369,7 @@ body{color:#0f172a}
                                 <span class="sx-badge sx-b-infra">Infrastructure</span>
                             </div>
                             <h2>Gestion du réseau</h2>
-                            <p class="sx-d">Ajout et modification de lignes : gares, cantons, aiguillages et temps de parcours.</p>
+                            <p class="sx-d">Gérez les lignes, les gares, les temps de parcours et les dépôts desservant le réseau.</p>
                         </div>
                         <div class="sx-cbot"><button type="button" onclick="ouvrirReseau()" class="sx-btn sx-full">Ouvrir Gestion du réseau</button></div>
                     </article>
@@ -400,6 +400,7 @@ body{color:#0f172a}
                         <button type="button" onclick="switchScreen('screen-selection')" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-400 text-xs font-semibold text-slate-700 cursor-pointer"><i class="fa-solid fa-arrow-left"></i> Menu principal</button>
                         <div class="inline-flex flex-wrap items-center gap-1.5 bg-white/80 p-1 rounded-xl border border-slate-200" role="tablist" aria-label="Menus réseau">
                             <button type="button" data-tab="network" onclick="rsSwitchTab('network')" class="rs-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-900 text-white cursor-pointer">Gestion du réseau</button>
+                            <button type="button" data-tab="depots" onclick="rsSwitchTab('depots')" class="rs-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer">Dépôts</button>
                             <button type="button" data-tab="schedules" onclick="rsSwitchTab('schedules')" class="rs-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer">Plan de circulation</button>
                             <button type="button" data-tab="stations" onclick="rsSwitchTab('stations')" class="rs-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer">Affichage en gare &amp; Voies</button>
                         </div>
@@ -416,7 +417,7 @@ body{color:#0f172a}
                     <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Gestion du réseau — Lignes, gares et temps de parcours</h1>
-                            <p class="text-sm text-slate-500 mt-1">Gérez les lignes ferroviaires, l'ordre des gares, les voies disponibles et les temps de parcours inter-gares. Le temps indiqué entre deux gares s'applique dans les deux sens.</p>
+                            <p class="text-sm text-slate-500 mt-1">Gérez les lignes ferroviaires, les dépôts, l'ordre des gares, les voies disponibles et les temps de parcours inter-gares. Le temps indiqué entre deux gares s'applique dans les deux sens.</p>
                         </div>
                         <button type="button" onclick="ouvrirEditeurLigne(null)" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-all cursor-pointer shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
@@ -441,6 +442,39 @@ body{color:#0f172a}
                         </div>
                         <div id="base-lines-container" class="space-y-4"></div>
                     </section>
+                </section>
+
+                <section id="view-depots" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Gestion des dépôts</h1>
+                            <p class="text-sm text-slate-500 mt-1">Définissez les lignes desservies, les places disponibles et l’état d’ouverture de chaque dépôt.</p>
+                        </div>
+                        <button type="button" onclick="ouvrirEditeurDepot(null)" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm cursor-pointer"><i class="fa-solid fa-plus"></i>Nouveau dépôt</button>
+                    </div>
+                    <div id="depot-editor" class="hidden bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-blue-200 space-y-4">
+                        <h2 id="depot-editor-title" class="text-lg font-bold text-slate-900">Nouveau dépôt</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <label class="block text-sm font-semibold text-slate-700">Nom du dépôt
+                                <input id="depot-nom" maxlength="60" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900">
+                            </label>
+                            <label class="block text-sm font-semibold text-slate-700">Nombre de places
+                                <input id="depot-places" type="number" min="0" max="10000" step="1" required class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900">
+                            </label>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-700">Lignes desservies</p>
+                            <p class="text-xs text-slate-500 mt-1 mb-2">La sélection est libre : les lignes n’ont pas besoin de partager une gare.</p>
+                            <div id="depot-lignes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input id="depot-ouvert" type="checkbox" checked class="rounded border-slate-300 text-blue-600"> Dépôt actuellement ouvert</label>
+                        <div id="depot-error" class="hidden text-sm text-rose-700"></div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" onclick="fermerEditeurDepot()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold">Annuler</button>
+                            <button type="button" onclick="sauvegarderDepot()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Enregistrer le dépôt</button>
+                        </div>
+                    </div>
+                    <div id="depots-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
                 </section>
 
                 <!-- ONGLET : PLAN DE CIRCULATION (calculé depuis les temps de parcours réels des lignes) -->
@@ -937,8 +971,8 @@ body{color:#0f172a}
                     <div class="absolute right-0 top-0 bottom-0 opacity-10 pointer-events-none flex items-center pr-8 text-[10rem]"><i class="fa-solid fa-train"></i></div>
                     <div class="relative z-10 max-w-2xl"><div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-xs font-semibold mb-4"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>Parc Ferroviaire SNCK</div>
                     <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3 text-white">Gestion du parc</h1>
-                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">Pilotez l'ensemble du matériel roulant SNCK : inventaire des rames, statuts d'exploitation, affectations aux sillons et localisation sur le réseau.</p></div>
-                    <div class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-7 pt-6 border-t border-white/10"><div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10"><p class="text-xs text-slate-400 font-medium">Total matériels</p><p id="parc-stat-total" class="text-2xl font-bold text-white mt-0.5">0</p></div><div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10"><p class="text-xs text-slate-400 font-medium">Affectés à un sillon</p><p id="parc-stat-fonction" class="text-2xl font-bold text-cyan-400 mt-0.5">0</p></div><div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10"><p class="text-xs text-slate-400 font-medium">Localisés sur sites</p><p id="parc-stat-loc" class="text-2xl font-bold text-emerald-400 mt-0.5">0</p></div><div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10"><p class="text-xs text-slate-400 font-medium">Sans position</p><p id="parc-stat-sans" class="text-2xl font-bold text-amber-400 mt-0.5">0</p></div></div>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">Pilotez l'ensemble du matériel roulant SNCK : inventaire des rames, statuts d'exploitation, affectations aux sillons et dépôts d'attache.</p></div>
+                    <div class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-7 pt-6 border-t border-white/10"><div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10"><p class="text-xs text-slate-400 font-medium">Total matériels</p><p id="parc-stat-total" class="text-2xl font-bold text-white mt-0.5">0</p></div><div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10"><p class="text-xs text-slate-400 font-medium">Affectés à un sillon</p><p id="parc-stat-fonction" class="text-2xl font-bold text-cyan-400 mt-0.5">0</p></div><div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10"><p class="text-xs text-slate-400 font-medium">Rattachés à un dépôt</p><p id="parc-stat-loc" class="text-2xl font-bold text-emerald-400 mt-0.5">0</p></div><div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10"><p class="text-xs text-slate-400 font-medium">Sans dépôt d'attache</p><p id="parc-stat-sans" class="text-2xl font-bold text-amber-400 mt-0.5">0</p></div></div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <button type="button" onclick="openParcListe()" class="group text-left bg-white rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-xl border border-slate-200/90 hover:border-cyan-500 transition-all duration-200 cursor-pointer flex flex-col justify-between relative overflow-hidden">
@@ -950,8 +984,8 @@ body{color:#0f172a}
                     <button type="button" onclick="openParcPositions()" class="group text-left bg-white rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-xl border border-slate-200/90 hover:border-emerald-500 transition-all duration-200 cursor-pointer flex flex-col justify-between relative overflow-hidden">
                     <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-50 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110"></div>
                     <div class="relative z-10"><div class="flex items-center justify-between mb-6"><div class="sk-ico w-14 h-14 rounded-2xl bg-[#0B132B] text-emerald-400 flex items-center justify-center text-2xl shadow-md group-hover:bg-emerald-600 group-hover:text-white transition-colors"><i class="fa-solid fa-location-dot"></i></div><span class="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">Localisation</span></div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2.5">Position des rames</h2><p class="text-slate-600 text-sm sm:text-base leading-relaxed">Où est stationné chaque matériel, et sur quelle voie.</p></div>
-                    <div class="relative z-10 mt-8 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-emerald-700"><span>Voir les positions</span><span class="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center group-hover:translate-x-1.5 transition-transform"><i class="fa-solid fa-arrow-right text-xs"></i></span></div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2.5">Liste des dépôts</h2><p class="text-slate-600 text-sm sm:text-base leading-relaxed">Consulter les matériels rattachés à chaque dépôt, sa capacité et ses lignes desservies.</p></div>
+                    <div class="relative z-10 mt-8 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-emerald-700"><span>Voir la liste des dépôts</span><span class="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center group-hover:translate-x-1.5 transition-transform"><i class="fa-solid fa-arrow-right text-xs"></i></span></div>
                 </button>
                 </div>
             </main>
@@ -976,7 +1010,7 @@ body{color:#0f172a}
         <div id="screen-parc-position" class="app-screen sk-light hidden flex-1 flex flex-col">
             <div class="sk-top max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex items-center justify-between gap-3">
                 <button type="button" onclick="switchScreen('screen-parc-menu')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm border border-slate-200/90 shadow-sm transition-all cursor-pointer"><i class="fa-solid fa-arrow-left"></i><span>Gestion du parc</span></button>
-                <span class="text-xs font-mono font-semibold text-slate-500 bg-white px-3.5 py-2 rounded-xl border border-slate-200/90 shadow-sm">Position des rames</span>
+                <span class="text-xs font-mono font-semibold text-slate-500 bg-white px-3.5 py-2 rounded-xl border border-slate-200/90 shadow-sm">Liste des dépôts</span>
             </div>
             <div id="pos-contenu" class="flex-1 p-6 max-w-3xl mx-auto w-full space-y-3"></div>
         </div>
@@ -1591,10 +1625,7 @@ body{color:#0f172a}
                 <div><label class="block text-sm text-gray-400 mb-1">Voitures / wagons</label><input id="mat-voitures" type="number" min="0" max="100" value="5" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></div>
             </div>
             <div><label class="block text-sm text-gray-400 mb-1">Nom ou surnom (facultatif)</label><input id="mat-nom" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></div>
-            <div class="grid grid-cols-2 gap-3">
-                <div><label class="block text-sm text-gray-400 mb-1">Gare / installation actuelle</label><select id="mat-gare" onchange="majVoiesDatalist()" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></select></div>
-                <div><label class="block text-sm text-gray-400 mb-1">Voie actuelle</label><input id="mat-voie" list="mat-voies" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"><datalist id="mat-voies"></datalist></div>
-            </div>
+            <div><label class="block text-sm text-gray-400 mb-1">Dépôt d'attache</label><select id="mat-depot" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></select><p id="mat-depot-info" class="text-xs text-gray-500 mt-1"></p></div>
             <div><label class="block text-sm text-gray-400 mb-1">Statut</label><select id="mat-statut" class="w-full bg-snck-dark border border-snck-border rounded-xl px-4 py-2.5 text-white disabled:opacity-70"></select></div>
             <div id="mat-info" class="text-xs text-gray-400"></div>
             <div class="flex justify-end gap-3 pt-2">
@@ -1967,6 +1998,22 @@ function validerAlias(a) {
     });
     return out;
 }
+function validerDepots(depots, lignes) {
+    if (!Array.isArray(depots) || depots.length > 100) throw apiErr('Liste des dépôts invalide.', 400);
+    const ids = new Set(), noms = new Set();
+    const idsLignes = new Set([...NOMS_LIGNES_BASE, ...(lignes || []).filter(l => l && !l.base).map(l => l.id)]);
+    return depots.map(d => {
+        if (!d || typeof d.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(d.id) || ids.has(d.id)) throw apiErr('Identifiant de dépôt invalide.', 400);
+        const nom = String(d.nom || '').trim(), cle = nom.toLocaleLowerCase('fr');
+        if (!nom || nom.length > 60 || /[<>]/.test(nom) || noms.has(cle)) throw apiErr('Nom de dépôt invalide ou déjà utilisé.', 400);
+        const places = Number(d.places);
+        if (!Number.isInteger(places) || places < 0 || places > 10000) throw apiErr('Nombre de places invalide pour le dépôt « ' + nom + ' ».', 400);
+        if (typeof d.ouvert !== 'boolean') throw apiErr('État d’ouverture invalide pour le dépôt « ' + nom + ' ».', 400);
+        if (!Array.isArray(d.lignes) || d.lignes.some(id => typeof id !== 'string' || !idsLignes.has(id))) throw apiErr('Lignes desservies invalides pour le dépôt « ' + nom + ' ».', 400);
+        ids.add(d.id); noms.add(cle);
+        return { id: d.id, nom, places, ouvert: d.ouvert, lignes: [...new Set(d.lignes)] };
+    });
+}
 async function route(path, method, body) {
     if (path === 'login') throw apiErr('Connexion centralisée : connecte-toi depuis le portail SNCK & Keyrville Space.', 401);
     if (path === 'logout') {
@@ -2012,7 +2059,7 @@ async function route(path, method, body) {
     }
     if (path === 'reseau' && method === 'GET') { // lignes ajoutées par l'administrateur : lisibles par tous les comptes
         const r = await dbReq('GET', 'reseau');
-        return { lignes: Array.isArray(r && r.lignes) ? r.lignes : [], alias: (r && r.alias && typeof r.alias === 'object') ? r.alias : {}, version: (r && r.version) || 0 };
+        return { lignes: Array.isArray(r && r.lignes) ? r.lignes : [], depots: Array.isArray(r && r.depots) ? r.depots : [], alias: (r && r.alias && typeof r.alias === 'object') ? r.alias : {}, version: (r && r.version) || 0 };
     }
     if (path === 'reseau' && method === 'PUT') {
         if (!user.admin) throw apiErr("Réservé à l'administrateur.", 403);
@@ -2020,9 +2067,10 @@ async function route(path, method, body) {
         const alias0 = validerAlias(body.alias);
         const cur = await dbReq('GET', 'reseau');
         const alias = alias0 === undefined ? ((cur && cur.alias) || {}) : alias0;
+        const depots = body.depots === undefined ? ((cur && Array.isArray(cur.depots) && cur.depots) || []) : validerDepots(body.depots, lignes);
         const version = ((cur && cur.version) || 0) + 1;
-        await journalAjouter([entreeJournal(user.name, 'admin_reseau', String(body.resume || 'Modification du réseau').slice(0, 200))], [['reseau', { lignes, alias, version }]]);
-        return { version, lignes, alias };
+        await journalAjouter([entreeJournal(user.name, 'admin_reseau', String(body.resume || 'Modification du réseau').slice(0, 200))], [['reseau', { lignes, depots, alias, version }]]);
+        return { version, lignes, depots, alias };
     }
     if (path === 'sillons' && method === 'GET') return (await route('state', 'GET', {})).sillons;
 
@@ -2638,8 +2686,9 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
         }
         let reseauAlias = {};
         try { reseauAlias = JSON.parse(localStorage.getItem('snck_reseau_alias') || '{}') || {}; } catch { reseauAlias = {}; }
-        let reseauState = [], reseauVersion = null, editLigne = null;
+        let reseauState = [], reseauDepots = [], reseauVersion = null, editLigne = null, editDepotId = null;
         try { reseauState = JSON.parse(localStorage.getItem('snck_reseau') || '[]'); } catch { reseauState = []; }
+        try { reseauDepots = JSON.parse(localStorage.getItem('snck_depots') || '[]'); } catch { reseauDepots = []; }
         function appliquerReseau(lignes) {
             Object.keys(LIBELLES_GARES).forEach(k => delete LIBELLES_GARES[k]);
             Object.assign(LIBELLES_GARES, LIBELLES_ZC, reseauAlias);
@@ -2699,10 +2748,12 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             try {
                 const r = await api('reseau');
                 if (r.version === reseauVersion) return;
-                reseauVersion = r.version; reseauState = r.lignes || []; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias));
+                reseauVersion = r.version; reseauState = r.lignes || []; reseauDepots = r.depots || []; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias)); localStorage.setItem('snck_depots', JSON.stringify(reseauDepots));
                 localStorage.setItem('snck_reseau', JSON.stringify(reseauState));
                 appliquerReseau(reseauState);
                 if (!document.getElementById('screen-reseau').classList.contains('hidden')) renderReseau();
+                if (!document.getElementById('screen-parc-liste').classList.contains('hidden')) renderParc();
+                if (!document.getElementById('screen-parc-position').classList.contains('hidden')) renderDepotLocations();
             } catch { /* hors ligne : on garde la dernière version connue */ }
         }
         appliquerReseau(reseauState);
@@ -2796,6 +2847,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             $id('base-lines-count').textContent = base.length;
             $id('added-lines-container').innerHTML = ajoutees.length ? ajoutees.map(rsCard).join('') : `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center"><p class="text-sm font-semibold text-slate-700">Aucune ligne ajoutée pour le moment</p><p class="text-xs text-slate-500 mt-1">Cliquez sur « Nouvelle ligne » pour ajouter une ligne personnalisée.</p></div>`;
             $id('base-lines-container').innerHTML = base.map(rsCard).join('');
+            renderDepots();
             const stations = new Set();
             Object.keys(LIGNES).forEach(k => LIGNES[k].ordre.forEach(g => { if (!String(g).startsWith('*')) stations.add(g.toLowerCase()); }));
             $id('meta-total-lines').textContent = Object.keys(LIGNES).length;
@@ -2811,7 +2863,105 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 b.classList.toggle('bg-slate-900', on); b.classList.toggle('text-white', on);
                 b.classList.toggle('text-slate-600', !on); b.classList.toggle('hover:text-slate-900', !on); b.classList.toggle('hover:bg-slate-100', !on);
             });
-            ['network', 'schedules', 'stations'].forEach(v => $id('view-' + v).classList.toggle('hidden', v !== tab));
+            ['network', 'depots', 'schedules', 'stations'].forEach(v => $id('view-' + v).classList.toggle('hidden', v !== tab));
+        }
+        function depotPlacesRestantes(depot, exclureMaterielId) {
+            const occupes = parcState.filter(m => m.depotId === depot.id && m.id !== exclureMaterielId).length;
+            const capacite = Number(depot.places);
+            return Math.max(0, (Number.isFinite(capacite) ? capacite : 0) - occupes);
+        }
+        function depotParId(id) { return reseauDepots.find(d => d.id === id) || null; }
+        function depotNomMateriel(m) {
+            const depot = m && m.depotId ? depotParId(m.depotId) : null;
+            return depot ? depot.nom : 'Aucun dépôt d’attache';
+        }
+        function lignesSillon(sillon) {
+            const ids = sillon && sillon.ligne === 'trans' && Array.isArray(sillon.segments)
+                ? sillon.segments.map(seg => seg.ligne)
+                : [sillon && sillon.ligne || 'fontaine'];
+            return [...new Set(ids.filter(Boolean))];
+        }
+        function materielCompatibleAvecSillon(materiel, sillon) {
+            if (!materiel || !materiel.depotId) return true;
+            const depot = depotParId(materiel.depotId);
+            return !!depot && lignesSillon(sillon).every(id => depot.lignes.includes(id));
+        }
+        function validerLignesDepotMateriel(materiel, sillon) {
+            if (materielCompatibleAvecSillon(materiel, sillon)) return true;
+            const depot = materiel && depotParId(materiel.depotId);
+            const autorisees = depot ? (depot.lignes || []).map(id => LIGNES[id] ? LIGNES[id].nom : id).join(', ') : '';
+            alert(depot
+                ? `Le dépôt « ${depot.nom} » n’autorise pas toutes les lignes de ce sillon. Lignes autorisées : ${autorisees || 'aucune'}.`
+                : 'Le dépôt d’attache du matériel n’existe plus. Affectez-lui un dépôt valide ou retirez son dépôt d’attache.');
+            return false;
+        }
+        function renderDepots() {
+            const box = document.getElementById('depots-container');
+            if (!box) return;
+            const lignesNom = ids => ids.map(id => LIGNES[id] ? LIGNES[id].nom : id);
+            box.innerHTML = reseauDepots.length ? reseauDepots.map(depot => {
+                const materiels = parcState.filter(m => m.depotId === depot.id);
+                const disponibles = depotPlacesRestantes(depot);
+                const lignes = lignesNom(depot.lignes || []);
+                return `<article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div><div class="flex items-center gap-2"><h2 class="text-lg font-bold text-slate-900">${escapeHtml(depot.nom)}</h2><span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${depot.ouvert ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">${depot.ouvert ? 'Ouvert' : 'Fermé'}</span></div>
+                            <p class="text-sm text-slate-600 mt-1">${materiels.length} / ${depot.places} places occupées · <strong>${disponibles}</strong> disponibles</p>
+                        </div>
+                        <div class="flex gap-2 shrink-0"><button type="button" onclick="ouvrirEditeurDepot('${escAttr(depot.id)}')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">Modifier</button><button type="button" onclick="supprimerDepot('${escAttr(depot.id)}')" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50">Supprimer</button></div>
+                    </div>
+                    <div><p class="text-[11px] uppercase tracking-wide font-bold text-slate-400 mb-1.5">Lignes desservies</p><div class="flex flex-wrap gap-1.5">${lignes.length ? lignes.map(n => `<span class="px-2 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-800 text-xs">${escapeHtml(n)}</span>`).join('') : '<span class="text-xs text-slate-500">Aucune ligne sélectionnée</span>'}</div></div>
+                    <div><p class="text-[11px] uppercase tracking-wide font-bold text-slate-400 mb-1.5">Matériels rattachés</p>${materiels.length ? `<div class="flex flex-wrap gap-2">${materiels.map(m => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(m.numero)}${m.type ? ' · ' + escapeHtml(m.type) : ''}</span>`).join('')}</div>` : '<p class="text-xs text-slate-500">Aucun matériel rattaché.</p>'}</div>
+                </article>`;
+            }).join('') : '<div class="lg:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">Aucun dépôt défini. Créez-en un pour pouvoir l’affecter aux matériels.</div>';
+            remplirSelectDepotMateriel();
+        }
+        function ouvrirEditeurDepot(id) {
+            const depot = id ? depotParId(id) : null;
+            editDepotId = depot ? depot.id : null;
+            document.getElementById('depot-editor-title').textContent = depot ? 'Modifier le dépôt' : 'Nouveau dépôt';
+            document.getElementById('depot-nom').value = depot ? depot.nom : '';
+            document.getElementById('depot-places').value = depot ? depot.places : 1;
+            document.getElementById('depot-ouvert').checked = depot ? depot.ouvert : true;
+            document.getElementById('depot-lignes').innerHTML = Object.keys(LIGNES).map(k => `<label class="flex items-center gap-2 rounded-xl border border-slate-200 p-2.5 text-xs text-slate-700"><input type="checkbox" value="${escAttr(k)}" ${(depot && depot.lignes || []).includes(k) ? 'checked' : ''} class="rounded border-slate-300 text-blue-600">${escapeHtml(LIGNES[k].nom)}</label>`).join('');
+            document.getElementById('depot-error').classList.add('hidden');
+            document.getElementById('depot-editor').classList.remove('hidden');
+            rsSwitchTab('depots');
+        }
+        function fermerEditeurDepot() {
+            editDepotId = null;
+            document.getElementById('depot-editor').classList.add('hidden');
+        }
+        async function sauvegarderDepot() {
+            if (!currentUserIsAdmin) return;
+            const nom = document.getElementById('depot-nom').value.trim();
+            const places = Number(document.getElementById('depot-places').value);
+            const lignes = [...document.querySelectorAll('#depot-lignes input:checked')].map(input => input.value);
+            const error = document.getElementById('depot-error');
+            const usedBy = editDepotId && parcState.filter(m => m.depotId === editDepotId).length || 0;
+            if (!nom || nom.length > 60) { error.textContent = 'Saisissez un nom de dépôt (60 caractères maximum).'; error.classList.remove('hidden'); return; }
+            if (!Number.isInteger(places) || places < usedBy || places > 10000) { error.textContent = `Le dépôt doit prévoir au moins ${usedBy} place(s) déjà occupée(s), et au plus 10 000.`; error.classList.remove('hidden'); return; }
+            if (reseauDepots.some(d => d.id !== editDepotId && d.nom.toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr'))) { error.textContent = 'Un dépôt porte déjà ce nom.'; error.classList.remove('hidden'); return; }
+            const depot = { id: editDepotId || 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), nom, places, ouvert: document.getElementById('depot-ouvert').checked, lignes };
+            const depots = editDepotId ? reseauDepots.map(d => d.id === editDepotId ? depot : d) : [...reseauDepots, depot];
+            try {
+                const r = await api('reseau', 'PUT', { lignes: reseauState, depots, alias: reseauAlias, resume: (editDepotId ? 'Modification du dépôt ' : 'Création du dépôt ') + nom });
+                reseauVersion = r.version; reseauState = r.lignes || reseauState; reseauDepots = r.depots || depots; reseauAlias = r.alias || reseauAlias;
+                localStorage.setItem('snck_reseau', JSON.stringify(reseauState)); localStorage.setItem('snck_depots', JSON.stringify(reseauDepots));
+                appliquerReseau(reseauState); fermerEditeurDepot(); renderReseau(); renderDepotLocations(); rsToast('Dépôt « ' + nom + ' » enregistré.');
+            } catch (err) { error.textContent = err.message || 'Enregistrement du dépôt impossible.'; error.classList.remove('hidden'); }
+        }
+        async function supprimerDepot(id) {
+            const depot = depotParId(id); if (!depot || !currentUserIsAdmin) return;
+            if (parcState.some(m => m.depotId === id)) { rsToast('Déplacez d’abord les matériels rattachés à ce dépôt.'); return; }
+            if (!confirm('Supprimer le dépôt « ' + depot.nom + ' » ?')) return;
+            const depots = reseauDepots.filter(d => d.id !== id);
+            try {
+                const r = await api('reseau', 'PUT', { lignes: reseauState, depots, alias: reseauAlias, resume: 'Suppression du dépôt ' + depot.nom });
+                reseauVersion = r.version; reseauState = r.lignes || reseauState; reseauDepots = r.depots || depots; reseauAlias = r.alias || reseauAlias;
+                localStorage.setItem('snck_reseau', JSON.stringify(reseauState)); localStorage.setItem('snck_depots', JSON.stringify(reseauDepots));
+                renderReseau(); renderDepotLocations(); rsToast('Dépôt supprimé.');
+            } catch (err) { rsToast(err.message || 'Suppression impossible.'); }
         }
         function rsPopulateSelects() {
             const sl = $id('schedule-line-select'), cur = sl.value;
@@ -3046,7 +3196,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             const nouvelle = reseauAvec(ligne);
             try {
                 const r = await api('reseau', 'PUT', { lignes: nouvelle, resume: (editLigne.id ? 'Modification de la ligne ' : 'Création de la ligne ') + nom });
-                reseauVersion = r.version; reseauState = r.lignes; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias));
+                reseauVersion = r.version; reseauState = r.lignes; reseauDepots = r.depots || reseauDepots; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias)); localStorage.setItem('snck_depots', JSON.stringify(reseauDepots));
                 localStorage.setItem('snck_reseau', JSON.stringify(reseauState));
                 appliquerReseau(reseauState); renderReseau(); fermerEditeurLigne();
                 if (typeof renderSillons === 'function') { renderSillons(); renderSillonsConduite(); }
@@ -3072,7 +3222,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
             const nouvelle = reseauAvec(ligne);
             try {
                 const r = await api('reseau', 'PUT', { lignes: nouvelle, alias, resume: 'Modification de la ligne de base ' + nom });
-                reseauVersion = r.version; reseauState = r.lignes; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias));
+                reseauVersion = r.version; reseauState = r.lignes; reseauDepots = r.depots || reseauDepots; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias)); localStorage.setItem('snck_depots', JSON.stringify(reseauDepots));
                 localStorage.setItem('snck_reseau', JSON.stringify(reseauState));
                 appliquerReseau(reseauState); renderReseau(); fermerEditeurLigne();
                 if (typeof renderSillons === 'function') { renderSillons(); renderSillonsConduite(); }
@@ -3087,7 +3237,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 onConfirm: async () => {
                     try {
                         const r = await api('reseau', 'PUT', { lignes: reseauState.filter(x => x.id !== id), alias: Object.fromEntries(Object.entries(reseauAlias).filter(([k]) => !BASE_ORIG[id].ordre.includes(k))), resume: 'Rétablissement de la ligne de base ' + BASE_ORIG[id].nom });
-                        reseauVersion = r.version; reseauState = r.lignes; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias));
+                        reseauVersion = r.version; reseauState = r.lignes; reseauDepots = r.depots || reseauDepots; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias)); localStorage.setItem('snck_depots', JSON.stringify(reseauDepots));
                         localStorage.setItem('snck_reseau', JSON.stringify(reseauState));
                         appliquerReseau(reseauState); renderReseau();
                         rsToast('Ligne rétablie.');
@@ -3106,7 +3256,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 onConfirm: async () => {
                     try {
                         const r = await api('reseau', 'PUT', { lignes: reseauState.filter(x => x.id !== id), resume: 'Suppression de la ligne ' + l.nom });
-                        reseauVersion = r.version; reseauState = r.lignes; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias));
+                        reseauVersion = r.version; reseauState = r.lignes; reseauDepots = r.depots || reseauDepots; reseauAlias = r.alias || {}; localStorage.setItem('snck_reseau_alias', JSON.stringify(reseauAlias)); localStorage.setItem('snck_depots', JSON.stringify(reseauDepots));
                         localStorage.setItem('snck_reseau', JSON.stringify(reseauState));
                         appliquerReseau(reseauState); renderReseau();
                         rsToast('Ligne « ' + l.nom + ' » supprimée.');
@@ -3744,6 +3894,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                     origine: segs[0].origine, terminus: segs[segs.length - 1].terminus, voieFontaine: '', voieVille: '', voies: {},
                     segments: segs, exceptionnels: res.exceptionnels, arretsInter: [], arretsDurees: {}, statut: 'Libre', retard: 0, retardManuel: 0, isStarted: false, motifRetard: ''
                 };
+                if (!validerLignesDepotMateriel(mat, modele)) return;
                 if (conflitHorairesMateriel(materielId, modele, datesSillon)) { alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return; }
                 ajouterSillonsDates(modele, datesSillon, plagesSillon);
                 sauvegarderStorage();
@@ -3804,6 +3955,7 @@ window.addEventListener('beforeunload', e => { if (cloudDirty) { e.preventDefaul
                 numero, typeTrain: document.getElementById('sillon-type').value, prixKR, locomotives, voitures, conducteurAffecte: document.getElementById('sillon-conducteur').value, ligne, dateBrute, dateJJMM, depart, composition, materielId, materielNumero, origine, terminus, voieFontaine, voieVille, voies,
                 arretsInter, arretsDurees, exceptionnels, statut: 'Libre', retard: 0, retardManuel: 0, isStarted: false, motifRetard: ''
             };
+            if (!validerLignesDepotMateriel(mat, modele)) return;
             if (conflitHorairesMateriel(materielId, modele, datesSillon)) { alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return; }
             ajouterSillonsDates(modele, datesSillon, plagesSillon);
 
@@ -4803,8 +4955,8 @@ function calculerHorairesParcours() {
             set('hp-stat-interr', pa.filter(p => p.type === 'Interruption').length);
             set('parc-stat-total', parcState.length); set('tel-stat-parc', parcState.length); set('tel-stat-fonction', parcState.filter(m => serviceDuMateriel(m)).length);
             set('parc-stat-fonction', parcState.filter(m => serviceDuMateriel(m)).length);
-            set('parc-stat-loc', parcState.filter(m => GARES_PARC.includes(m.gare)).length);
-            set('parc-stat-sans', parcState.filter(m => !GARES_PARC.includes(m.gare)).length);
+            set('parc-stat-loc', parcState.filter(m => !!m.depotId && !!depotParId(m.depotId)).length);
+            set('parc-stat-sans', parcState.filter(m => !m.depotId || !depotParId(m.depotId)).length);
             try {
                 const L = sillonsDuJour(), t = jourISO();
                 set('mjm-stat-sillons', L.length);
@@ -5012,6 +5164,7 @@ function calculerHorairesParcours() {
             materielSillonIndex = index;
             const disponibles = parcState.filter(m =>
                 (!m.statut || m.statut === 'Disponible') &&
+                materielCompatibleAvecSillon(m, sillon) &&
                 !conflitHorairesMateriel(m.id, sillon, [sillon.dateBrute], [sillon])
             );
             const sel = document.getElementById('materiel-sillon-select');
@@ -5039,6 +5192,7 @@ function calculerHorairesParcours() {
             if (mat && mat.statut && mat.statut !== 'Disponible') {
                 alert('Ce matériel n’est pas disponible. Choisissez-en un autre.'); return;
             }
+            if (mat && !validerLignesDepotMateriel(mat, sillon)) return;
             if (mat && conflitHorairesMateriel(mat.id, sillon, [sillon.dateBrute], [sillon])) {
                 alert('Ce matériel est déjà engagé sur un autre sillon à ces horaires.'); return;
             }
@@ -5060,7 +5214,7 @@ function calculerHorairesParcours() {
         function openParcMenu(platform) { parcPlatform = platform; switchScreen('screen-parc-menu'); const l = document.getElementById('parc-retour-lbl'); if (l) l.textContent = platform === 'tel' ? 'Menu' : 'Menu PC'; majStatsMenus(); }
         function parcRetour() { switchScreen(parcPlatform === 'tel' ? 'screen-tel-menu' : 'screen-pc-menu'); }
         function openParcListe() { switchScreen('screen-parc-liste'); renderParc(); }
-        function rafraichirParc() { renderParc(); remplirMaterielsSillon(); renderPositions(); majStatsMenus(); }
+        function rafraichirParc() { renderParc(); remplirMaterielsSillon(); renderDepotLocations(); majStatsMenus(); }
         function remplirMaterielsSillon() {
             const sel = document.getElementById('sillon-composition'); if (!sel) return;
             const prev = sel.value, dispo = parcState.filter(m => !m.statut || m.statut === 'Disponible'), msg = document.getElementById('sillon-materiel-msg');
@@ -5088,7 +5242,8 @@ function calculerHorairesParcours() {
                         <div><span class="px-2.5 py-0.5 rounded bg-amber-500/10 text-amber-400 font-mono font-bold">${escapeHtml(m.numero)}</span>
                         <span class="ml-3 px-2 py-0.5 rounded text-xs border ${badge}">${escapeHtml(st)}</span></div>
                         <div class="text-xs text-gray-400">${escapeHtml([m.type, m.nom].filter(Boolean).join(' • ') || '—')} · ${Math.max(0, Number(m.locomotives ?? m.nbLocomotives ?? 1) || 0)} loco · ${Math.max(0, Number(m.voitures ?? m.wagons ?? m.nbVoitures ?? 5) || 0)} voitures/wagons</div>
-                        <div class="text-xs text-gray-400"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(m.gare ? m.gare + (m.voie ? ' — ' + m.voie : '') : 'Position non renseignée')}</div>
+                        <label class="flex items-center gap-2 text-xs text-gray-400"><span class="shrink-0"><i class="fa-solid fa-warehouse mr-1"></i>Dépôt d'attache</span><select onchange="changerDepotMateriel('${id}', this.value)" class="min-w-0 bg-snck-dark border border-snck-border rounded-lg px-2 py-1.5 text-xs text-white">${optionsDepotMaterielHtml(m)}</select></label>
+                        ${m.depotId && depotParId(m.depotId) ? `<div class="text-[11px] text-gray-500">${depotPlacesRestantes(depotParId(m.depotId))} place(s) disponible(s) dans ce dépôt</div>` : ''}
                     </div>
                     <div class="flex flex-wrap md:justify-end items-center gap-2">
                         ${sv ? '' : `<select onchange="changerStatutMateriel('${id}', this.value)" class="bg-snck-dark border border-snck-border rounded-lg px-2 py-1.5 text-xs text-white cursor-pointer">${STATUTS_MANUELS.map(x => `<option ${x === m.statut ? 'selected' : ''}>${x}</option>`).join('')}</select>`}
@@ -5109,16 +5264,13 @@ function calculerHorairesParcours() {
             document.getElementById('mat-locomotives').value = m ? Math.max(0, Number(m.locomotives ?? m.nbLocomotives ?? 1) || 0) : 1;
             document.getElementById('mat-voitures').value = m ? Math.max(0, Number(m.voitures ?? m.wagons ?? m.nbVoitures ?? 5) || 0) : 5;
             document.getElementById('mat-nom').value = m ? m.nom || '' : '';
-            document.getElementById('mat-gare').innerHTML = '<option value="">— Non renseignée —</option>' + GARES_PARC.map(g => `<option>${g}</option>`).join('');
-            document.getElementById('mat-gare').value = m && GARES_PARC.includes(m.gare) ? m.gare : '';
-            document.getElementById('mat-voie').value = m && m.gare ? m.voie || '' : '';
-            majVoiesDatalist();
+            remplirSelectDepotMateriel(m ? m.depotId : '', m ? m.id : null);
             document.getElementById('mat-types').innerHTML = [...new Set(parcState.map(x => x.type).filter(Boolean))].map(t => `<option value="${escapeHtml(t)}">`).join('');
             const sel = document.getElementById('mat-statut');
             sel.innerHTML = STATUTS_MANUELS.map(x => `<option>${x}</option>`).join('') + `<option value="__auto" disabled>${sv ? escapeHtml('En fonction sur le ' + sv.numero) : 'En fonction sur le … (automatique)'}</option>`;
             sel.value = sv ? '__auto' : (m && STATUTS_MANUELS.includes(m.statut) ? m.statut : 'Disponible');
             document.getElementById('mat-info').textContent = sv ? 'Statut géré automatiquement par Sirius tant que le service est en cours.' : '';
-            ['mat-numero', 'mat-type', 'mat-locomotives', 'mat-voitures', 'mat-nom', 'mat-gare', 'mat-voie'].forEach(i => document.getElementById(i).disabled = !!lecture);
+            ['mat-numero', 'mat-type', 'mat-locomotives', 'mat-voitures', 'mat-nom', 'mat-depot'].forEach(i => document.getElementById(i).disabled = !!lecture);
             sel.disabled = !!lecture || !!sv;
             document.getElementById('mat-enregistrer').style.display = lecture ? 'none' : '';
             document.getElementById('mat-annuler').textContent = lecture ? 'Fermer' : 'Annuler';
@@ -5133,10 +5285,24 @@ function calculerHorairesParcours() {
             const type = document.getElementById('mat-type').value.trim(), nom = document.getElementById('mat-nom').value.trim(), st = document.getElementById('mat-statut').value;
             const locomotives = Math.max(0, Math.min(20, parseInt(document.getElementById('mat-locomotives').value, 10) || 0));
             const voitures = Math.max(0, Math.min(100, parseInt(document.getElementById('mat-voitures').value, 10) || 0));
-            const gare = document.getElementById('mat-gare').value, voie = gare ? document.getElementById('mat-voie').value.trim() : '';
+            const depotId = document.getElementById('mat-depot').value || null;
             const m = matEditId ? parcState.find(x => x.id === matEditId) : null;
+            const depot = depotId ? depotParId(depotId) : null;
+            if (depotId && !depot) { alert('Ce dépôt n’existe plus dans la liste des dépôts.'); return; }
+            if (depot && depot.id !== (m && m.depotId)) {
+                if (!depot.ouvert) { alert('Ce dépôt est fermé et ne peut pas recevoir de matériel.'); return; }
+                if (depotPlacesRestantes(depot, m && m.id) < 1) { alert('Ce dépôt n’a plus de place disponible.'); return; }
+            }
+            if (m && depotId !== (m.depotId || '')) {
+                const tentative = { ...m, depotId };
+                const services = sillonsState.filter(s => s.materielId === m.id && !s.serviceSupprime && s.statut !== 'Supprimé');
+                if (services.some(s => !materielCompatibleAvecSillon(tentative, s))) {
+                    alert('Ce dépôt ne dessert pas toutes les lignes des sillons auxquels le matériel est affecté.'); return;
+                }
+            }
             if (m) {
-                m.gare = gare; m.voie = voie;
+                m.depotId = depotId;
+                delete m.gare; delete m.voie;
                 const ancienNumero = m.numero, ancienType = m.type, anciennesLocos = Number(m.locomotives ?? m.nbLocomotives ?? 1), anciennesVoitures = Number(m.voitures ?? m.wagons ?? m.nbVoitures ?? 5);
                 m.numero = numero; m.type = type; m.nom = nom; m.locomotives = locomotives; m.voitures = voitures;
                 if (STATUTS_MANUELS.includes(st)) m.statut = st;
@@ -5150,7 +5316,7 @@ function calculerHorairesParcours() {
                     }
                 });
                 if (ficheModifiee) sauvegarderStorage(true);
-            } else parcState.push({ id: uuid(), numero, type, nom, gare, voie, locomotives, voitures, statut: STATUTS_MANUELS.includes(st) ? st : 'Disponible' });
+            } else parcState.push({ id: uuid(), numero, type, nom, depotId, locomotives, voitures, statut: STATUTS_MANUELS.includes(st) ? st : 'Disponible' });
             fermerMaterielModal(); sauvegarderParc();
         }
         function changerStatutMateriel(id, v) {
@@ -5172,31 +5338,59 @@ function calculerHorairesParcours() {
             sauvegarderStorage(true);
         }
 
-        // ---- Position des rames (gare + voie stockées sur la fiche du matériel : une seule position par matériel) ----
-        const GARES_PARC = ['Fontaine', 'Mairie', 'Hôpital', 'Ville', 'Zoo', 'Pavillon Noir', 'Dépôt'];
-        const VOIES_GARE = { 'Fontaine': ['A', 'B', 'C', 'D', 'E', 'F', 'S1', 'S2'], 'Mairie': ['A', 'B'], 'Hôpital': ['C', 'D'], 'Ville': ['A', 'B', 'C', 'D'], 'Zoo': ['A', 'B'], 'Pavillon Noir': ['A', 'B'], 'Dépôt': [] };
-        let posGare = null; // null = liste des gares, -1 = sans position, sinon index dans GARES_PARC
-        function majVoiesDatalist() {
-            const g = document.getElementById('mat-gare').value;
-            const l = [...new Set([...(VOIES_GARE[g] || []).map(v => 'Voie ' + v), ...parcState.filter(x => x.gare === g && x.voie).map(x => x.voie)])];
-            document.getElementById('mat-voies').innerHTML = l.map(v => `<option value="${escapeHtml(v)}">`).join('');
+        // ---- Dépôt d'attache des matériels et vue synthétique des dépôts ----
+        function remplirSelectDepotMateriel(selectionne, exclureMaterielId) {
+            const sel = document.getElementById('mat-depot');
+            if (!sel) return;
+            sel.innerHTML = optionsDepotMaterielHtml({ id: exclureMaterielId, depotId: selectionne }, exclureMaterielId);
+            sel.value = selectionne || '';
+            const info = document.getElementById('mat-depot-info');
+            if (info) info.textContent = reseauDepots.length ? 'Les lignes autorisées pour ce matériel sont déterminées par les lignes desservies par son dépôt.' : 'Aucun dépôt n’est encore enregistré dans Gestion du réseau.';
         }
-        function openParcPositions() { posGare = null; switchScreen('screen-parc-position'); renderPositions(); }
-        function openPosGare(i) { posGare = i; renderPositions(); }
-        function renderPositions() {
-            const box = document.getElementById('pos-contenu'); if (!box) return;
-            const ici = i => parcState.filter(m => i < 0 ? !GARES_PARC.includes(m.gare) : m.gare === GARES_PARC[i]);
-            const ligne = (i, nom) => `<button onclick="openPosGare(${i})" class="w-full flex items-center justify-between p-4 rounded-2xl bg-snck-card border border-snck-border hover:border-amber-500 text-left cursor-pointer"><span class="font-semibold">${escapeHtml(nom)}</span><span class="text-xs font-mono bg-snck-dark border border-snck-border px-3 py-1 rounded-full text-gray-400">${ici(i).length} matériel${ici(i).length > 1 ? 's' : ''}</span></button>`;
-            if (posGare === null) {
-                box.innerHTML = GARES_PARC.map((g, i) => ligne(i, g)).join('') + (ici(-1).length ? '<div class="pt-3 text-xs text-gray-500">Matériels sans position :</div>' + ligne(-1, 'Position non renseignée') : '');
-                return;
+        function optionsDepotMaterielHtml(materiel, exclureMaterielId) {
+            const selectionne = materiel && materiel.depotId || '';
+            const options = reseauDepots.filter(d =>
+                d.id === selectionne || (d.ouvert && depotPlacesRestantes(d, exclureMaterielId || materiel.id) > 0)
+            );
+            return '<option value="">— Aucun dépôt —</option>' + options.map(d =>
+                `<option value="${escapeHtml(d.id)}" ${d.id === selectionne ? 'selected' : ''}>${escapeHtml(d.nom)} · ${depotPlacesRestantes(d, exclureMaterielId || materiel.id)} place(s) disponible(s)${d.ouvert ? '' : ' · fermé'}</option>`
+            ).join('');
+        }
+        function changerDepotMateriel(id, depotId) {
+            if (!peut('gpsk')) { alert('Modifier le dépôt d’attache nécessite le rôle GPSK.'); renderParc(); return; }
+            const materiel = parcState.find(m => m.id === id);
+            if (!materiel) return;
+            const depot = depotId ? depotParId(depotId) : null;
+            if (depotId && !depot) { alert('Ce dépôt n’existe plus.'); renderParc(); return; }
+            if (depot && depot.id !== materiel.depotId) {
+                if (!depot.ouvert) { alert('Ce dépôt est fermé et ne peut pas recevoir de matériel.'); renderParc(); return; }
+                if (depotPlacesRestantes(depot, materiel.id) < 1) { alert('Ce dépôt n’a plus de place disponible.'); renderParc(); return; }
             }
-            const liste = ici(posGare).sort((a, b) => String(a.voie || '~').localeCompare(String(b.voie || '~'), 'fr', { numeric: true }) || String(a.numero).localeCompare(String(b.numero), 'fr', { numeric: true }));
-            box.innerHTML = `<button onclick="openPosGare(null)" class="text-gray-400 hover:text-white px-3 py-1.5 rounded-lg bg-snck-dark border border-snck-border text-sm flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-arrow-left"></i> Liste des gares</button>
-                <h3 class="text-2xl font-bold">${escapeHtml(posGare < 0 ? 'Position non renseignée' : GARES_PARC[posGare])}</h3>` +
-                (liste.length ? `<div class="bg-snck-card border border-snck-border rounded-2xl overflow-hidden"><div class="grid grid-cols-[1fr_1fr_auto] gap-3 px-4 py-2 text-xs text-gray-400 border-b border-snck-border"><span>Matériel</span><span>Voie</span><span></span></div>` +
-                    liste.map(m => `<div class="grid grid-cols-[1fr_1fr_auto] gap-3 items-center px-4 py-3 border-b border-snck-border last:border-0 text-sm"><span><b class="font-mono text-amber-400">${escapeHtml(m.numero)}</b>${m.type ? `<span class="block text-xs text-gray-400">${escapeHtml(m.type)}</span>` : ''}</span><span>${escapeHtml(m.voie || '—')}</span><button onclick="ouvrirMaterielModal('${escapeHtml(m.id)}')" class="px-3 py-1.5 text-xs rounded-lg cursor-pointer border bg-gray-500/10 border-gray-500/20 text-gray-300 hover:bg-gray-500/20">Déplacer</button></div>`).join('') + '</div>'
-                : '<div class="text-center py-12 bg-snck-card border border-snck-border rounded-2xl text-gray-400">Aucun matériel stationné ici actuellement.</div>');
+            const tentative = { ...materiel, depotId: depot ? depot.id : null };
+            const services = sillonsState.filter(s => s.materielId === materiel.id && !s.serviceSupprime && s.statut !== 'Supprimé');
+            if (services.some(s => !materielCompatibleAvecSillon(tentative, s))) {
+                alert('Ce dépôt ne dessert pas toutes les lignes des sillons auxquels le matériel est affecté.'); renderParc(); return;
+            }
+            materiel.depotId = tentative.depotId;
+            delete materiel.gare; delete materiel.voie;
+            sauvegarderParc();
+        }
+        function openParcPositions() { switchScreen('screen-parc-position'); renderDepotLocations(); }
+        function renderDepotLocations() {
+            const box = document.getElementById('pos-contenu'); if (!box) return;
+            const lignesNom = ids => (ids || []).map(id => LIGNES[id] ? LIGNES[id].nom : id);
+            const sections = reseauDepots.map(depot => {
+                const materiels = parcState.filter(m => m.depotId === depot.id).sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'fr', { numeric: true }));
+                const lignes = lignesNom(depot.lignes);
+                return `<article class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                    <div class="flex flex-wrap justify-between gap-2"><div><h3 class="text-lg font-bold text-slate-900">${escapeHtml(depot.nom)}</h3><p class="text-sm text-slate-600">${materiels.length} / ${depot.places} places occupées · <strong>${depotPlacesRestantes(depot)}</strong> disponible(s)</p></div><span class="h-fit px-2.5 py-1 rounded-lg text-xs font-semibold ${depot.ouvert ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${depot.ouvert ? 'Ouvert' : 'Fermé'}</span></div>
+                    <div><p class="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Lignes concernées</p><p class="text-xs text-slate-700">${lignes.length ? lignes.map(escapeHtml).join(' · ') : 'Aucune ligne'}</p></div>
+                    <div><p class="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Matériels dans ce dépôt</p>${materiels.length ? `<div class="flex flex-wrap gap-2">${materiels.map(m => `<button type="button" onclick="ouvrirMaterielModal('${escapeHtml(m.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">${escapeHtml(m.numero)}${m.type ? ' · ' + escapeHtml(m.type) : ''}</button>`).join('')}</div>` : '<p class="text-xs text-slate-500">Aucun matériel.</p>'}</div>
+                </article>`;
+            });
+            const sansDepot = parcState.filter(m => !m.depotId || !depotParId(m.depotId));
+            if (sansDepot.length) sections.push(`<article class="bg-white rounded-2xl border border-dashed border-slate-300 p-5 space-y-3"><h3 class="text-lg font-bold text-slate-800">Sans dépôt d’attache</h3><p class="text-xs text-slate-500">Ces matériels ne sont pas limités aux lignes d’un dépôt.</p><div class="flex flex-wrap gap-2">${sansDepot.map(m => `<button type="button" onclick="ouvrirMaterielModal('${escapeHtml(m.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">${escapeHtml(m.numero)}${m.type ? ' · ' + escapeHtml(m.type) : ''}</button>`).join('')}</div></article>`);
+            box.innerHTML = sections.length ? sections.join('') : '<div class="text-center py-12 bg-white border border-slate-200 rounded-2xl text-slate-500">Aucun dépôt enregistré. Créez les dépôts dans Gestion du réseau.</div>';
         }
 
         function uuid() { return crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
